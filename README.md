@@ -29,7 +29,7 @@ the site, and the wowconsumes.com at the top of each one gives you the address t
 Type `/wc` to open **WoW Consumes Options**.
 
 - **Bosses**: click one or more bosses (or **Select all bosses** in a raid), and the cards at the bottom fill with what the top logs on wowconsumes.com bring for your
-  class and spec. The addon reads your spec from your talents; click another one to see its lists. A dimmed boss has no
+  class and spec. The addon reads your spec from your talents; click another one to see its lists, or a class icon above them for any other class. A dimmed boss has no
   list for that spec in this version. The lists come with the addon and are refreshed with each release.
 - **Categories** (Flasks, Elixirs & Jujus, ...): click consumes to add them to the cards, and click again to take them
   out. Blue with a tick stacks; orange with a cross conflicts with another card, and the line under the cards says why.

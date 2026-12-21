@@ -1,5 +1,9 @@
 # WoW Consumes
 
+## 1.3.6
+
+- Every class and spec: pick any class above the specs in the boss list, not just your own.
+
 ## 1.3.5
 
 - Buttons that can't be used yet are easy to read now.

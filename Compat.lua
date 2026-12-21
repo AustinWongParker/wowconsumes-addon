@@ -179,5 +179,10 @@ end
 -- "WARRIOR" and "Warrior": the class, never translated.
 function C.Class()
     local _, token = UnitClass("player")
-    return token, (token or "Unknown"):sub(1, 1) .. (token or "Unknown"):sub(2):lower()
+    return token, C.ClassName(token)
+end
+
+function C.ClassName(token)
+    token = token or "Unknown"
+    return token:sub(1, 1) .. token:sub(2):lower()
 end

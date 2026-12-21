@@ -84,23 +84,26 @@ function ns.Export()
     for n, id in ipairs(ns.db.picks or {}) do
         bring[n] = { { id = id, qty = 1 } }
     end
-    return Parse.build({ boss = ns.SHARED, class = class, spec = C.Spec() or "Any", top = 10, bring = bring })
+    local spec = C.Spec() or "Any"
+    if ns.db.boss and ns.db.boss.class and ns.plan then class, spec = ns.plan.class, ns.plan.spec end -- another class's
+    return Parse.build({ boss = ns.SHARED, class = class, spec = spec, top = 10, bring = bring })
 end
 
--- A boss's list for the player's class and one spec, from Bosses.lua, or nil if the site had none.
-function ns.BossPlan(entry, spec)
-    local list = entry[3][(C.Class())]
+-- A boss's list for one spec, of the player's class or another ("PRIEST"), from Bosses.lua, or nil if the site had none.
+function ns.BossPlan(entry, spec, token)
+    token = token or (C.Class())
+    local list = entry[3][token]
     list = list and list[spec]
     if not list then return nil end
-    local _, class = C.Class()
+    local class = C.ClassName(token)
     local body = table.concat({ (entry[2]:gsub("[!;,/*|]", "")), class, spec, tostring(list[1]), list[2] }, ";")
     return Parse.parse("!" .. Parse.VERSION .. ";" .. body .. ";" .. Parse.checksum(body) .. "!")
 end
 
 -- One list for several bosses (entries from Bosses.lua). Where two bosses take the same consume, or one that would do
 -- for the other, it's in there once, with the amounts added up. label: what to call it.
-function ns.BossesPlan(entries, spec, label)
-    if #entries == 1 then return ns.BossPlan(entries[1], spec) end
+function ns.BossesPlan(entries, spec, label, token)
+    if #entries == 1 then return ns.BossPlan(entries[1], spec, token) end
     local out = { boss = label, spec = spec, top = 0, bring = {}, optional = {} }
     local function same(group, alts)
         for _, a in ipairs(group) do
@@ -132,7 +135,7 @@ function ns.BossesPlan(entries, spec, label)
         end
     end
     for _, entry in ipairs(entries) do
-        local plan = ns.BossPlan(entry, spec)
+        local plan = ns.BossPlan(entry, spec, token)
         if plan then
             out.class, out.top = plan.class, math.max(out.top, plan.top)
             add(out.bring, plan.bring)

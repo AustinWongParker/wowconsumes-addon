@@ -423,6 +423,35 @@ page.bosses[2]:Click()
 check("its list", ns.plan.spec == "Arcane" and db.boss[1] == ns.Bosses[2][2])
 f.undo:Click()
 check("Undo brings the last list back", ns.plan.boss == "Onyxia" and db.boss[2] == "Frost" and not f.undo:IsShown())
+-- Any class: all nine, with their own specs
+check("nine classes, the player's own first shown", #page.classes == 9 and O.Class() == "MAGE" and page.class:GetText() == "Mage")
+local kinds = 0
+for _, b in ipairs(page.classes) do
+    b:Click()
+    check("its specs", b.on and O.Class() == b.token and #page.specs == (b.token == "DRUID" and 4 or 3), b.token)
+    check("the first is chosen", b.token == "MAGE" or page.specs[1].on, b.token)
+    for _, s in ipairs(page.specs) do
+        check("with its icon", s:IsShown() and s.icon._texture == "Interface\\Icons\\" .. ns.Bosses.specs[b.token][s.spec])
+        kinds = kinds + 1
+    end
+end
+check("all 28 specs", kinds == 28, kinds)
+O.SetClass("PRIEST")
+page.specs[2]:Click()
+page.bosses[1]:Click()
+check("a Holy Priest's list on a Mage", ns.plan.class == "Priest" and ns.plan.spec == "Holy" and page.bosses[1].on)
+check("says whose it is", f.message:GetText() == "Onyxia, Holy Priest", f.message:GetText())
+check("exports as theirs", ns.Export():find(";Priest;Holy;"), ns.Export())
+page.bosses[2]:Click()
+check("two bosses", ns.plan.class == "Priest" and db.boss.class == "PRIEST" and #db.boss.set == 2)
+O.SetClass("PALADIN")
+page.specs[1]:Click()
+check("Holy Paladin isn't Holy Priest", O.Spec() == "Holy" and not page.bosses[1].on)
+stub.fire("TRAIT_CONFIG_UPDATED")
+check("new talents don't change the class shown", O.Class() == "PALADIN")
+O.SetClass("MAGE")
+check("back to the player's own", O.class == nil and O.Spec() == "Frost" and #page.specs == 3)
+page.bosses[1]:Click()
 O.Pick(db.picks[1])
 check("changing a card makes it the player's own list", db.boss == nil and not page.bosses[1].on)
 

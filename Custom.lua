@@ -145,7 +145,10 @@ function U.AskSave()
         return
     end
     local name = U.On() or ns.db.from or "My list " .. (#U.All() + 1)
-    if ns.db.boss and not U.On() then name = ns.db.boss[1] .. ", " .. ns.db.boss[2] end
+    if ns.db.boss and not U.On() then 
+        name = ns.db.boss[1] .. ", " .. ns.db.boss[2]
+        if ns.db.boss.class then name = name .. " " .. ns.C.ClassName(ns.db.boss.class) end
+    end
     Ask("Name this list", name:sub(1, LONGEST), function(text)
         if U.Find(text) then return "You already have a list with this name. Replace it?", true end
     end, function(text)

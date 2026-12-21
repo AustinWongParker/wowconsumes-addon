@@ -458,9 +458,20 @@ end
 
 -- ------------------------------------------------------------------ the bosses
 
--- The specs the site has lists for, for this class, in A to Z order
+-- The class whose lists are shown: the one clicked, or the player's own
+function O.Class()
+    return O.class or (C.Class())
+end
+
+function O.SetClass(token)
+    O.class, O.spec = token ~= C.Class() and token or nil, nil
+    O.Draw()
+    O.Layout()
+end
+
+-- The specs the site has lists for, for the class shown, in A to Z order
 function O.Specs()
-    local class, seen, out = C.Class(), {}, {}
+    local class, seen, out = O.Class(), {}, {}
     for _, entry in ipairs(ns.Bosses) do
         for spec in pairs(entry[3][class] or {}) do
             if not seen[spec] then
@@ -473,15 +484,17 @@ function O.Specs()
     return out
 end
 
--- The spec whose lists are shown: the one clicked, or the one the player's talents say
+-- The spec whose lists are shown: the one clicked, or the one the player's talents say (another class's: its first)
 function O.Spec()
-    return O.spec or C.Spec()
+    if O.spec then return O.spec end
+    if O.class then return O.Specs()[1] end
+    return C.Spec()
 end
 
 -- Which bosses are on the cards, as { name = true }: only while the cards are still their list, for the spec shown.
 local function Chosen()
     local on, out = ns.db.boss, {}
-    if on and on[2] == O.Spec() then
+    if on and on[2] == O.Spec() and on.class == O.class then
         for _, name in ipairs(on.set or { on[1] }) do out[name] = true end
     end
     return out
@@ -489,7 +502,7 @@ end
 
 local function HasList(entry)
     local spec = O.Spec()
-    return spec and ns.BossPlan(entry, spec) ~= nil
+    return spec and ns.BossPlan(entry, spec, O.Class()) ~= nil
 end
 
 -- Puts the lists of these bosses together on the cards, or empties the cards if there are none.
@@ -507,7 +520,7 @@ local function Choose(chosen)
     end
     local spec = O.Spec()
     local label = #entries == 1 and set[1] or #entries .. " bosses"
-    ns.Use(ns.BossesPlan(entries, spec, label), { label, spec, set = set })
+    ns.Use(ns.BossesPlan(entries, spec, label, O.Class()), { label, spec, set = set, class = O.class })
 end
 
 -- Clicking a boss adds it to the ones on the cards, or takes it off.
@@ -538,11 +551,11 @@ end
 
 local function BossTooltip(self)
     local spec = O.Spec()
-    local plan = spec and ns.BossPlan(self.entry, spec)
+    local plan = spec and ns.BossPlan(self.entry, spec, O.Class())
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText(self.entry[2])
     if plan then
-        GameTooltip:AddLine("What the top " .. plan.top .. " " .. spec .. " logs bring", 0.64, 0.67, 0.71)
+        GameTooltip:AddLine("What the top " .. plan.top .. " " .. spec .. " " .. plan.class .. " logs bring", 0.64, 0.67, 0.71)
         local y, m, d = ns.Bosses.updated:match("(%d+)-(%d+)-(%d+)")
         local month = ("JanFebMarAprMayJunJulAugSepOctNovDec"):sub(m * 3 - 2, m * 3)
         GameTooltip:AddLine("Last updated " .. month .. " " .. tonumber(d) .. ", " .. y, 0.64, 0.67, 0.71)
@@ -555,18 +568,63 @@ local function BossTooltip(self)
     GameTooltip:Show()
 end
 
+-- A class: its icon, with its name in the tooltip
+local function MakeClass(parent, token, n)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(ROW, ROW)
+    b:SetPoint("TOPLEFT", (n - 1) * (ROW + 4), 0)
+    K.Round(b, 8, K.SOFT, 0.05)
+    b.icon = K.Icon(b, 24)
+    b.icon:SetPoint("CENTER")
+    b.icon:SetTexture("Interface\\Icons\\classicon_" .. token:lower())
+    K.Hover(b, 8)
+    b.token = token
+    b:SetScript("OnClick", function() O.SetClass(token) end)
+    b:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(C.ClassName(token))
+        if token == C.Class() then GameTooltip:AddLine("Your class", 0.64, 0.67, 0.71) end
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", HideTooltip)
+    return b
+end
+
 local function MakeBosses(parent)
     local page, raids = CreateFrame("Frame", nil, parent), {}
-    page.specs, page.bosses = {}, {}
-    for n, spec in ipairs(O.Specs()) do
-        local b = MakeRow(page, spec, "Interface\\Icons\\" .. ns.Bosses.specs[C.Class()][spec])
-        b.spec = spec
-        b:SetScript("OnClick", function()
-            O.spec = spec
-            O.Draw()
-        end)
-        page.specs[n] = b
+    page.classes, page.specs, page.bosses = {}, {}, {}
+    local tokens = {}
+    for token in pairs(ns.Bosses.specs) do tokens[#tokens + 1] = token end
+    table.sort(tokens)
+    for n, token in ipairs(tokens) do page.classes[n] = MakeClass(page, token, n) end
+    page.class = page:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    page.class:SetPoint("LEFT", page.classes[#tokens], "RIGHT", 8, 0)
+    K.Color(page.class, K.TEXT)
+    -- A button per spec of the class shown. They're used again for the next class.
+    local made = {}
+    local function Specs()
+        if page.token == O.Class() then return end
+        page.token = O.Class()
+        page.specs = {}
+        for _, b in ipairs(made) do b:Hide() end
+        for n, spec in ipairs(O.Specs()) do
+            local b = made[n]
+            if not b then
+                b = MakeRow(page, "", "")
+                b:SetScript("OnClick", function(self)
+                    O.spec = self.spec
+                    O.Draw()
+                end)
+                made[n] = b
+            end
+            b.spec = spec
+            b.text:SetText(spec)
+            b.icon:SetTexture("Interface\\Icons\\" .. ns.Bosses.specs[page.token][spec])
+            b:Show()
+            page.specs[n] = b
+        end
     end
+    Specs()
     for _, entry in ipairs(ns.Bosses) do
         local raid = raids[#raids]
         if not raid or raid.name ~= entry[1] then
@@ -595,7 +653,9 @@ local function MakeBosses(parent)
         end
     end
     function page.Layout(width)
-        local y = Grid(page.specs, 0, width, math.floor(width / math.max(1, #page.specs)) - GAP) + 12
+        -- All in one row, unless that would cut their names off
+        local least = math.max(140, math.floor(width / math.max(1, #page.specs)) - GAP)
+        local y = Grid(page.specs, ROW + GAP + 4, width, least) + 12
         page.clear:SetPoint("TOPRIGHT", 0, 6 - y) -- on the first raid's heading line
         for _, raid in ipairs(raids) do
             raid.head:SetPoint("TOPLEFT", 0, -y)
@@ -604,7 +664,15 @@ local function MakeBosses(parent)
         page:SetSize(width, y)
     end
     function page.Draw()
+        Specs()
         local spec, chosen = O.Spec(), Chosen()
+        page.class:SetText(C.ClassName(page.token))
+        for _, b in ipairs(page.classes) do
+            b.on = b.token == page.token
+            b:SetFill(b.on and GOOD or K.SOFT, b.on and 0.16 or 0.05)
+            b:SetBorder(b.on and GOOD or nil, true)
+            b.icon:SetAlpha(b.on and 1 or K.OFF)
+        end
         for _, b in ipairs(page.specs) do
             Mark(b, b.spec == spec)
         end
@@ -893,6 +961,8 @@ function O.Window()
     local f = UI.Panel("WowConsumesOptions", WIDTH,
         screen > MIN_HEIGHT and math.min(HEIGHT, math.floor(screen - 40)) or HEIGHT)
     O.frame = f
+    local on = ns.db.boss
+    if on and on.set then O.class, O.spec = on.class, on[2] end -- the bosses that were picked last time
     f.title:SetText("Options")
     f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
     f:SetPoint("CENTER")
@@ -1017,6 +1087,7 @@ function O.Window()
 
     -- New talents: go back to showing the player's own spec
     f:SetScript("OnEvent", function()
+        if O.class then return end
         O.spec = nil
         if f:IsShown() then O.Draw() end
     end)
@@ -1039,7 +1110,8 @@ function O.Draw()
     local count, bad = #picks, nil
     for n = 1, count do bad = bad or why[n] end
     local boss = ns.db.boss
-    f.message:SetText(bad or (boss and boss[1] .. (boss[2] ~= ns.Custom.KIND and ", " .. boss[2] or "")) or "")
+    f.message:SetText(bad or (boss and boss[1] .. (boss[2] ~= ns.Custom.KIND and ", " .. boss[2] or "")
+        .. (boss.class and " " .. C.ClassName(boss.class) or "")) or "")
     K.Color(f.message, bad and BAD or K.TEXT)
     f.clear:SetEnabled(count > 0)
     f.export:SetEnabled(count > 0)
