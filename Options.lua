@@ -359,7 +359,10 @@ local function BossTooltip(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText(self.entry[2])
     if plan then
-        GameTooltip:AddLine("What the top " .. plan.top .. " " .. spec .. " logs bring, " .. ns.Bosses.updated, 0.64, 0.67, 0.71)
+        GameTooltip:AddLine("What the top " .. plan.top .. " " .. spec .. " logs bring", 0.64, 0.67, 0.71)
+        local y, m, d = ns.Bosses.updated:match("(%d+)-(%d+)-(%d+)")
+        local month = ("JanFebMarAprMayJunJulAugSepOctNovDec"):sub(m * 3 - 2, m * 3)
+        GameTooltip:AddLine("Last updated " .. month .. " " .. tonumber(d) .. ", " .. y, 0.64, 0.67, 0.71)
         for _, id in ipairs((S.FromPlan(plan))) do
             GameTooltip:AddLine(S.Item(id).name, 1, 1, 1)
         end

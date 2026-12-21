@@ -1,5 +1,9 @@
 # WoW Consumes
 
+## 1.2.1
+
+- A boss's tooltip says when its list was last updated.
+
 ## 1.2.0
 
 - A softer look: rounded windows, cards, buttons and icons, fewer outlines, and a slim scroll bar.

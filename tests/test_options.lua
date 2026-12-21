@@ -211,6 +211,11 @@ page.bosses[1]:Click()
 check("no spec picked: nothing happens", #db.picks == 0)
 talents({ [11582] = 10, [11594] = 0, [11601] = 41 })
 check("Frost from the talents", ns.C.Spec() == "Frost")
+local lines, AddLine = {}, GameTooltip.AddLine
+GameTooltip.AddLine = function(_, text) lines[#lines + 1] = text end
+page.bosses[1]._scripts.OnEnter(page.bosses[1])
+GameTooltip.AddLine = AddLine
+check("the tooltip's date", lines[2] and lines[2]:find("^Last updated %u%l%l %d%d?, 20%d%d$"), lines[2])
 talents({ [11347] = 40, [11328] = 5 })
 check("a bear", ns.C.Spec() == "Guardian")
 talents({ [11347] = 40, [11328] = 5, cat = 3 })
