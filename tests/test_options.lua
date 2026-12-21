@@ -271,6 +271,31 @@ for _, n in ipairs({ 1, 3 }) do
         check("has what each needs", (both[id] or 0) >= qty)
     end
 end
+local entries = { ns.Bosses[1], ns.Bosses[3], ns.Bosses[4] }
+local three = ns.BossesPlan(entries, "Frost", "3 bosses")
+local best = three.bring[1][1].id
+local want = 0
+for _, e in ipairs(entries) do
+    for _, alts in ipairs(ns.BossPlan(e, "Frost").bring) do
+        for _, a in ipairs(alts) do
+            if a.id == best then want = want + a.qty end
+        end
+    end
+end
+check("amounts add up", three.bring[1][1].qty == want and want >= 3, three.bring[1][1].qty .. " for " .. want)
+-- Bosses that don't list the same choices: A or B for one (2 each), only A for the next (3), B or C for the last (1).
+local RealPlan = ns.BossPlan
+local fake = {
+    { bring = { { { id = 1, qty = 2 }, { id = 2, qty = 2 } } }, optional = {} },
+    { bring = { { { id = 1, qty = 3 } } }, optional = {} },
+    { bring = { { { id = 2, qty = 1 }, { id = 3, qty = 1 } } }, optional = {} },
+}
+for _, p in ipairs(fake) do p.class, p.top = "Mage", 50 end
+ns.BossPlan = function(entry) return fake[entry] end
+local g = ns.BossesPlan({ 1, 2, 3 }, "Frost", "3 bosses").bring
+ns.BossPlan = RealPlan
+check("whichever you bring, enough for all of them", #g == 1 and g[1][1].qty == 6 and g[1][2].qty == 6 and g[1][3].id == 3
+    and g[1][3].qty == 6, g[1][1].qty .. "," .. g[1][2].qty)
 local once = {}
 for _, id in ipairs(db.picks) do
     check("nothing twice", not once[id])

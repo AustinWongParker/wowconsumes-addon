@@ -1,5 +1,9 @@
 # WoW Consumes
 
+## 1.3.2
+
+- With several bosses picked, the amounts add up: two potions a boss is 20 for ten bosses.
+
 ## 1.3.1
 
 - The cards are along the bottom of Options instead of the right side, which leaves the lists more room.

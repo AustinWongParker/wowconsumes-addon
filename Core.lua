@@ -98,7 +98,7 @@ function ns.BossPlan(entry, spec)
 end
 
 -- One list for several bosses (entries from Bosses.lua). Where two bosses take the same consume, or one that would do
--- for the other, it's in there once, with the bigger amount. label: what to call it.
+-- for the other, it's in there once, with the amounts added up. label: what to call it.
 function ns.BossesPlan(entries, spec, label)
     if #entries == 1 then return ns.BossPlan(entries[1], spec) end
     local out = { boss = label, spec = spec, top = 0, bring = {}, optional = {} }
@@ -119,15 +119,15 @@ function ns.BossesPlan(entries, spec, label)
                 into = {}
                 list[#list + 1] = into
             end
+            -- An item only some of the bosses list counts as much as the best one does for the others.
+            local sofar, here = into[1] and into[1].qty or 0, {}
+            for _, a in ipairs(alts) do here[a.id] = a.qty end
+            for _, b in ipairs(into) do
+                b.qty = b.qty + (here[b.id] or alts[1].qty)
+                here[b.id] = nil
+            end
             for _, a in ipairs(alts) do
-                local has
-                for _, b in ipairs(into) do
-                    if b.id == a.id then
-                        has = true
-                        b.qty = math.max(b.qty, a.qty)
-                    end
-                end
-                if not has then into[#into + 1] = { id = a.id, qty = a.qty } end
+                if here[a.id] then into[#into + 1] = { id = a.id, qty = sofar + a.qty } end
             end
         end
     end
