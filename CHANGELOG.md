@@ -1,5 +1,10 @@
 # WoW Consumes
 
+## 1.3.1
+
+- The cards are along the bottom of Options instead of the right side, which leaves the lists more room.
+- Drag the tabs on the left into any order. It's kept with your character; `/wc reset` puts them back.
+
 ## 1.3.0
 
 - Pick several bosses: each click adds or takes off one, and **Select all bosses** does a whole raid. The cards and the

@@ -351,6 +351,17 @@ check("a click on the arrow isn't a resize", db.sizes == nil)
 -- Nothing else moves when the cards change: a card keeps its place, and the parts below stay put.
 local function spot(b) return b._point[2] .. "," .. b._point[3] end
 O.Clear()
+check("one row to begin with", f.strip:GetHeight() == 50 + 88)
+local navTop, scrollTop = -52, -52
+for name, frame in pairs({ nav = f.nav, scroll = f.scroll }) do
+    local SetPoint = frame.SetPoint
+    frame.SetPoint = function(self, ...)
+        if select(1, ...) == "TOPLEFT" then
+            if name == "nav" then navTop = select(3, ...) else scrollTop = select(3, ...) end
+        end
+        return SetPoint(self, ...)
+    end
+end
 local items = { 13452, 9206, 12451, 20452, 13442, 18641, 10646, 21151, 12820, 13461, 13457, 13456, 13459, 13458, 13454, 13444 }
 local spots = {}
 for n, id in ipairs(items) do
@@ -359,6 +370,8 @@ for n, id in ipairs(items) do
     spots[n] = spot(f.boxes[n])
 end
 check("the cards are in different places", spots[1] ~= spots[2] and spots[1] ~= spots[8])
+check("the lists above don't move", f.nav:GetPoint() and navTop == -52 and scrollTop == -52)
+check("two rows at most", f.strip:GetHeight() == 50 + 2 * 96 - 8 and f.per >= 8, f.strip:GetHeight())
 check("scrolled to the newest card", f.cards:GetVerticalScroll() > 0)
 f.boxes[3]:Click()
 check("the gap is the empty card", cards() == #items)
@@ -396,6 +409,40 @@ db.picks = { 13452, 9206 }
 stub.fire("PLAYER_LOGIN")
 check("an old list is put right", ns.plan.boss == "Your list" and #ns.plan.bring == 2)
 O.Clear()
+
+-- The tabs can be dragged into another order, which is kept.
+local function order()
+    local out = {}
+    for _, tab in ipairs(f.allTabs) do out[-tab._point[3] / 32 + 1] = tab.title end
+    return table.concat(out, ",")
+end
+local firstOrder = order()
+check("bosses, custom, then the site's order", firstOrder:find("^Bosses %- Preloaded Consumes,My Consumes %- Custom,Flasks,Elixirs"), firstOrder)
+local cursor = 0
+GetCursorPosition = function() return 0, cursor end
+f.navChild.GetTop = function() return 500 end
+f.navChild.GetEffectiveScale = function() return 1 end
+local flasks = f.tabs[1]
+flasks._scripts.OnDragStart(flasks)
+cursor = 500 - 40 -- over the second place
+flasks._scripts.OnUpdate(flasks)
+cursor = 500 - 10 -- the first
+flasks._scripts.OnUpdate(flasks)
+flasks._scripts.OnDragStop(flasks)
+check("moved to the top", order():find("^Flasks,Bosses %- Preloaded Consumes,My Consumes %- Custom,Elixirs"), order())
+check("not left lit", not flasks.bg:IsShown() and not flasks._scripts.OnUpdate)
+flasks._scripts.OnDragStart(flasks)
+cursor = -5000 -- far below the list
+flasks._scripts.OnUpdate(flasks)
+flasks._scripts.OnDragStop(flasks)
+check("dropped at the end", order():find(",Flasks$") and #db.tabs == #f.allTabs, order())
+local kept = order()
+db.tabs[#db.tabs + 1] = "A tab from another version"
+table.remove(db.tabs, 1)
+O.PlaceTabs()
+check("a changed set of tabs still shows them all", select(2, order():gsub(",", "")) == select(2, kept:gsub(",", "")) and #order() == #kept and order() ~= kept)
+SlashCmdList.WOWCONSUMES("reset")
+check("reset puts them back", db.tabs == nil and order() == firstOrder)
 
 -- The player's own lists: saved under a name, brought back with a click, renamed, replaced and deleted.
 local U = ns.Custom

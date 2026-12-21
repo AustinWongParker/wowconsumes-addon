@@ -1,4 +1,4 @@
--- WoW Consumes: the options window. Cards down the right side hold the consumes you bring. Beside them, pick a boss to
+-- WoW Consumes: the options window. Cards along the bottom hold the consumes you bring. Above them, pick a boss to
 -- fill the cards with what the top logs bring for your class and spec, or pick consumes one by one from the categories.
 -- As on the site's "Which Consumes Stack?" page, blue with a tick stacks and orange with a cross conflicts.
 
@@ -7,9 +7,9 @@ local C, UI, S, D, K = ns.C, ns.UI, ns.Stack, ns.Data, ns.Skin
 local O = {}
 ns.Options = O
 
-local WIDTH, HEIGHT, MIN_WIDTH, MIN_HEIGHT = 980, 690, 720, 480
-local CARD_W, CARD_H, CARD_GAP, PER = 84, 88, 8, 2 -- PER: cards in a row
-local BASKET = PER * (CARD_W + CARD_GAP) + 20      -- how wide the cards' column is, with room for its scroll bar
+local WIDTH, HEIGHT, MIN_WIDTH, MIN_HEIGHT = 980, 720, 720, 480
+local CARD_W, CARD_H, CARD_GAP = 84, 88, 8
+local STRIP = 50                          -- the strip the cards are in, not counting the cards themselves
 local ROW, GAP, TAB = 30, 6, 32           -- the rows of consumes and bosses, and the categories
 local TOP, SIDE, NAV, FOOT = 52, 22, 222, 54 -- the title, the sides, the left column, the settings below
 local READY = "Interface\\RaidFrame\\ReadyCheck-Ready"
@@ -222,12 +222,13 @@ local function DrawCards()
     local count, gap = #slots, false
     for _, id in ipairs(slots) do gap = gap or not id end
     if not gap then count = count + 1 end
+    local per = math.max(1, math.floor((f:GetWidth() - SIDE * 2 - 24 + CARD_GAP) / (CARD_W + CARD_GAP)))
     for n = 1, math.max(count, #f.boxes) do
         local b = f.boxes[n] or MakeCard(f.tray)
         f.boxes[n] = b
         local id = n <= count and slots[n] or nil
         b.slot, b.itemID, b.why = n, id, id and why[IndexOf(id)] or nil
-        b:SetPoint("TOPLEFT", ((n - 1) % PER) * (CARD_W + CARD_GAP), -math.floor((n - 1) / PER) * (CARD_H + CARD_GAP))
+        b:SetPoint("TOPLEFT", ((n - 1) % per) * (CARD_W + CARD_GAP), -math.floor((n - 1) / per) * (CARD_H + CARD_GAP))
         b.need:SetText(id and (needs[id] or 1) > 1 and ("x" .. needs[id]) or "")
         if id then
             local i = S.Item(id)
@@ -240,7 +241,10 @@ local function DrawCards()
         Paint(b)
         b:SetShown(n <= count)
     end
-    f.tray:SetSize(PER * (CARD_W + CARD_GAP), math.ceil(count / PER) * (CARD_H + CARD_GAP) - CARD_GAP)
+    local rows = math.ceil(count / per)
+    f.per = per
+    f.tray:SetSize(per * (CARD_W + CARD_GAP), rows * (CARD_H + CARD_GAP) - CARD_GAP)
+    return rows
 end
 
 -- ------------------------------------------------------------------ the pages: shared parts
@@ -338,7 +342,7 @@ local function MakeSection(parent, section)
         local y = 0
         for _, row in ipairs(rows) do
             row.head:SetPoint("TOPLEFT", 0, -y)
-            y = Grid(row.chips, y + 22, width, 156) + 12
+            y = Grid(row.chips, y + 22, width, 200) + 12
         end
         page:SetSize(width, y)
     end
@@ -485,7 +489,7 @@ local function MakeBosses(parent)
         local y = Grid(page.specs, 0, width, math.floor(width / math.max(1, #page.specs)) - GAP) + 12
         for _, raid in ipairs(raids) do
             raid.head:SetPoint("TOPLEFT", 0, -y)
-            y = Grid(raid.list, y + 22, width, 156) + 12
+            y = Grid(raid.list, y + 22, width, 200) + 12
         end
         page:SetSize(width, y)
     end
@@ -628,13 +632,18 @@ function O.ShowSection(n)
     O.Draw()
 end
 
--- Fits the page to the window's size, and draws the cards.
+-- Draws the cards and fits everything to the window's size. The strip the cards are in grows upwards to two rows (one
+-- in a short window), then scrolls. The lists above it get shorter, but they stay where they are.
 function O.Layout()
     local f = O.frame
     if not (f and f.pages and O.section) then return end
-    DrawCards()
+    local rows = math.min(DrawCards(), f:GetHeight() < 600 and 1 or 2)
+    local high = STRIP + rows * (CARD_H + CARD_GAP) - CARD_GAP
+    f.strip:SetHeight(high)
+    f.nav:SetPoint("BOTTOMLEFT", SIDE, FOOT + high + 10)
+    f.scroll:SetPoint("BOTTOMRIGHT", -SIDE - 14, FOOT + high + 10)
     local page = f.pages[O.section]
-    page.Layout(f:GetWidth() - SIDE * 2 - NAV - 30 - 14 - 16 - BASKET)
+    page.Layout(f:GetWidth() - SIDE * 2 - NAV - 30 - 14)
     f.scrollChild:SetSize(page:GetWidth(), page:GetHeight())
 end
 
@@ -644,8 +653,8 @@ function O.Reveal(id)
     for n, slot in ipairs(Slots()) do
         if slot == id then at = n end
     end
-    if not (f and at) then return end
-    local top = math.floor((at - 1) / PER) * (CARD_H + CARD_GAP)
+    if not (f and f.per and at) then return end
+    local top = math.floor((at - 1) / f.per) * (CARD_H + CARD_GAP)
     local now, high = f.cards:GetVerticalScroll(), f.cards:GetHeight()
     if top < now then
         f.cards:ScrollTo(top)
@@ -657,11 +666,93 @@ end
 
 -- ------------------------------------------------------------------ the window
 
--- n: the page it opens. place: how many tabs are above it.
-local function MakeTab(parent, n, place, title, icon)
+-- The tabs down the left, top to bottom: the order the player dragged them into, then any that aren't in it yet.
+-- ns.db.tabs holds their titles.
+local function TabOrder()
+    local f, out, placed = O.frame, {}, {}
+    for _, title in ipairs(ns.db.tabs or {}) do
+        local tab = f.byTitle[title]
+        if tab and not placed[tab] then
+            placed[tab] = true
+            out[#out + 1] = tab
+        end
+    end
+    for _, tab in ipairs(f.allTabs) do
+        if not placed[tab] then out[#out + 1] = tab end
+    end
+    return out
+end
+
+function O.PlaceTabs()
+    for n, tab in ipairs(TabOrder()) do
+        if not tab.dragging then tab:SetPoint("TOPLEFT", 0, -(n - 1) * TAB) end
+    end
+end
+
+-- Puts a tab in another place; the ones between make room.
+function O.MoveTab(tab, to)
+    local titles = {}
+    for _, t in ipairs(TabOrder()) do
+        if t ~= tab then titles[#titles + 1] = t.title end
+    end
+    table.insert(titles, math.max(1, math.min(#titles + 1, to)), tab.title)
+    ns.db.tabs = titles
+    O.PlaceTabs()
+end
+
+-- While dragged, a tab follows the mouse up and down.
+local function DragTab(tab)
+    local list = O.frame.navChild
+    local _, y = GetCursorPosition()
+    local down = list:GetTop() - y / list:GetEffectiveScale()
+    local most = (#O.frame.allTabs - 1) * TAB
+    tab:SetPoint("TOPLEFT", 0, -math.max(0, math.min(most, down - TAB / 2)))
+    local to = math.floor(down / TAB) + 1
+    if to ~= tab.at then
+        tab.at = to
+        O.MoveTab(tab, to)
+    end
+end
+
+local function DropTab(tab)
+    if not tab.dragging then return end
+    tab.dragging, tab.at = nil, nil
+    tab:SetScript("OnUpdate", nil)
+    tab:SetFrameLevel(tab.level)
+    tab:SetFill(K.BAR, 0.25)
+    tab:SetBorder(nil)
+    tab.bg:SetShown(tab.page == O.section)
+    O.PlaceTabs()
+end
+
+-- n: the page it opens
+local function MakeTab(parent, n, title, icon)
     local tab = CreateFrame("Button", nil, parent)
     tab:SetSize(NAV, TAB - 2)
-    tab:SetPoint("TOPLEFT", 0, -place * TAB)
+    tab.page, tab.title = n, title
+    table.insert(O.frame.allTabs, tab)
+    O.frame.byTitle[title] = tab
+    tab:RegisterForDrag("LeftButton")
+    tab:SetScript("OnDragStart", function(self)
+        HideTooltip()
+        self.dragging, self.level = true, self:GetFrameLevel()
+        self:SetFrameLevel(self.level + 5)
+        self:SetFill(K.PANEL, 1)
+        self:SetBorder(K.BAR)
+        self.bg:Show()
+        self:SetScript("OnUpdate", DragTab)
+    end)
+    tab:SetScript("OnDragStop", DropTab)
+    tab:SetScript("OnHide", DropTab)
+    tab:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        local section = D.sections[n]
+        GameTooltip:SetText(section and section.limit or title)
+        if section then GameTooltip:AddLine(section.rule, 1, 1, 1, true) end
+        GameTooltip:AddLine("Drag to move", 0.64, 0.67, 0.71)
+        GameTooltip:Show()
+    end)
+    tab:SetScript("OnLeave", HideTooltip)
     K.Round(tab, 8, K.BAR, 0.25)
     tab.bg:Hide()
     K.Hover(tab, 8)
@@ -709,52 +800,46 @@ function O.Window()
     f.title:SetPoint("RIGHT", f.list, "LEFT", -6, 0)
     f.title:SetJustifyH("CENTER")
 
-    -- The cards: a column down the right side, with Undo and Clear above them and what conflicts below
-    local basket = CreateFrame("Frame", nil, f)
-    basket:SetWidth(BASKET)
-    basket:SetPoint("TOPRIGHT", -SIDE, -TOP)
-    basket:SetPoint("BOTTOMRIGHT", -SIDE, FOOT)
-    K.Round(basket, 12, K.SOFT, 0.03)
-    f.cards, f.tray = K.Scroll(basket, "WowConsumesCardsScroll")
-    f.cards:SetPoint("TOPLEFT", 10, -42)
-    f.cards:SetPoint("BOTTOMRIGHT", -18, 50)
+    -- The cards: a strip along the bottom. Above them, what they're for or what conflicts, and Undo and Clear.
+    local strip = CreateFrame("Frame", nil, f)
+    strip:SetPoint("BOTTOMLEFT", SIDE, FOOT)
+    strip:SetPoint("BOTTOMRIGHT", -SIDE, FOOT)
+    strip:SetHeight(STRIP + CARD_H)
+    K.Round(strip, 12, K.SOFT, 0.03)
+    f.strip = strip
+    f.cards, f.tray = K.Scroll(strip, "WowConsumesCardsScroll")
+    f.cards:SetPoint("TOPLEFT", 10, -40)
+    f.cards:SetPoint("BOTTOMRIGHT", -14, 10)
     f.boxes = {}
-    f.clear = UI.Button(basket, "Clear", 64, true)
-    f.clear:SetPoint("TOPRIGHT", -18, -8)
+    f.clear = UI.Button(strip, "Clear", 64, true)
+    f.clear:SetPoint("TOPRIGHT", -10, -7)
     f.clear:SetScript("OnClick", O.Clear)
-    f.undo = UI.Button(basket, "Undo", 64, true)
+    f.undo = UI.Button(strip, "Undo", 64, true)
     f.undo:SetPoint("RIGHT", f.clear, "LEFT", -6, 0)
     f.undo:SetScript("OnClick", O.Undo)
-    f.message = basket:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    f.message:SetPoint("BOTTOMLEFT", 10, 5)
-    f.message:SetPoint("BOTTOMRIGHT", -10, 5)
-    f.message:SetHeight(42)
+    f.message = strip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    f.message:SetPoint("TOPLEFT", 12, -7)
+    f.message:SetPoint("RIGHT", f.undo, "LEFT", -10, 0)
+    f.message:SetHeight(26)
     f.message:SetJustifyH("LEFT")
 
     -- Bosses and the categories down the left, the chosen page on the right
     f.nav, f.navChild = K.Scroll(f, "WowConsumesNavScroll")
     f.nav:SetWidth(NAV)
     f.nav:SetPoint("TOPLEFT", SIDE, -TOP)
-    f.nav:SetPoint("BOTTOMLEFT", SIDE, FOOT)
     f.navChild:SetSize(NAV, (#D.sections + 2) * TAB)
-    f.bossTab = MakeTab(f.navChild, 0, 0, "Bosses - Preloaded Consumes", "inv_misc_head_dragon_01")
+    f.allTabs, f.byTitle = {}, {}
+    f.bossTab = MakeTab(f.navChild, 0, "Bosses - Preloaded Consumes", "inv_misc_head_dragon_01")
     f.bossTab.text:SetPoint("RIGHT", -6, 0) -- it has no count, so its name can use that room
-    f.customTab = MakeTab(f.navChild, O.CUSTOM, 1, "My Consumes - Custom", "inv_misc_book_09")
+    f.customTab = MakeTab(f.navChild, O.CUSTOM, "My Consumes - Custom", "inv_misc_book_09")
     f.customTab.text:SetPoint("RIGHT", -6, 0)
     f.tabs, f.pages = {}, {}
     for n, section in ipairs(D.sections) do
-        f.tabs[n] = MakeTab(f.navChild, n, n + 1, section.title, section.icon)
-        f.tabs[n]:SetScript("OnEnter", function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText(section.limit)
-            GameTooltip:AddLine(section.rule, 1, 1, 1, true)
-            GameTooltip:Show()
-        end)
-        f.tabs[n]:SetScript("OnLeave", HideTooltip)
+        f.tabs[n] = MakeTab(f.navChild, n, section.title, section.icon)
     end
+    O.PlaceTabs()
     f.scroll, f.scrollChild = K.Scroll(f, "WowConsumesOptionsScroll")
     f.scroll:SetPoint("TOPLEFT", SIDE + NAV + 30, -TOP)
-    f.scroll:SetPoint("BOTTOMRIGHT", -SIDE - BASKET - 16 - 14, FOOT)
 
     -- Reminder settings along the bottom
     local function Check(text, x, get, set, tip)
@@ -891,6 +976,7 @@ end
 -- /wc reset: back to the first size, in the middle of the screen
 function O.Reset()
     if not O.frame then return end
+    O.PlaceTabs()
     O.frame:SetSize(WIDTH, HEIGHT)
     O.frame:ClearAllPoints()
     O.frame:SetPoint("CENTER")

@@ -199,7 +199,7 @@ local HELP = {
     "/wc export - copy your cards as a string to share",
     "/wc glow - highlight the consumables in your bags (again to stop)",
     "/wc button - show or hide a movable Highlight button, for bag addons WoW Consumes can't attach to",
-    "/wc reset - put the windows, button and reminder back to their first size and place",
+    "/wc reset - put the windows, tabs, button and reminder back to their first size and place",
     "/wc clear - empty your cards and the Consumes list",
     "/wc reminder - turn the reminder on or off (/wc reminder test shows what it looks like)",
     "/wc reminder unlock - move the reminder (or click the lock at its top right); /wc reminder lock when done",
@@ -234,7 +234,7 @@ SlashCmdList.WOWCONSUMES = function(msg)
         Say(ns.db.floating and "the Highlight button stays on screen; drag it where you like."
             or "the Highlight button shows only beside your bags.")
     elseif cmd == "reset" then
-        ns.db.pos, ns.db.buttonPos, ns.db.reminderPos, ns.db.sizes = nil, nil, nil, nil
+        ns.db.pos, ns.db.buttonPos, ns.db.reminderPos, ns.db.sizes, ns.db.tabs = nil, nil, nil, nil, nil
         ns.Options.Reset()
         ns.Reminder.Place()
         if UI.frame then
