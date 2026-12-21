@@ -1,5 +1,9 @@
 # WoW Consumes
 
+## 1.3.3
+
+- **Clear bosses** at the top of the boss list deselects every boss at once.
+
 ## 1.3.2
 
 - With several bosses picked, the amounts add up: two potions a boss is 20 for ten bosses.

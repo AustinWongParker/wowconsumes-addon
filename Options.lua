@@ -474,6 +474,8 @@ local function MakeBosses(parent)
         table.insert(raid.entries, entry)
         table.insert(page.bosses, b)
     end
+    page.clear = UI.Button(page, "Clear bosses", 116, true)
+    page.clear:SetScript("OnClick", function() Choose({}) end)
     page.all = {}
     for _, raid in ipairs(raids) do
         if #raid.entries > 1 then
@@ -487,6 +489,7 @@ local function MakeBosses(parent)
     end
     function page.Layout(width)
         local y = Grid(page.specs, 0, width, math.floor(width / math.max(1, #page.specs)) - GAP) + 12
+        page.clear:SetPoint("TOPRIGHT", 0, 6 - y) -- on the first raid's heading line
         for _, raid in ipairs(raids) do
             raid.head:SetPoint("TOPLEFT", 0, -y)
             y = Grid(raid.list, y + 22, width, 200) + 12
@@ -502,6 +505,7 @@ local function MakeBosses(parent)
             Mark(b, chosen[b.entry[2]] == true)
             b:SetAlpha(HasList(b.entry) and 1 or 0.4)
         end
+        page.clear:SetEnabled(next(chosen) ~= nil)
         for _, b in ipairs(page.all) do
             local on = AllOn(b.entries)
             b.text:SetText(on and "Deselect all bosses" or "Select all bosses")

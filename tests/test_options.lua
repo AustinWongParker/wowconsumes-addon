@@ -314,6 +314,18 @@ check("back to Onyxia alone", page.bosses[1].on and not page.bosses[3].on and ta
     and ns.plan.boss == "Onyxia")
 page.bosses[1]:Click()
 check("no boss, no cards", #db.picks == 0 and ns.plan == nil)
+check("nothing to clear", not page.clear:IsEnabled())
+page.bosses[1]:Click()
+page.bosses[3]:Click()
+page.bosses[5]:Click()
+check("can clear", page.clear:IsEnabled())
+page.clear:Click()
+local still = 0
+for _, b in ipairs(page.bosses) do still = still + (b.on and 1 or 0) end
+check("Clear bosses takes them all off", still == 0 and #db.picks == 0 and ns.plan == nil and not page.clear:IsEnabled())
+f.undo:Click()
+check("Undo brings them back", page.bosses[1].on and page.bosses[3].on and page.bosses[5].on)
+page.clear:Click()
 page.bosses[1]:Click()
 page.specs[1]:Click()
 check("another spec can be picked", O.Spec() == "Arcane" and page.specs[1].on and not page.bosses[1].on)
