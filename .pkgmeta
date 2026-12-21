@@ -1,0 +1,11 @@
+# How BigWigsMods/packager builds the zip that goes to CurseForge and GitHub releases
+package-as: WowConsumes
+
+ignore:
+  - tests
+  - .github
+  - .gitignore
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown

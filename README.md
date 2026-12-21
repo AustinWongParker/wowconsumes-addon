@@ -1,0 +1,157 @@
+# WoW Consumes
+
+A World of Warcraft addon for **WoW Forever** that goes with [wowconsumes.com](https://wowconsumes.com).
+The website finds the consumables the top players used on a boss. WoW Consumes brings that list into the game:
+it shows what you need and what you already have, and makes those items glow in your bags. Its windows look like
+the site, and the wowconsumes.com at the top of each one gives you the address to open in your browser.
+
+## Install
+
+**With the CurseForge app:** search for **WoW Consumes**, pick WoW Forever, and click Install.
+
+**By hand:** download the latest `WowConsumes-x.y.z.zip` from this repo's
+[Releases](https://github.com/AustinWongParker/wowconsumes-addon/releases), then:
+
+1. Close World of Warcraft.
+2. Find your game folder. It's usually `C:\Program Files (x86)\World of Warcraft\`.
+   (In the Battle.net app: pick WoW Forever, click the gear next to Play, then **Show in Explorer**.)
+3. Open the `_forever_` folder (WoW Forever's own folder inside the game folder), then `Interface`, then `AddOns`. If `AddOns` isn't there, make a new folder with
+   that name.
+4. Unzip it and copy the whole `WowConsumes` folder into `AddOns`. When you're done, this file should be at
+   `...\_forever_\Interface\AddOns\WowConsumes\WowConsumes.toc`. (If it ends up at
+   `AddOns\WowConsumes\WowConsumes\...`, move the inner folder up one level.)
+5. Start the game. On the character screen, click **AddOns** (bottom left) and make sure WoW Consumes is ticked.
+   If it says **Out of date**, tick **Load out of date AddOns** at the top (see "If it says Out of date" below).
+
+## Use
+
+1. On wowconsumes.com, pick your boss, class and spec in **What consumes to bring**, then click
+   **Export for WoW Consumes** and copy the string. It looks like
+   `!WC1;Onyxia;Mage;Frost;10;8008,13933/13935,...;1849!`.
+2. In game, type `/wc` to open **WoW Consumes Options**, click **Import** at the top, paste with **Ctrl+V** and
+   press **Enter**. The **Consumes list** window opens with the boss's list.
+   If anything is wrong with the string (cut off, changed, from a newer website version), the box says what.
+3. The window lists each consume with its icon, how many you need, how many are in your bags, and a
+   ✓ (green tick) or ✗ (red cross) mark. "or ..." lines are other items that do the same job: any one of them is
+   enough. The **Optional** part lists nice-to-haves. Hover over a line to see the item's tooltip.
+4. Click **Highlight in bags** (in the window, or the potion button beside your bags). Your bags open, the
+   consumables on the list glow (gold for Bring, blue for Optional), and everything else is dimmed. It stays
+   right as your bags change, and stops when you close your bags or click the button again.
+
+The list is saved for each character, and the window remembers where you put it (drag its edge to move it).
+
+### Commands
+
+| Type | To |
+|---|---|
+| `/wc` (or `/wowconsumes`) | Open WoW Consumes Options, with **Import** and **Consumes list** at the top |
+| `/wc list` | Show or hide the imported Consumes list |
+| `/wc import` | Open the Import box (`/wc import <string>` imports straight away) |
+| `/wc glow` | Turn the bag highlight on or off |
+| `/wc button` | Keep the Highlight button on screen where you drag it, for bag addons it can't attach to |
+| `/wc bags` | Say which bag support is active |
+| `/wc reset` | Put the window and button back in the middle of the screen |
+| `/wc clear` | Forget the imported list |
+| `/wc reminder` | Turn the Raid Consumes reminder on or off (`/wc reminder test` shows it outside the raids, to check it) |
+| `/wc reminder unlock` | Move the reminder: drag it, then click the lock at its top right (or `/wc reminder lock`) |
+
+## Bags it works with
+
+| Bags | Notes |
+|---|---|
+| Blizzard's bags | Separate bags and the combined backpack |
+| Bagnon | Not when it's showing another character's bags |
+| Baganator | Single and category views |
+| ArkInventory | Your bags, not the bank or other characters |
+| AdiBags | No longer updated by its author, so may not run on WoW Forever |
+| BetterBags | |
+| Combuctor | |
+| Inventorian | |
+| Sorted | Best guess: its code isn't public, so this one is untested |
+| LiteBag | |
+| ElvUI | ElvUI's own bags (if they're turned off, Blizzard's bags are used) |
+| EllesmereUI Bags | Standalone, or as part of EllesmereUI |
+| OneWoW Bags | |
+
+If one doesn't glow, please [open an issue](https://github.com/AustinWongParker/wowconsumes-addon/issues) saying
+which bag addon and version.
+
+With any other bag addon, WoW Consumes still looks for item buttons that say which bag slot they show, so the
+highlight often works anyway. If the potion button doesn't appear beside your bags, type `/wc button` for a
+movable one, or use `/wc glow`.
+
+## Raid Consumes reminder and options
+
+Type `/wc` (or click **Options** in the Consumes list, or Esc > Options > AddOns > WoW Consumes) to pick
+the consumes you bring. It works like Which Consumes Stack? on wowconsumes.com: pick a category on the left and click
+consumes to add them to the boxes at the top, and click again to take one out. Blue with a tick stacks; orange with a
+cross conflicts with another pick, and the message says why.
+
+Before a pull, in Onyxia's Lair, Hyjal Summit and Barrow Deeps (or any raid, if you tick that option), a row of icons
+shows above the middle of the screen for each pick whose buff is missing or has 5 minutes or less left. Click an icon
+to use the item. It only shows while you're alive and out of combat, and it all hides as soon as combat starts.
+
+- Picks that conflict count as one icon, and having any of them is enough: pick several foods, or Elixir of Minor
+  Force and Bogling Root, and a click uses the first one you have.
+- One weapon stone or oil covers both hands; pick two for main hand then off hand. The off-hand icon only shows with
+  a weapon in the off hand.
+- Potions, runes and explosives give no buff to track: their icon shows only when you have none in your bags.
+- Blasted Lands buffs (R.O.I.D.S. and the rest) only show while you have one in your bags.
+- A Warrior starts with a Fury Warrior starter list (flask, Mongoose, Firewater, Jujus, Rumsey, Force or Root,
+  Chili, Strength or Attack Power food, and sharpening stones). Other classes start with an empty list.
+
+To move it, click the lock at the top right of the row (or type `/wc reminder unlock`). Every icon then shows
+under a green layer: drag it where you like and click the lock again. It remembers the place per character, and
+`/wc reset` puts it back.
+
+## If it says Out of date
+
+Every addon says which game version it was made for (its "Interface number"). WoW Consumes says
+16001 (WoW Forever at launch, December 2026), 16002, 11508 and 11509 (Classic Era). If Blizzard changes the number in a patch, the
+game calls the addon out of date. It will usually still work:
+
+- On the AddOns screen, tick **Load out of date AddOns**, or
+- Find your game's number: in game, type `/dump select(4, GetBuildInfo())` and press Enter. It prints a number
+  such as `16001`. Open `WowConsumes.toc` and `WowConsumes_Forever.toc` in Notepad and add that number to the
+  `## Interface:` line, after a comma (e.g. `## Interface: 16001, 16002, 11508, 11509, 16003`).
+
+## For developers
+
+- `Parse.lua` reads the import string (no game calls). `Compat.lua` wraps the game calls that differ between
+  clients. `Skin.lua` gives every window wowconsumes.com's look. `UI.lua` is the Consumes list and Import box,
+  `Options.lua` the picker, `Stack.lua` its stacking rules, `Reminder.lua` the Raid Consumes reminder,
+  `Highlight.lua` the bag glow, and `Adapters/` has one file per bag addon. `Core.lua` holds events and `/wc`.
+- `Data.lua` is made from wowconsumes.com's own data (the consumes, categories and stacking rules of its Which
+  Consumes Stack? page). Don't edit it by hand: changes come from the website.
+- Tests run outside the game with Lua 5.1, from this folder: `lua5.1 tests/test_parse.lua`, then `test_addon.lua`,
+  `test_reminder.lua` and `test_options.lua`. `tests/wow_stub.lua` is a pretend game client and
+  `tests/fake_bags.lua` makes pretend buttons shaped like each bag addon's, so they catch Lua errors but not how
+  things look in game. GitHub runs them on every push.
+- A new bag addon needs one file in `Adapters/` (see the comment at the top of `Highlight.lua`), a line in both
+  TOC files, its name in `## Notes` and in the list above, and a pretend version in `tests/fake_bags.lua`.
+- Releases: tag a version (`git tag 1.0.1` and `git push --tags`). GitHub builds the zip with
+  [BigWigsMods/packager](https://github.com/BigWigsMods/packager) and uploads it to CurseForge and to Releases.
+
+### The import string
+
+wowconsumes.com's **Export for WoW Consumes** button gives one line:
+
+```
+!WC1;<boss>;<class>;<spec>;<top>;<bring>;<optional>;<check>!
+```
+
+- Never a `|` anywhere, because WoW edit boxes read `|` as the start of an escape code.
+- `<boss>`, `<class>`, `<spec>`: display names with every `!` `;` `,` `/` `*` and `|` taken out.
+- `<top>`: `10`, `50` or `100`, how many top logs the advice comes from.
+- `<bring>`: groups joined by `,`. A group is one recommended consume and the ones accepted in its place, joined
+  by `/`, best first; any one of them is enough. Each is `itemID`, or `itemID*qty` when more than 1 is needed per
+  pull. No consumes: an empty field.
+- `<optional>`: the same, for the Optional list.
+- `<check>`: 4 lowercase hex digits: the sum of the bytes (UTF-8) of everything between `!WC1;` and the `;` before
+  the check, mod 65536.
+
+Example: `!WC1;Chillhowl;Warrior;Fury;10;13452,9206*2/12820*2,20004;13461;0fbb!`
+
+## License
+
+MIT: see [LICENSE](LICENSE). Not made by or affiliated with Blizzard Entertainment.

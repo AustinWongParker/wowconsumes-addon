@@ -1,0 +1,33 @@
+## Interface: 16001, 16002, 11508, 11509
+## Title: WoW Consumes
+## Notes: Imports the consumables list from wowconsumes.com, shows what you have, makes them glow in your bags, picks the consumes you bring like the site's stacking page, and reminds you of missing buffs before a pull. Bags: Blizzard, Bagnon, Baganator, ArkInventory, AdiBags, BetterBags, Combuctor, Inventorian, Sorted, LiteBag, ElvUI, EllesmereUI Bags, OneWoW Bags.
+## Author: wowconsumes.com
+## Version: 1.0.0
+## X-Website: https://wowconsumes.com
+## X-License: MIT
+## IconTexture: Interface\Icons\INV_Potion_04
+## SavedVariablesPerCharacter: WowConsumesCharDB
+
+Parse.lua
+Compat.lua
+Data.lua
+Stack.lua
+Skin.lua
+UI.lua
+Highlight.lua
+Adapters\Blizzard.lua
+Adapters\BagBrother.lua
+Adapters\Baganator.lua
+Adapters\ArkInventory.lua
+Adapters\AdiBags.lua
+Adapters\BetterBags.lua
+Adapters\Inventorian.lua
+Adapters\Sorted.lua
+Adapters\LiteBag.lua
+Adapters\ElvUI.lua
+Adapters\EllesmereUI.lua
+Adapters\OneWoWBags.lua
+Adapters\Other.lua
+Reminder.lua
+Options.lua
+Core.lua

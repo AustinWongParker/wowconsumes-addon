@@ -1,0 +1,15 @@
+# Runs the addon's Lua tests (a pretend game client, no game needed) on every push and pull request.
+name: Tests
+
+on: [push, pull_request]
+
+jobs:
+  lua:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y lua5.1
+      - run: |
+          for t in test_parse test_addon test_reminder test_options; do
+            lua5.1 tests/$t.lua
+          done
