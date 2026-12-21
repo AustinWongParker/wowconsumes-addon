@@ -16,9 +16,31 @@ local SHORT = { [8410] = "ROIDS", [12820] = "Firewater", [246948] = "Firewater",
     [19301] = "Manna", [9421] = "Healthstone", [20520] = "Dark Rune", [12662] = "Demonic Rune" }
 
 function S.Item(id)
-    local i = D.items[id]
+    local i = D.items[id] or (ns.Bosses.items and ns.Bosses.items[id])
     if not i then return nil end
     return { id = id, name = i[1], icon = i[2], groups = i[3], spell = i[4] or nil, kind = i[5] }
+end
+
+-- The picks a list from the site makes: the best choice of each group in its Bring part. The second value counts
+-- items this addon has no details for, which are left out.
+function S.FromPlan(plan)
+    local picks, seen, unknown = {}, {}, 0
+    for _, alts in ipairs(plan.bring) do
+        local id
+        for _, a in ipairs(alts) do
+            if S.Item(a.id) then
+                id = a.id
+                break
+            end
+        end
+        if not id then
+            unknown = unknown + 1
+        elseif not seen[id] then
+            seen[id] = true
+            picks[#picks + 1] = id
+        end
+    end
+    return picks, unknown
 end
 
 function S.Label(id)

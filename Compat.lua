@@ -114,3 +114,70 @@ function C.Safe(source, fn, ...)
     end
     return true, result
 end
+
+-- ---------------------------------------------------------------- the player's class and spec
+
+-- WoW Forever keeps a class's three talent trees as three groups of one trait tree. Group ID -> the site's spec name.
+local TREES = {
+    [11328] = "Balance", [11347] = "Feral", [11340] = "Restoration",
+    [11372] = "Beast Mastery", [11371] = "Marksmanship", [11370] = "Survival",
+    [11582] = "Arcane", [11594] = "Fire", [11601] = "Frost",
+    [11486] = "Holy", [11541] = "Protection", [11559] = "Retribution",
+    [11608] = "Discipline", [11615] = "Holy", [11622] = "Shadow",
+    [11580] = "Assassination", [11573] = "Combat", [11572] = "Subtlety",
+    [11326] = "Elemental", [11363] = "Enhancement", [11362] = "Restoration",
+    [11629] = "Affliction", [11636] = "Demonology", [11637] = "Destruction",
+    [11650] = "Arms", [11657] = "Fury", [11670] = "Protection",
+}
+local SHREDDING_ATTACKS = 104945 -- the Feral talent that tells a cat (3 points) from a bear
+
+local function ForeverSpec()
+    local traits, config = _G.C_Traits, _G.C_ClassTalents.GetActiveConfigID()
+    local info = config and traits.GetConfigInfo(config)
+    local tree = info and info.treeIDs and info.treeIDs[1]
+    if not tree then return nil end
+    local ids = {}
+    for _, g in ipairs(traits.GetGroupDisplayInfoByTreeID(tree) or {}) do
+        if TREES[g.groupID] then ids[#ids + 1] = g.groupID end
+    end
+    local best, most = nil, 0
+    for _, g in ipairs(#ids > 0 and traits.GetGroupCurrencyInfo(config, ids) or {}) do
+        local spent = g.currencyInfos and g.currencyInfos[1] and g.currencyInfos[1].spent or 0
+        if spent > most then best, most = TREES[g.traitNodeGroupID], spent end
+    end
+    if best == "Feral" then
+        local node = traits.GetNodeInfo(config, SHREDDING_ATTACKS)
+        if not (node and (node.ranksPurchased or 0) >= 3) then best = "Guardian" end
+    end
+    return best
+end
+
+local function ClassicSpec()
+    local best, most = nil, 0
+    for tab = 1, 3 do
+        local a, b, c, _, e = _G.GetTalentTabInfo(tab)
+        local name, spent = a, c
+        if type(a) == "number" then name, spent = b, e end
+        if (tonumber(spent) or 0) > most then best, most = name, tonumber(spent) end
+    end
+    return best and (best:gsub(" Combat$", "")) -- "Feral Combat", "Elemental Combat"; Rogue's is just "Combat"
+end
+
+-- The spec with the most talent points, by the site's name for it, or nil if none are spent or the game won't say.
+function C.Spec()
+    local read
+    if _G.C_ClassTalents and _G.C_ClassTalents.GetActiveConfigID and _G.C_Traits
+            and _G.C_Traits.GetGroupCurrencyInfo and _G.C_Traits.GetGroupDisplayInfoByTreeID then
+        read = ForeverSpec
+    elseif _G.GetTalentTabInfo then
+        read = ClassicSpec
+    end
+    local ok, spec = pcall(read or function() end)
+    return ok and spec or nil
+end
+
+-- "WARRIOR" and "Warrior": the class, never translated.
+function C.Class()
+    local _, token = UnitClass("player")
+    return token, (token or "Unknown"):sub(1, 1) .. (token or "Unknown"):sub(2):lower()
+end

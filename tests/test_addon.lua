@@ -63,7 +63,7 @@ SlashCmdList.WOWCONSUMES("list")
 check("/wc list toggles it", not WowConsumesFrame:IsShown())
 SlashCmdList.WOWCONSUMES("list")
 SlashCmdList.WOWCONSUMES("glow")
-check("glow without a list says so", stub.printed[#stub.printed]:find("import a list first"))
+check("glow without a list says so", stub.printed[#stub.printed]:find("pick a boss or import a list first"))
 
 -- A bad import keeps the box open with the reason.
 SlashCmdList.WOWCONSUMES("import")

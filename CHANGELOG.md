@@ -1,5 +1,16 @@
 # WoW Consumes
 
+## 1.1.0
+
+- **Bosses**: pick a raid boss and the cards fill with what the top logs bring for your class and spec, read from your
+  talents. Click another spec to see its lists. Dimmed bosses have no list for that spec yet. **Undo** brings your last
+  list back.
+- **Export**: copy your cards as a string and send it to a friend. **Import** reads those and the site's, and fills the
+  cards.
+- The cards are more than twice the size, show each consume's name, and **+** adds more.
+- Drag the arrow at the bottom right of Options or the Consumes list to resize it.
+- Simpler: the help texts are gone. Hover over things for details.
+
 ## 1.0.0
 
 First release, for WoW Forever.

@@ -1,5 +1,6 @@
 -- The options window in tests/wow_stub.lua's pretend client: picking consumes like the site's
--- "Which Consumes Stack?" page, its conflict messages, and the reminder following the picks.
+-- "Which Consumes Stack?" page, its conflict messages, the reminder following the picks, the boss lists for the
+-- player's class and spec, sharing a list, and resizing.
 --     lua tests/test_options.lua        (from the addon folder, Lua 5.1)
 
 local dir = WC_DIR or (arg and arg[0] and arg[0]:match("^(.-)[^/\\]*$") .. "../") or "./"
@@ -52,15 +53,25 @@ f.import:Click()
 check("Import button on Options", WowConsumesImport and WowConsumesImport:IsShown())
 WowConsumesImport:Hide()
 check("a tab per category, like the site", #f.tabs == #ns.Data.sections and #f.tabs >= 10)
+check("bosses first", O.section == 0 and f.bossTab.text:GetText() == "Bosses" and f.bossTab.bg:IsShown())
+O.ShowSection(1)
 check("first category: flasks", f.tabs[1].text:GetText() == "Flasks" and chip(13510) ~= nil)
-check("five empty boxes", #f.boxes == 5 and f.boxes[1].number:GetText() == 1)
-check("nothing chosen yet", f.message:GetText():find("Nothing chosen"))
-check("the main window has an Options button", true)
+check("five empty cards and a +", #f.boxes == 6 and f.boxes[1].number:GetText() == 1
+    and f.boxes[5].number:GetText() == 5 and f.boxes[6].number:GetText() == "+")
+check("cards at least twice the old 36", f.boxes[1]:GetWidth() >= 72 and f.boxes[1]:GetHeight() >= 72)
+f.boxes[6]:Click()
+f.boxes[7]:Click()
+check("+ adds cards", f.boxes[7].number:GetText() == 7 and f.boxes[8].plus and f.boxes[8]:IsShown() and db.cards == 7)
+f.boxes[7]:Click()
+f.boxes[6]:Click()
+f.boxes[5]:Click()
+check("added cards can be taken away, the first five can't", f.boxes[6].plus and not f.boxes[7]:IsShown())
+check("no help text", f.message:GetText() == "")
 
 -- Pick one flask: a box fills, the message says it stacks, the reminder gets an icon.
 chip(13510):Click()
 check("picked", db.picks[1] == 13510 and f.boxes[1].itemID == 13510)
-check("stacks", f.message:GetText() == "1 chosen. Everything stacks.")
+check("stacks", f.message:GetText() == "" and not f.boxes[1].why)
 check("chip marked", chip(13510).on and chip(13510).mark:IsShown())
 check("reminder follows", #R.BUFFS == 1 and R.BUFFS[1].label == "Flask")
 tick()
@@ -78,7 +89,7 @@ check("one icon for either flask", #R.BUFFS == 1 and #R.BUFFS[1].items == 2)
 -- Click a box to take it out.
 f.boxes[1]:Click()
 check("removed from the box", #db.picks == 1 and db.picks[1] == 13512 and not chip(13510).on)
-check("conflict gone", f.message:GetText() == "1 chosen. Everything stacks.")
+check("conflict gone", f.message:GetText() == "" and not f.boxes[1].why)
 
 -- Elixirs: three Strength picks make "all" instead of "both"; an item in two rows is marked in both.
 O.ShowSection(2)
@@ -97,7 +108,7 @@ check("all four strength or crit picks make one icon", #R.BUFFS == 2, #R.BUFFS)
 
 -- Clear empties the list and the reminder.
 f.clear:Click()
-check("cleared", #db.picks == 0 and #R.BUFFS == 0 and f.message:GetText():find("Nothing chosen"))
+check("cleared", #db.picks == 0 and #R.BUFFS == 0 and #db.picks == 0)
 
 -- Potions give no buff to track: the icon shows only when there are none in the bags.
 O.Pick(13444)
@@ -154,6 +165,121 @@ check("waits in combat", R.dirty and #R.BUFFS == 2)
 P.combat = false
 stub.fire("PLAYER_REGEN_ENABLED")
 check("made after combat", not R.dirty and #R.BUFFS == 3)
+
+-- The boss lists: the spec comes from the talents, and a click fills the cards.
+P.instance = 249
+O.Clear()
+local function talents(groups)
+    C_ClassTalents = { GetActiveConfigID = function() return 1 end }
+    C_Traits = {
+        GetConfigInfo = function() return { treeIDs = { 9 } } end,
+        GetGroupDisplayInfoByTreeID = function()
+            local out = {}
+            for id in pairs(groups) do out[#out + 1] = { groupID = id } end
+            return out
+        end,
+        GetGroupCurrencyInfo = function(_, ids)
+            local out = {}
+            for _, id in ipairs(ids) do
+                out[#out + 1] = { traitNodeGroupID = id, currencyInfos = { { spent = groups[id] } } }
+            end
+            return out
+        end,
+        GetNodeInfo = function() return { ranksPurchased = groups.cat or 0 } end,
+    }
+end
+check("no talents, no spec", ns.C.Spec() == nil)
+O.ShowSection(0)
+local page = f.pages[0]
+check("a button per boss", #page.bosses == #ns.Bosses and #page.bosses >= 20)
+page.bosses[1]:Click()
+check("no spec picked: nothing happens", #db.picks == 0)
+talents({ [11582] = 10, [11594] = 0, [11601] = 41 })
+check("Frost from the talents", ns.C.Spec() == "Frost")
+talents({ [11347] = 40, [11328] = 5 })
+check("a bear", ns.C.Spec() == "Guardian")
+talents({ [11347] = 40, [11328] = 5, cat = 3 })
+check("a cat", ns.C.Spec() == "Feral")
+C_Traits.GetConfigInfo = function() error("not ready") end
+check("an error reads as no spec", ns.C.Spec() == nil)
+talents({ [11582] = 10, [11594] = 0, [11601] = 41 })
+stub.fire("TRAIT_CONFIG_UPDATED")
+check("three specs for a Mage", #page.specs == 3 and page.specs[1].spec == "Arcane")
+check("Frost chosen", page.specs[3].on and not page.specs[1].on)
+page.bosses[1]:Click()
+local first = ns.Bosses[1]
+local plan = ns.BossPlan(first, "Frost")
+check("Onyxia's list on the cards", first[2] == "Onyxia" and #db.picks == #S.FromPlan(plan) and #db.picks >= 3)
+check("its best choice of each group", db.picks[1] == plan.bring[1][1].id)
+check("boss marked", page.bosses[1].on and not page.bosses[2].on and f.message:GetText():find("Onyxia") ~= nil)
+check("it's the Consumes list too", ns.plan.boss == "Onyxia" and ns.plan.spec == "Frost" and db.import == plan.raw)
+check("the reminder follows", #R.BUFFS > 0)
+page.bosses[1]._scripts.OnEnter(page.bosses[1])
+local undo = O.undo
+page.bosses[1]:Click()
+check("the same boss again leaves Undo alone", O.undo == undo)
+page.specs[1]:Click()
+check("another spec can be picked", O.Spec() == "Arcane" and page.specs[1].on and not page.bosses[1].on)
+page.bosses[2]:Click()
+check("its list", ns.plan.spec == "Arcane" and db.boss[1] == ns.Bosses[2][2])
+f.undo:Click()
+check("Undo brings the last list back", ns.plan.boss == "Onyxia" and db.boss[2] == "Frost" and not f.undo:IsShown())
+O.Pick(db.picks[1])
+check("changing a card makes it the player's own list", db.boss == nil and not page.bosses[1].on)
+
+-- Every boss list reads back, for every class, and every item in it can go on a card.
+local lists = 0
+for _, entry in ipairs(ns.Bosses) do
+    for class, specs in pairs(entry[3]) do
+        P.class = class
+        for spec in pairs(specs) do
+            local p, err = ns.BossPlan(entry, spec)
+            check(entry[2] .. " " .. spec .. " " .. class, p, err)
+            local _, unknown = S.FromPlan(p)
+            check("all known", unknown == 0, entry[2] .. " " .. spec .. " " .. class)
+            lists = lists + 1
+        end
+    end
+end
+P.class = "MAGE"
+check("plenty of lists", lists >= 250, lists)
+
+-- Sharing: Export gives a string that Import turns back into the same cards.
+local mine = {}
+for n, id in ipairs(db.picks) do mine[n] = id end
+f.export:Click()
+local shared = WowConsumesLink.edit:GetText()
+check("export", WowConsumesLink:IsShown() and shared:find("^!WC1;Shared list;Mage;Frost;") and not shared:find("|", 1, true), shared)
+WowConsumesLink:Hide()
+f.clear:Click()
+check("cleared for the import", #db.picks == 0)
+check("imports", ns.Import(shared))
+check("the same cards", table.concat(db.picks, ",") == table.concat(mine, ","))
+local ok = ns.Import(ns.Parse.build({ boss = "X", class = "Mage", spec = "Frost", top = 10,
+    bring = { { { id = 999999, qty = 1 } }, { { id = 13512, qty = 1 } } } }))
+check("an unknown item is left out and said", ok and #db.picks == 1 and stub.printed[#stub.printed]:find("1 on the list"))
+
+-- Resizing: the cards and columns fit the width, and the size is kept.
+O.Pick(13452)
+f:SetSize(1200, 800)
+f._scripts.OnSizeChanged(f)
+local wide = f.scrollChild:GetWidth()
+f.grip._scripts.OnMouseDown(f.grip, "LeftButton")
+f:SetSize(640, 480)
+f._scripts.OnSizeChanged(f)
+f.grip._scripts.OnMouseUp(f.grip)
+f.grip._scripts.OnMouseUp(f.grip)
+check("narrower columns", f.scrollChild:GetWidth() < wide)
+check("size saved", db.sizes.options[1] == 640 and db.sizes.options[2] == 480)
+SlashCmdList.WOWCONSUMES("reset")
+check("reset", db.sizes == nil and f:GetWidth() == 760)
+f.grip._scripts.OnMouseDown(f.grip, "LeftButton")
+f.grip._scripts.OnMouseUp(f.grip)
+check("a click on the arrow isn't a resize", db.sizes == nil)
+O.ShowSection(0)
+page.bosses[1]:Click()
+SlashCmdList.WOWCONSUMES("clear")
+check("/wc clear forgets the boss, not the cards", db.boss == nil and ns.plan == nil and #db.picks > 0)
 
 -- Every consume on the site has a name, an icon, and a kind the reminder understands.
 local kinds = { buff = true, weapon = true, fed = true, carry = true }

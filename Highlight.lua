@@ -332,7 +332,7 @@ local since, sinceSeen, startedAt, seenAny = 0, 0, 0, false
 
 function H.On()
     if not ns.plan then
-        ns.Say("import a list first: /wc import")
+        ns.Say("pick a boss or import a list first: /wc")
         return
     end
     H.active = true

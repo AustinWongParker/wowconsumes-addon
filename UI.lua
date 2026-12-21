@@ -10,6 +10,7 @@ local MISSING = "|TInterface\\RaidFrame\\ReadyCheck-NotReady:14:14|t"
 local QUESTION = "Interface\\Icons\\INV_Misc_QuestionMark"
 local WIDTH, ROW, ALT_ROW = 380, 24, 20
 
+UI.WIDTH, UI.HEIGHT = WIDTH, 420 -- the Consumes list before anyone resizes it
 local K = ns.Skin
 local Panel, Button = K.Panel, K.Button -- the site's look (Skin.lua)
 
@@ -31,20 +32,23 @@ function UI.Window()
     if UI.frame then
         return UI.frame
     end
-    local f = Panel("WowConsumesFrame", WIDTH, 420)
+    local f = Panel("WowConsumesFrame", UI.WIDTH, UI.HEIGHT)
     UI.frame = f
     f.title:SetText("Consumes list")
-    f:SetScript("OnDragStop", function(self)
-        self:StopMovingOrSizing()
+    f.SavePlace = function(self)
         local point, _, relPoint, x, y = self:GetPoint()
         ns.db.pos = { point, relPoint, x, y }
+    end
+    f:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        self:SavePlace()
     end)
-    f:SetScript("OnShow", function() UI.Refresh() end)
+    f:HookScript("OnShow", function() UI.Refresh() end)
+    K.Resizable(f, "list", 370, 200, function() UI.Fit() end)
 
     f.source = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     f.source:SetPoint("TOP", 0, -48)
     K.Color(f.source, K.DIM)
-    f.source:SetWidth(WIDTH - 40)
 
     -- The list scrolls with the mouse wheel when it's longer than the window.
     local scroll = CreateFrame("ScrollFrame", nil, f)
@@ -56,7 +60,7 @@ function UI.Window()
         self:SetVerticalScroll(math.min(max, math.max(0, self:GetVerticalScroll() - delta * ROW * 2)))
     end)
     f.content = CreateFrame("Frame", nil, scroll)
-    f.content:SetSize(WIDTH - 40, 10)
+    f.content:SetHeight(10)
     scroll:SetScrollChild(f.content)
     f.scroll = scroll
 
@@ -65,8 +69,7 @@ function UI.Window()
     K.Color(f.empty, K.TEXT)
     f.empty:SetPoint("RIGHT", -24, 0)
     f.empty:SetJustifyH("LEFT")
-    f.empty:SetText("Nothing imported yet.\n\n1. On wowconsumes.com, open What consumes to bring for your boss, class and spec.\n"
-        .. "2. Click Export for WoW Consumes and copy the string.\n3. Click Import below and paste it (Ctrl+V).")
+    f.empty:SetText("No list yet. Pick a boss in Options, or import a list.")
 
     local import = Button(f, "Import", 90)
     import:SetPoint("BOTTOMLEFT", 18, 16)
@@ -75,7 +78,7 @@ function UI.Window()
     options:SetPoint("LEFT", import, "RIGHT", 4, 0)
     options:SetScript("OnClick", function() ns.Options.Toggle() end)
     f.glow = Button(f, "Highlight in bags", 150)
-    f.glow:SetPoint("BOTTOMRIGHT", -18, 16)
+    f.glow:SetPoint("BOTTOMRIGHT", -24, 16)
     f.glow:SetScript("OnClick", function() ns.Highlight.Toggle() end)
 
     local pos = ns.db.pos
@@ -85,7 +88,19 @@ function UI.Window()
         f:SetPoint("CENTER")
     end
     f.lines = {}
+    UI.Fit()
     return f
+end
+
+-- The parts that don't stretch by themselves when the window is resized
+function UI.Fit()
+    local f = UI.frame
+    if not (f and f.content) then return end
+    f.source:SetWidth(f:GetWidth() - 40)
+    f.content:SetWidth(f:GetWidth() - 40)
+    -- A taller window or a shorter list can leave it scrolled past the end
+    local max = math.max(0, f.content:GetHeight() - f.scroll:GetHeight())
+    if f.scroll:GetVerticalScroll() > max then f.scroll:SetVerticalScroll(max) end
 end
 
 -- One line of the list: icon, name, "need / have", mark. Reused between refreshes.
@@ -147,7 +162,8 @@ function UI.Refresh()
         f.content:SetHeight(10)
         return
     end
-    f.source:SetText(plan.boss .. "  ·  " .. plan.spec .. " " .. plan.class .. "  ·  Top " .. plan.top)
+    f.source:SetText(plan.boss .. "  ·  " .. plan.spec .. " " .. plan.class
+        .. (plan.boss == ns.SHARED and "" or "  ·  Top " .. plan.top))
 
     local n, y = 0, 0
     local function header(text)
@@ -208,7 +224,10 @@ function UI.Refresh()
         header("This list has no items.")
     end
     f.content:SetHeight(math.max(10, y))
-    f:SetHeight(math.min(560, math.max(220, y + 70 + 52)))
+    if not (ns.db.sizes and ns.db.sizes.list) then -- as long as its list, until the player resizes it
+        f:SetHeight(math.min(560, math.max(220, y + 70 + 52)))
+    end
+    UI.Fit()
 end
 
 -- Item names arrive a moment after they're asked for: refresh once for a batch of them.
@@ -249,7 +268,7 @@ function UI.ImportBox(text)
         K.Color(help, K.TEXT)
         help:SetPoint("RIGHT", -24, 0)
         help:SetJustifyH("LEFT")
-        help:SetText("On wowconsumes.com, click Export for WoW Consumes and copy the string. Paste it here (Ctrl+V), then press Enter or click Import.")
+        help:SetText("Paste a list from wowconsumes.com or a friend (Ctrl+V).")
 
         local edit = CreateFrame("EditBox", nil, box, "InputBoxTemplate")
         edit:SetPoint("TOPLEFT", 30, -84)

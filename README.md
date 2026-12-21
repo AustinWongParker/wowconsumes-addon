@@ -1,8 +1,9 @@
 # WoW Consumes
 
 A World of Warcraft addon for **WoW Forever** that goes with [wowconsumes.com](https://wowconsumes.com).
-The website finds the consumables the top players used on a boss. WoW Consumes brings that list into the game:
-it shows what you need and what you already have, and makes those items glow in your bags. Its windows look like
+The website finds the consumables the top players used on a boss. WoW Consumes brings those lists into the game:
+pick a boss and it shows what to bring for your class and spec and what you already have, and makes those items glow in
+your bags. Its windows look like
 the site, and the wowconsumes.com at the top of each one gives you the address to open in your browser.
 
 ## Install
@@ -25,32 +26,35 @@ the site, and the wowconsumes.com at the top of each one gives you the address t
 
 ## Use
 
-1. On wowconsumes.com, pick your boss, class and spec in **What consumes to bring**, then click
-   **Export for WoW Consumes** and copy the string. It looks like
-   `!WC1;Onyxia;Mage;Frost;10;8008,13933/13935,...;1849!`.
-2. In game, type `/wc` to open **WoW Consumes Options**, click **Import** at the top, paste with **Ctrl+V** and
-   press **Enter**. The **Consumes list** window opens with the boss's list.
-   If anything is wrong with the string (cut off, changed, from a newer website version), the box says what.
-3. The window lists each consume with its icon, how many you need, how many are in your bags, and a
-   ✓ (green tick) or ✗ (red cross) mark. "or ..." lines are other items that do the same job: any one of them is
-   enough. The **Optional** part lists nice-to-haves. Hover over a line to see the item's tooltip.
-4. Click **Highlight in bags** (in the window, or the potion button beside your bags). Your bags open, the
-   consumables on the list glow (gold for Bring, blue for Optional), and everything else is dimmed. It stays
-   right as your bags change, and stops when you close your bags or click the button again.
+Type `/wc` to open **WoW Consumes Options**.
 
-The list is saved for each character, and the window remembers where you put it (drag its edge to move it).
+- **Bosses**: click a boss, and the cards at the top fill with what the top logs on wowconsumes.com bring for your
+  class and spec. The addon reads your spec from your talents; click another one to see its lists. A dimmed boss has no
+  list for that spec in this version. The lists come with the addon and are refreshed with each release.
+- **Categories** (Flasks, Elixirs & Jujus, ...): click consumes to add them to the cards, and click again to take them
+  out. Blue with a tick stacks; orange with a cross conflicts with another card, and the line under the cards says why.
+- **+** adds an empty card. Click a card to empty it. **Undo** brings back the list a boss, an import or Clear replaced.
+- **Export** gives your cards as one line to copy (Ctrl+C) and send to a friend. **Import** reads a friend's line, or one
+  from wowconsumes.com's **Export for WoW Consumes** button (Ctrl+V, then Enter).
+- **Consumes list** shows the boss or imported list in full: how many you need, how many are in your bags, and other
+  items that do the same job ("or ..."). **Highlight in bags** there, or the potion button beside your bags, makes them
+  glow (gold for Bring, blue for Optional) and dims everything else until you close your bags.
+- Drag the arrow at the bottom right of either window to resize it.
+
+Everything is saved for each character.
 
 ### Commands
 
 | Type | To |
 |---|---|
-| `/wc` (or `/wowconsumes`) | Open WoW Consumes Options, with **Import** and **Consumes list** at the top |
+| `/wc` (or `/wowconsumes`) | Open WoW Consumes Options |
 | `/wc list` | Show or hide the imported Consumes list |
 | `/wc import` | Open the Import box (`/wc import <string>` imports straight away) |
+| `/wc export` | Copy your cards as a string to share |
 | `/wc glow` | Turn the bag highlight on or off |
 | `/wc button` | Keep the Highlight button on screen where you drag it, for bag addons it can't attach to |
 | `/wc bags` | Say which bag support is active |
-| `/wc reset` | Put the window and button back in the middle of the screen |
+| `/wc reset` | Put the windows, button and reminder back to their first size and place |
 | `/wc clear` | Forget the imported list |
 | `/wc reminder` | Turn the Raid Consumes reminder on or off (`/wc reminder test` shows it outside the raids, to check it) |
 | `/wc reminder unlock` | Move the reminder: drag it, then click the lock at its top right (or `/wc reminder lock`) |
@@ -80,15 +84,10 @@ With any other bag addon, WoW Consumes still looks for item buttons that say whi
 highlight often works anyway. If the potion button doesn't appear beside your bags, type `/wc button` for a
 movable one, or use `/wc glow`.
 
-## Raid Consumes reminder and options
+## Raid Consumes reminder
 
-Type `/wc` (or click **Options** in the Consumes list, or Esc > Options > AddOns > WoW Consumes) to pick
-the consumes you bring. It works like Which Consumes Stack? on wowconsumes.com: pick a category on the left and click
-consumes to add them to the boxes at the top, and click again to take one out. Blue with a tick stacks; orange with a
-cross conflicts with another pick, and the message says why.
-
-Before a pull, in Onyxia's Lair, Hyjal Summit and Barrow Deeps (or any raid, if you tick that option), a row of icons
-shows above the middle of the screen for each pick whose buff is missing or has 5 minutes or less left. Click an icon
+Before a pull, in Onyxia's Lair, Hyjal Summit and Barrow Deeps (or any raid, if you tick **In every raid**), a row of icons
+shows above the middle of the screen for each card whose buff is missing or has 5 minutes or less left. Click an icon
 to use the item. It only shows while you're alive and out of combat, and it all hides as soon as combat starts.
 
 - Picks that conflict count as one icon, and having any of them is enough: pick several foods, or Elixir of Minor
@@ -100,7 +99,7 @@ to use the item. It only shows while you're alive and out of combat, and it all 
 - A Warrior starts with a Fury Warrior starter list (flask, Mongoose, Firewater, Jujus, Rumsey, Force or Root,
   Chili, Strength or Attack Power food, and sharpening stones). Other classes start with an empty list.
 
-To move it, click the lock at the top right of the row (or type `/wc reminder unlock`). Every icon then shows
+To move it, click **Move reminder** in Options, or the lock at the top right of the row (or type `/wc reminder unlock`). Every icon then shows
 under a green layer: drag it where you like and click the lock again. It remembers the place per character, and
 `/wc reset` puts it back.
 
@@ -123,6 +122,8 @@ game calls the addon out of date. It will usually still work:
   `Highlight.lua` the bag glow, and `Adapters/` has one file per bag addon. `Core.lua` holds events and `/wc`.
 - `Data.lua` is made from wowconsumes.com's own data (the consumes, categories and stacking rules of its Which
   Consumes Stack? page). Don't edit it by hand: changes come from the website.
+- `Bosses.lua` is made from the site's What consumes to bring lists, for every boss, class and spec. Don't edit it by
+  hand either.
 - Tests run outside the game with Lua 5.1, from this folder: `lua5.1 tests/test_parse.lua`, then `test_addon.lua`,
   `test_reminder.lua` and `test_options.lua`. `tests/wow_stub.lua` is a pretend game client and
   `tests/fake_bags.lua` makes pretend buttons shaped like each bag addon's, so they catch Lua errors but not how

@@ -78,12 +78,12 @@ function K.Button(parent, text, width)
     return b
 end
 
--- Addons can't open a web page, so the link shows the address ready to copy.
-function K.ShowLink()
+-- A box holding text to copy: the site's address, or an exported list.
+function K.ShowCopy(text, help)
     local box = _G.WowConsumesLink
     if not box then
         box = CreateFrame("Frame", "WowConsumesLink", UIParent)
-        box:SetSize(320, 96)
+        box:SetSize(420, 96)
         box:SetPoint("CENTER", 0, 160)
         box:SetFrameStrata("FULLSCREEN_DIALOG")
         box:EnableMouse(true)
@@ -91,20 +91,19 @@ function K.ShowLink()
         box.bg:SetAllPoints()
         K.Fill(box.bg, K.PANEL)
         K.Border(box, K.BAR)
-        local text = box:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        text:SetPoint("TOP", 0, -12)
-        text:SetText("Press Ctrl+C to copy, then paste it in your browser")
-        K.Color(text, K.TEXT)
+        box.help = box:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        box.help:SetPoint("TOP", 0, -12)
+        K.Color(box.help, K.TEXT)
         local edit = CreateFrame("EditBox", nil, box, "InputBoxTemplate")
-        edit:SetSize(260, 22)
+        edit:SetSize(360, 22)
         edit:SetPoint("TOP", 0, -36)
         edit:SetAutoFocus(true)
         edit:SetScript("OnEscapePressed", function() box:Hide() end)
         edit:SetScript("OnEnterPressed", function() box:Hide() end)
         edit:SetScript("OnTextChanged", function(self, user)
-            if user then self:SetText(K.URL); self:HighlightText() end -- keep the address as it is
+            if user then self:SetText(box.copy); self:HighlightText() end -- keep the text as it is
         end)
-        edit:SetScript("OnKeyUp", function(self, key)
+        edit:SetScript("OnKeyUp", function(_, key)
             if key == "C" and IsControlKeyDown and IsControlKeyDown() then box:Hide() end
         end)
         box.edit = edit
@@ -113,11 +112,70 @@ function K.ShowLink()
         close:SetScript("OnClick", function() box:Hide() end)
         tinsert(UISpecialFrames, "WowConsumesLink")
     end
+    box.copy = text
+    box.help:SetText(help)
     box:Show()
-    box.edit:SetText(K.URL)
+    box.edit:SetText(text)
+    box.edit:SetCursorPosition(0)
     box.edit:SetFocus()
     box.edit:HighlightText()
     return box
+end
+
+-- Addons can't open a web page, so the link shows the address ready to copy.
+function K.ShowLink()
+    return K.ShowCopy(K.URL, "Press Ctrl+C, then paste it in your browser")
+end
+
+-- Lets a window be resized by the arrow at its bottom right corner, down to minW x minH. The size is saved per
+-- character under `key`. onSize runs whenever the size changes, to fit what's inside to it.
+function K.Resizable(f, key, minW, minH, onSize)
+    f:SetResizable(true)
+    if f.SetResizeBounds then
+        f:SetResizeBounds(minW, minH)
+    elseif f.SetMinResize then
+        f:SetMinResize(minW, minH)
+    end
+    local grip = CreateFrame("Button", nil, f)
+    grip:SetSize(18, 18)
+    grip:SetPoint("BOTTOMRIGHT", -2, 2)
+    grip:SetFrameLevel(f:GetFrameLevel() + 20)
+    grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+    grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+    grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+    grip:SetScript("OnMouseDown", function(_, button)
+        if button == "LeftButton" then
+            grip.from = { f:GetWidth(), f:GetHeight() }
+            f:StartSizing("BOTTOMRIGHT")
+        end
+    end)
+    grip:SetScript("OnMouseUp", function()
+        local from = grip.from
+        grip.from = nil
+        if not from then return end
+        f:StopMovingOrSizing()
+        if f:GetWidth() == from[1] and f:GetHeight() == from[2] then return end -- just a click
+        if f.SavePlace then f:SavePlace() end
+        ns.db.sizes = ns.db.sizes or {}
+        ns.db.sizes[key] = { math.floor(f:GetWidth() + 0.5), math.floor(f:GetHeight() + 0.5) }
+    end)
+    f.grip = grip
+    local saved = ns.db.sizes and ns.db.sizes[key]
+    if saved then
+        f:SetSize(math.max(minW, saved[1]), math.max(minH, saved[2]))
+    end
+    f:SetScript("OnSizeChanged", onSize)
+end
+
+-- A scrolling area whose bar only shows when there's more than fits. Returns it and the frame to put things in.
+function K.Scroll(parent, name)
+    local scroll = CreateFrame("ScrollFrame", name, parent, "UIPanelScrollFrameTemplate")
+    scroll.scrollBarHideable = true
+    if scroll.ScrollBar then scroll.ScrollBar:Hide() end
+    local child = CreateFrame("Frame", nil, scroll)
+    child:SetSize(10, 10)
+    scroll:SetScrollChild(child)
+    return scroll, child
 end
 
 -- A window in the site's style: dark, a thin border, and a top bar with the logo, a wowconsumes.com link, the
@@ -126,6 +184,8 @@ function K.Panel(name, width, height)
     local f = CreateFrame("Frame", name, UIParent)
     f:SetSize(width, height)
     f:SetFrameStrata("DIALOG")
+    f:SetToplevel(true) -- a click brings it in front of the addon's other windows
+    f:HookScript("OnShow", function(self) self:Raise() end)
     f:SetClampedToScreen(true)
     f:EnableMouse(true)
     f:SetMovable(true)

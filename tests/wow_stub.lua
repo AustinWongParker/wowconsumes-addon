@@ -69,6 +69,7 @@ function methods:SetPoint(...) self._point = { ... } end
 function methods:GetPoint() return "CENTER", nil, "CENTER", 10, 20 end
 function methods:GetCenter() return self._center and self._center[1] or 500, self._center and self._center[2] or 400 end
 function methods:GetVerticalScroll() return 0 end
+function methods:Raise() stub.front = self end
 function methods:IsPlaying() return self._playing or false end
 function methods:Play() self._playing = true end
 function methods:Stop() self._playing = false end
