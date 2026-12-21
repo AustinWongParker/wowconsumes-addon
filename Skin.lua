@@ -1,5 +1,5 @@
 -- WoW Consumes: the look shared by every window, taken from wowconsumes.com (web/css/style.css): dark panels,
--- thin grey lines, tan buttons, blue for "stacks" and orange for "conflicts". Every window's top bar carries the
+-- rounded shapes, tan buttons, blue for "stacks" and orange for "conflicts". Every window's top bar carries the
 -- site's Free Action Potion logo and a wowconsumes.com link.
 
 local _, ns = ...
@@ -23,59 +23,117 @@ K.BAD = hex("ef7d45")      -- orange: conflicts
 K.BUTTON_TEXT = hex("1b1204")
 K.LOGO = "Interface\\Icons\\inv_potion_04" -- Free Action Potion, the site's logo
 K.URL = "https://wowconsumes.com"
+K.SOFT = { 1, 1, 1 }        -- white, used faintly: cards, rows, quiet buttons
 local WHITE = "Interface\\Buttons\\WHITE8X8"
-
-function K.Fill(t, c, alpha)
-    t:SetColorTexture(c[1], c[2], c[3], alpha or c[4] or 1)
-end
+K.MEDIA = "Interface\\AddOns\\WowConsumes\\Media\\" -- made by addon/make_media.py
+local MEDIA = K.MEDIA
 
 function K.Color(fs, c)
     fs:SetTextColor(c[1], c[2], c[3], c[4] or 1)
 end
 
--- A thin border around a frame: four edges, recoloured with frame:SetBorder(colour, size).
-function K.Border(f, c, size)
-    f.edges = f.edges or {}
-    if #f.edges == 0 then
-        for n = 1, 4 do
-            local t = f:CreateTexture(nil, "BORDER")
-            t:SetTexture(WHITE)
-            f.edges[n] = t
-        end
+-- ------------------------------------------------------------------ rounded shapes
+
+-- A white rounded shape from Media (kind: fill, ring or thick) that covers its frame. Only its middle stretches, so
+-- the corners stay round at any size. radius: 4, 8 or 12.
+local function Shape(f, layer, kind, radius)
+    local t = f:CreateTexture(nil, layer)
+    t:SetAllPoints()
+    if t.SetTextureSliceMargins then
+        t:SetTexture(MEDIA .. kind .. radius .. ".tga")
+        t:SetTextureSliceMargins(radius, radius, radius, radius)
+        if t.SetTextureSliceMode then t:SetTextureSliceMode(0) end -- 0: stretched
+    elseif kind == "fill" then
+        t:SetTexture(WHITE) -- an old client: square, but it works
+    else
+        t:SetAlpha(0)
     end
-    f.SetBorder = function(self, colour, px)
-        px = px or 1
-        local e = self.edges
-        e[1]:ClearAllPoints(); e[1]:SetPoint("TOPLEFT"); e[1]:SetPoint("TOPRIGHT"); e[1]:SetHeight(px)
-        e[2]:ClearAllPoints(); e[2]:SetPoint("BOTTOMLEFT"); e[2]:SetPoint("BOTTOMRIGHT"); e[2]:SetHeight(px)
-        e[3]:ClearAllPoints(); e[3]:SetPoint("TOPLEFT"); e[3]:SetPoint("BOTTOMLEFT"); e[3]:SetWidth(px)
-        e[4]:ClearAllPoints(); e[4]:SetPoint("TOPRIGHT"); e[4]:SetPoint("BOTTOMRIGHT"); e[4]:SetWidth(px)
-        for _, t in ipairs(e) do
-            t:SetVertexColor(colour[1], colour[2], colour[3], colour[4] or 1)
-        end
-    end
-    f:SetBorder(c or K.LINE, size)
+    return t
 end
 
--- A flat tan button with dark text, like the site's buttons.
-function K.Button(parent, text, width)
+-- Gives a frame a rounded background and outline. f:SetFill(colour, alpha) and f:SetBorder(colour or nil, thick)
+-- change them; nil means no outline.
+function K.Round(f, radius, fill, alpha, border)
+    f.bg = Shape(f, "BACKGROUND", "fill", radius)
+    f.ring = Shape(f, "BORDER", "ring", radius)
+    f.SetFill = function(self, c, a)
+        self.bg:SetVertexColor(c[1], c[2], c[3], a or c[4] or 1)
+    end
+    f.SetBorder = function(self, c, thick)
+        self.ring:SetShown(c ~= nil)
+        if not c then return end
+        if self.ring.SetTextureSliceMargins then
+            self.ring:SetTexture(MEDIA .. (thick and "thick" or "ring") .. radius .. ".tga")
+        end
+        self.ring:SetVertexColor(c[1], c[2], c[3], c[4] or 1)
+    end
+    f:SetFill(fill, alpha)
+    f:SetBorder(border)
+end
+
+-- A soft glow under the mouse
+function K.Hover(f, radius)
+    Shape(f, "HIGHLIGHT", "fill", radius):SetVertexColor(1, 1, 1, 0.08)
+end
+
+-- An item icon with rounded corners
+function K.Icon(parent, size)
+    local t = parent:CreateTexture(nil, "ARTWORK")
+    t:SetSize(size, size)
+    t:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    if parent.CreateMaskTexture and t.AddMaskTexture then
+        local mask = parent:CreateMaskTexture()
+        mask:SetTexture(MEDIA .. "mask.tga", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        mask:SetAllPoints(t)
+        t:AddMaskTexture(mask)
+    end
+    return t
+end
+
+-- A pill-shaped button: tan with dark text like the site's, or soft and dark if it's quiet. picture: a white picture
+-- from Media to put before the text.
+function K.Button(parent, text, width, quiet, picture)
     local b = CreateFrame("Button", nil, parent)
-    b:SetSize(width or 110, 24)
-    b.bg = b:CreateTexture(nil, "BACKGROUND")
-    b.bg:SetAllPoints()
-    K.Fill(b.bg, K.BAR)
+    b:SetSize(width or 110, 26)
+    K.Round(b, 12, quiet and K.SOFT or K.BAR, quiet and 0.09 or 1)
     b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    b.label:SetPoint("CENTER")
-    K.Color(b.label, K.BUTTON_TEXT)
+    b.label:SetPoint("CENTER", picture and 9 or 0, 0)
+    K.Color(b.label, quiet and K.TEXT or K.BUTTON_TEXT)
     b.label:SetShadowOffset(0, 0)
     b:SetFontString(b.label)
     b:SetText(text)
-    local hover = b:CreateTexture(nil, "HIGHLIGHT")
-    hover:SetAllPoints()
-    hover:SetColorTexture(1, 1, 1, 0.15)
+    if picture then
+        b.picture = b:CreateTexture(nil, "OVERLAY")
+        b.picture:SetSize(15, 15)
+        b.picture:SetPoint("RIGHT", b.label, "LEFT", -5, 0)
+        b.picture:SetTexture(MEDIA .. picture .. ".tga")
+        local c = quiet and K.BAR or K.BUTTON_TEXT
+        b.picture:SetVertexColor(c[1], c[2], c[3])
+    end
+    K.Hover(b, 12)
     b:SetScript("OnEnable", function(self) self:SetAlpha(1) end)
-    b:SetScript("OnDisable", function(self) self:SetAlpha(0.55) end)
+    b:SetScript("OnDisable", function(self) self:SetAlpha(0.4) end)
     return b
+end
+
+-- A rounded box to type or paste in
+function K.Edit(parent)
+    local e = CreateFrame("EditBox", nil, parent)
+    e:SetHeight(30)
+    e:SetFontObject("ChatFontNormal")
+    e:SetTextInsets(10, 10, 0, 0)
+    K.Round(e, 8, K.SOFT, 0.07, K.LINE)
+    return e
+end
+
+-- A rounded tick box
+function K.Check(parent)
+    local c = CreateFrame("CheckButton", nil, parent)
+    c:SetSize(20, 20)
+    K.Round(c, 4, K.SOFT, 0.09, K.EDGE)
+    K.Hover(c, 4)
+    c:SetCheckedTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
+    return c
 end
 
 -- A box holding text to copy: the site's address, or an exported list.
@@ -83,20 +141,17 @@ function K.ShowCopy(text, help)
     local box = _G.WowConsumesLink
     if not box then
         box = CreateFrame("Frame", "WowConsumesLink", UIParent)
-        box:SetSize(420, 96)
+        box:SetSize(420, 118)
         box:SetPoint("CENTER", 0, 160)
         box:SetFrameStrata("FULLSCREEN_DIALOG")
         box:EnableMouse(true)
-        box.bg = box:CreateTexture(nil, "BACKGROUND")
-        box.bg:SetAllPoints()
-        K.Fill(box.bg, K.PANEL)
-        K.Border(box, K.BAR)
+        K.Round(box, 12, K.PANEL, 1, K.BAR)
         box.help = box:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        box.help:SetPoint("TOP", 0, -12)
+        box.help:SetPoint("TOP", 0, -14)
         K.Color(box.help, K.TEXT)
-        local edit = CreateFrame("EditBox", nil, box, "InputBoxTemplate")
-        edit:SetSize(360, 22)
-        edit:SetPoint("TOP", 0, -36)
+        local edit = K.Edit(box)
+        edit:SetWidth(380)
+        edit:SetPoint("TOP", 0, -38)
         edit:SetAutoFocus(true)
         edit:SetScript("OnEscapePressed", function() box:Hide() end)
         edit:SetScript("OnEnterPressed", function() box:Hide() end)
@@ -108,7 +163,7 @@ function K.ShowCopy(text, help)
         end)
         box.edit = edit
         local close = K.Button(box, "Close", 80)
-        close:SetPoint("BOTTOM", 0, 10)
+        close:SetPoint("BOTTOM", 0, 12)
         close:SetScript("OnClick", function() box:Hide() end)
         tinsert(UISpecialFrames, "WowConsumesLink")
     end
@@ -138,7 +193,7 @@ function K.Resizable(f, key, minW, minH, onSize)
     end
     local grip = CreateFrame("Button", nil, f)
     grip:SetSize(18, 18)
-    grip:SetPoint("BOTTOMRIGHT", -2, 2)
+    grip:SetPoint("BOTTOMRIGHT", -5, 5)
     grip:SetFrameLevel(f:GetFrameLevel() + 20)
     grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
     grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
@@ -167,18 +222,49 @@ function K.Resizable(f, key, minW, minH, onSize)
     f:SetScript("OnSizeChanged", onSize)
 end
 
--- A scrolling area whose bar only shows when there's more than fits. Returns it and the frame to put things in.
+-- A scrolling area with a slim rounded bar on its right, shown only when there's more than fits. The mouse wheel
+-- scrolls it too. Returns it and the frame to put things in; scroll:ScrollTo(0) goes back to the top.
 function K.Scroll(parent, name)
-    local scroll = CreateFrame("ScrollFrame", name, parent, "UIPanelScrollFrameTemplate")
-    scroll.scrollBarHideable = true
-    if scroll.ScrollBar then scroll.ScrollBar:Hide() end
+    local scroll = CreateFrame("ScrollFrame", name, parent)
     local child = CreateFrame("Frame", nil, scroll)
     child:SetSize(10, 10)
     scroll:SetScrollChild(child)
+
+    local bar = CreateFrame("Slider", nil, parent)
+    bar:SetOrientation("VERTICAL")
+    bar:SetPoint("TOPLEFT", scroll, "TOPRIGHT", 6, 0)
+    bar:SetPoint("BOTTOMLEFT", scroll, "BOTTOMRIGHT", 6, 0)
+    bar:SetWidth(8)
+    bar:SetFrameLevel(scroll:GetFrameLevel() + 5)
+    bar:SetThumbTexture(MEDIA .. "fill4.tga")
+    local thumb = bar:GetThumbTexture()
+    if thumb then
+        thumb:SetVertexColor(1, 1, 1, 0.25)
+        if thumb.SetTextureSliceMargins then thumb:SetTextureSliceMargins(4, 4, 4, 4) end
+    end
+    bar:SetMinMaxValues(0, 0)
+    bar:SetValue(0)
+    bar:Hide()
+    bar:SetScript("OnValueChanged", function(_, value) scroll:SetVerticalScroll(value) end)
+    scroll:SetScript("OnScrollRangeChanged", function(self, _, range)
+        range = range or 0
+        local high = self:GetHeight()
+        bar:SetMinMaxValues(0, range) -- also pulls the list back if it was scrolled past the new end
+        bar:SetValue(self:GetVerticalScroll())
+        bar:SetShown(range > 1)
+        if thumb then thumb:SetSize(8, math.max(24, high * high / math.max(1, high + range))) end
+    end)
+    scroll:EnableMouseWheel(true)
+    scroll:SetScript("OnMouseWheel", function(_, delta) bar:SetValue(bar:GetValue() - delta * 60) end)
+    scroll.ScrollTo = function(self, value)
+        bar:SetValue(value)
+        self:SetVerticalScroll(value)
+    end
+    scroll.bar = bar
     return scroll, child
 end
 
--- A window in the site's style: dark, a thin border, and a top bar with the logo, a wowconsumes.com link, the
+-- A window in the site's style: dark and rounded, with the logo along the top, a wowconsumes.com link, the
 -- window's own title, and a close button. Escape closes it. Drag the top bar (or anywhere) to move it.
 function K.Panel(name, width, height)
     local f = CreateFrame("Frame", name, UIParent)
@@ -192,27 +278,11 @@ function K.Panel(name, width, height)
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", f.StartMoving)
     f:Hide()
-    f.bg = f:CreateTexture(nil, "BACKGROUND")
-    f.bg:SetAllPoints()
-    K.Fill(f.bg, K.BG, 0.97)
-    K.Border(f, K.LINE)
+    K.Round(f, 12, K.BG, 0.97, K.LINE)
 
-    local bar = f:CreateTexture(nil, "ARTWORK")
-    bar:SetPoint("TOPLEFT", 1, -1)
-    bar:SetPoint("TOPRIGHT", -1, -1)
-    bar:SetHeight(36)
-    K.Fill(bar, K.PANEL)
-    local under = f:CreateTexture(nil, "ARTWORK")
-    under:SetPoint("TOPLEFT", bar, "BOTTOMLEFT")
-    under:SetPoint("TOPRIGHT", bar, "BOTTOMRIGHT")
-    under:SetHeight(1)
-    K.Fill(under, K.LINE)
-
-    f.logo = f:CreateTexture(nil, "OVERLAY")
-    f.logo:SetSize(24, 24)
-    f.logo:SetPoint("TOPLEFT", 10, -7)
+    f.logo = K.Icon(f, 26)
+    f.logo:SetPoint("TOPLEFT", 14, -10)
     f.logo:SetTexture(K.LOGO)
-    f.logo:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 
     -- wowconsumes.com, as a link
     f.link = CreateFrame("Button", nil, f)
@@ -240,8 +310,9 @@ function K.Panel(name, width, height)
     K.Color(f.title, K.TEXT)
 
     local close = CreateFrame("Button", nil, f)
-    close:SetSize(24, 24)
-    close:SetPoint("TOPRIGHT", -8, -7)
+    close:SetSize(26, 26)
+    close:SetPoint("TOPRIGHT", -10, -10)
+    K.Hover(close, 12)
     close.text = close:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
     close.text:SetPoint("CENTER")
     close.text:SetText("x")

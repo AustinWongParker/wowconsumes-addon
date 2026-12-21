@@ -1,7 +1,7 @@
--- WoW Consumes: the Raid Consumes reminder. A row of icons above the middle of the screen, one for each raid
--- buff that is missing or about to run out; clicking an icon uses the item. It shows while you're alive and out
--- of combat, in the raids below (or any raid, if the options say so). Which buffs
--- it checks is the player's own list, picked in the options (Options.lua, rules in Stack.lua).
+-- WoW Consumes: the consumes reminder. A row of icons above the middle of the screen, one for each buff that is missing
+-- or about to run out; clicking an icon uses the item. It shows while you're alive and out of combat, in the places
+-- ticked in the options: raids, dungeons, the open world. Which buffs it checks is the player's own list, picked in the
+-- options (Options.lua, rules in Stack.lua).
 --
 -- The icons are secure buttons, so the game lets a click use an item. Those may not be shown, hidden, moved or
 -- re-pointed in combat, so all of that happens out of combat, and everything hides as combat starts.
@@ -18,8 +18,16 @@ local BORDER, BORDER_OFFSET, BORDER_COLOR = 2, 1, { 0.85, 0.1, 0.1 }
 local FONT, FONT_SIZE = "Fonts\\FRIZQT__.TTF", 11
 local STONE_LENGTH = 1800 -- a sharpening stone's full time, for the swipe; the game doesn't say it
 
--- Instance IDs (8th return of GetInstanceInfo): the whole raid shares one, whatever the area inside is called.
-R.INSTANCES = { [2981] = "Hyjal Summit", [3052] = "Barrow Deeps", [249] = "Onyxia's Lair" }
+-- What the game calls each kind of place (2nd return of GetInstanceInfo) -> the option it goes by. Battlegrounds and
+-- arenas aren't here, so it never shows there.
+local PLACE = { raid = "raid", party = "dungeon", scenario = "dungeon", none = "world" }
+
+-- Where this character wants the reminder: raids to begin with.
+function R.Places()
+    ns.db.remindIn = ns.db.remindIn or { raid = true }
+    return ns.db.remindIn
+end
+
 -- The icons, made from this character's picks by Stack.Reminders: {label, icon, items, spells, names, kind,
 -- slot (weapon coatings), needItem}. Items: what a click uses, the first one in the bags.
 R.BUFFS = {}
@@ -95,7 +103,7 @@ local function FirstInBags(items)
     end
 end
 
--- Where and when: alive, out of combat, in one of the raids, or any raid if the options say so
+-- Where and when: alive, out of combat, somewhere ticked in the options
 -- (or anywhere while testing with /wc reminder test).
 function R.Allowed()
     if not ns.db or ns.db.reminderOff then return false end
@@ -103,9 +111,8 @@ function R.Allowed()
     if UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then return false end
     if R.testing then return true end
     if not GetInstanceInfo then return false end
-    local _, kind, _, _, _, _, _, instance = GetInstanceInfo()
-    if ns.db.reminderAnyRaid and kind == "raid" then return true end
-    return instance ~= nil and R.INSTANCES[instance] ~= nil
+    local _, kind = GetInstanceInfo()
+    return PLACE[kind] ~= nil and R.Places()[PLACE[kind]] == true
 end
 
 -- For each buff: show it?, and if it's running low, when it started and how long it lasts (for the swipe).
@@ -271,7 +278,7 @@ function R.SetLocked(locked)
     end
     R.unlocked = not locked
     if not locked then
-        ns.Say("Raid Consumes reminder unlocked: drag it where you like, then click the lock.")
+        ns.Say("Consumes reminder unlocked: drag it where you like, then click the lock.")
     end
     R.Update()
 end
@@ -444,14 +451,14 @@ function R.Command(arg)
         return
     elseif arg == "test" then
         R.testing = not R.testing
-        ns.Say(R.testing and "Raid Consumes reminder: test mode, showing outside the raids too (/wc reminder test again to stop)."
-            or "Raid Consumes reminder: test mode off.")
+        ns.Say(R.testing and "Consumes reminder: test mode, showing everywhere (/wc reminder test again to stop)."
+            or "Consumes reminder: test mode off.")
     elseif arg == "on" or (arg == "" and ns.db.reminderOff) then
         ns.db.reminderOff = nil
-        ns.Say("Raid Consumes reminder on. Pick what it checks in /wc options.")
+        ns.Say("Consumes reminder on. Pick what it checks in /wc options.")
     else
         ns.db.reminderOff = true
-        ns.Say("Raid Consumes reminder off. /wc reminder to turn it back on.")
+        ns.Say("Consumes reminder off. /wc reminder to turn it back on.")
     end
     if InCombat() then
         ns.Say("it will change when combat ends.")

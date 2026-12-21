@@ -68,7 +68,14 @@ function methods:GetFrameStrata() return "MEDIUM" end
 function methods:SetPoint(...) self._point = { ... } end
 function methods:GetPoint() return "CENTER", nil, "CENTER", 10, 20 end
 function methods:GetCenter() return self._center and self._center[1] or 500, self._center and self._center[2] or 400 end
-function methods:GetVerticalScroll() return 0 end
+function methods:SetVerticalScroll(v) self._scroll = v end
+function methods:GetVerticalScroll() return self._scroll or 0 end
+function methods:GetThumbTexture()
+    self._thumb = self._thumb or new("Texture", nil, self)
+    return self._thumb
+end
+function methods:SetValue(v) self._value = v; if self._scripts.OnValueChanged then self._scripts.OnValueChanged(self, v) end end
+function methods:GetValue() return self._value or 0 end
 function methods:Raise() stub.front = self end
 function methods:IsPlaying() return self._playing or false end
 function methods:Play() self._playing = true end
@@ -135,7 +142,7 @@ C_Timer = { After = function(_, fn) stub.timers = stub.timers or {}; stub.timers
 
 function OpenAllBags() stub.bagsOpened = (stub.bagsOpened or 0) + 1 end
 
--- The player, for the Raid Consumes reminder. buffs: list of {name, spellId, duration, expirationTime}.
+-- The player, for the reminder. buffs: list of {name, spellId, duration, expirationTime}.
 -- enchant[16] / enchant[17]: seconds left on that weapon's stone. offhand: {itemID, classID, subclassID}.
 stub.player = { class = "WARRIOR", dead = false, combat = false, instance = 0, buffs = {}, enchant = {} }
 function methods:SetAttribute(k, v) self._attr = self._attr or {}; self._attr[k] = v end
@@ -150,7 +157,7 @@ function methods:GetChecked() return self._checked end
 function UnitClass() return "Warrior", stub.player.class end
 function UnitIsDeadOrGhost() return stub.player.dead end
 function InCombatLockdown() return stub.player.combat end
-function GetInstanceInfo() return "Somewhere", "raid", 0, "", 40, 0, false, stub.player.instance end
+function GetInstanceInfo() return "Somewhere", stub.player.kind or (stub.player.instance == 0 and "none" or "raid"), 0, "", 40, 0, false, stub.player.instance end
 C_UnitAuras = { GetAuraDataByIndex = function(_, i) return stub.player.buffs[i] end }
 function GetWeaponEnchantInfo()
     local m, o = stub.player.enchant[16], stub.player.enchant[17]

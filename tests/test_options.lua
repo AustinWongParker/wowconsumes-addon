@@ -53,7 +53,7 @@ f.import:Click()
 check("Import button on Options", WowConsumesImport and WowConsumesImport:IsShown())
 WowConsumesImport:Hide()
 check("a tab per category, like the site", #f.tabs == #ns.Data.sections and #f.tabs >= 10)
-check("bosses first", O.section == 0 and f.bossTab.text:GetText() == "Bosses" and f.bossTab.bg:IsShown())
+check("bosses first", O.section == 0 and f.bossTab.text:GetText() == "Bosses - Preloaded Consumes" and f.bossTab.bg:IsShown())
 O.ShowSection(1)
 check("first category: flasks", f.tabs[1].text:GetText() == "Flasks" and chip(13510) ~= nil)
 check("five empty cards and a +", #f.boxes == 6 and f.boxes[1].number:GetText() == 1
@@ -61,7 +61,7 @@ check("five empty cards and a +", #f.boxes == 6 and f.boxes[1].number:GetText() 
 check("cards at least twice the old 36", f.boxes[1]:GetWidth() >= 72 and f.boxes[1]:GetHeight() >= 72)
 f.boxes[6]:Click()
 f.boxes[7]:Click()
-check("+ adds cards", f.boxes[7].number:GetText() == 7 and f.boxes[8].plus and f.boxes[8]:IsShown() and db.cards == 7)
+check("+ adds cards", f.boxes[7].number:GetText() == 7 and f.boxes[8].plus and f.boxes[8]:IsShown() and #db.slots == 7)
 f.boxes[7]:Click()
 f.boxes[6]:Click()
 f.boxes[5]:Click()
@@ -140,15 +140,16 @@ check("foods: one icon", #R.BUFFS == 1 and R.BUFFS[1].label == "Food" and R.BUFF
 O.Pick(8411)
 check("Blasted Lands needs one in the bags", R.BUFFS[2].needItem)
 
--- The settings at the bottom: any raid, and turning the reminder off.
+-- The settings at the bottom: where the reminder shows, and turning it off.
 P.instance = 0
 tick()
-check("not in another raid by default", not R.icons[1]:IsShown())
-local anyRaid = f.checks[2]
-anyRaid:SetChecked(true)
-anyRaid._scripts.OnClick(anyRaid)
+check("not in the open world by default", not R.icons[1]:IsShown())
+check("raids are ticked to begin with", f.checks[2]:GetChecked() and not f.checks[3]:GetChecked())
+local world = f.checks[4]
+world:SetChecked(true)
+world._scripts.OnClick(world)
 tick()
-check("any raid", db.reminderAnyRaid and R.icons[1]:IsShown())
+check("in the open world", db.remindIn.world and R.icons[1]:IsShown())
 local show = f.checks[1]
 show:SetChecked(false)
 show._scripts.OnClick(show)
@@ -191,6 +192,20 @@ end
 check("no talents, no spec", ns.C.Spec() == nil)
 O.ShowSection(0)
 local page = f.pages[0]
+for _, b in ipairs(page.bosses) do
+    local file = b.icon._texture:match("Media\\(boss%-%d+%.tga)$")
+    local there = file and io.open(dir .. "Media/" .. file, "rb")
+    check("portrait of " .. b.entry[2], there)
+    there:close()
+end
+for _, entry in ipairs(ns.Bosses) do
+    for class, specs in pairs(entry[3]) do
+        for spec in pairs(specs) do
+            if not ns.Bosses.specs[class][spec] then error("no icon for " .. class .. " " .. spec) end
+        end
+    end
+end
+check("a spec icon", page.specs[1].icon._texture:find("spell_holy_magicalsentry"))
 check("a button per boss", #page.bosses == #ns.Bosses and #page.bosses >= 20)
 page.bosses[1]:Click()
 check("no spec picked: nothing happens", #db.picks == 0)
@@ -276,7 +291,36 @@ check("reset", db.sizes == nil and f:GetWidth() == 760)
 f.grip._scripts.OnMouseDown(f.grip, "LeftButton")
 f.grip._scripts.OnMouseUp(f.grip)
 check("a click on the arrow isn't a resize", db.sizes == nil)
+
+-- Nothing else moves when the cards change: a card keeps its place, and the parts below stay put.
+local function spot(b) return table.concat({ b._point[4], b._point[5] }, ",") end
+O.Clear()
+local nav, below = f.nav._point[5], f.scroll:GetHeight()
+local items = { 13452, 9206, 12451, 20452, 13442, 18641, 10646, 21151, 12820, 13461, 13457, 13456, 13459, 13458, 13454, 13444 }
+local spots = {}
+for n, id in ipairs(items) do
+    O.Pick(id)
+    check("card " .. n .. " filled in order", f.boxes[n].itemID == id)
+    spots[n] = spot(f.boxes[n])
+    check("the parts below stay put", f.nav._point[5] == nav and f.scroll:GetHeight() == below)
+end
+check("scrolled to the newest card", f.cards:GetVerticalScroll() > 0)
+f.boxes[3]:Click()
+check("removing leaves a gap", f.boxes[3].itemID == nil and f.boxes[3]:IsShown() and #db.picks == #items - 1)
+for n, id in ipairs(items) do
+    check("nothing shifted", spot(f.boxes[n]) == spots[n] and (n == 3 or f.boxes[n].itemID == id) and f.nav._point[5] == nav)
+end
 O.ShowSection(0)
+page.bosses[1]:Click()
+check("a boss's list doesn't move it either", f.nav._point[5] == nav)
+f.undo:Click()
+check("undo brings the gap back too", f.boxes[3].itemID == nil and f.boxes[4].itemID == items[4])
+O.Pick(13512)
+check("the gap is filled first", f.boxes[3].itemID == 13512 and f.boxes[4].itemID == items[4])
+O.Pick(items[7])
+f.boxes[7]:Click()
+check("an empty extra card can be taken away", #db.slots == #items - 1 and f.boxes[7].itemID == items[8])
+
 page.bosses[1]:Click()
 SlashCmdList.WOWCONSUMES("clear")
 check("/wc clear forgets the boss, not the cards", db.boss == nil and ns.plan == nil and #db.picks > 0)

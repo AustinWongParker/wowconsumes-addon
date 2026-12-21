@@ -1,5 +1,13 @@
 # WoW Consumes
 
+## 1.2.0
+
+- A softer look: rounded windows, cards, buttons and icons, fewer outlines, and a slim scroll bar.
+- A portrait for every boss and an icon for every spec.
+- The reminder can show in raids, dungeons and the open world: tick which. It now covers every raid.
+- Cards stay where they are: removing one leaves a gap for the next, and the rest of the window no longer moves.
+- Arrows on Import (coming in) and Export (going out), and the Bosses tab says what it is.
+
 ## 1.1.0
 
 - **Bosses**: pick a raid boss and the cards fill with what the top logs bring for your class and spec, read from your

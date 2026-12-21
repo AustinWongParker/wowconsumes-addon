@@ -51,17 +51,11 @@ function UI.Window()
     K.Color(f.source, K.DIM)
 
     -- The list scrolls with the mouse wheel when it's longer than the window.
-    local scroll = CreateFrame("ScrollFrame", nil, f)
+    local scroll, content = K.Scroll(f)
+    f.content = content
     scroll:SetPoint("TOPLEFT", 20, -70)
     scroll:SetPoint("BOTTOMRIGHT", -20, 46)
-    scroll:EnableMouseWheel(true)
-    scroll:SetScript("OnMouseWheel", function(self, delta)
-        local max = math.max(0, f.content:GetHeight() - self:GetHeight())
-        self:SetVerticalScroll(math.min(max, math.max(0, self:GetVerticalScroll() - delta * ROW * 2)))
-    end)
-    f.content = CreateFrame("Frame", nil, scroll)
     f.content:SetHeight(10)
-    scroll:SetScrollChild(f.content)
     f.scroll = scroll
 
     f.empty = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -71,13 +65,13 @@ function UI.Window()
     f.empty:SetJustifyH("LEFT")
     f.empty:SetText("No list yet. Pick a boss in Options, or import a list.")
 
-    local import = Button(f, "Import", 90)
+    local import = Button(f, "Import", 88, true, "import")
     import:SetPoint("BOTTOMLEFT", 18, 16)
     import:SetScript("OnClick", function() UI.ImportBox() end)
-    local options = Button(f, "Options", 80)
-    options:SetPoint("LEFT", import, "RIGHT", 4, 0)
+    local options = Button(f, "Options", 84, true)
+    options:SetPoint("LEFT", import, "RIGHT", 6, 0)
     options:SetScript("OnClick", function() ns.Options.Toggle() end)
-    f.glow = Button(f, "Highlight in bags", 150)
+    f.glow = Button(f, "Highlight in bags", 148)
     f.glow:SetPoint("BOTTOMRIGHT", -24, 16)
     f.glow:SetScript("OnClick", function() ns.Highlight.Toggle() end)
 
@@ -98,9 +92,6 @@ function UI.Fit()
     if not (f and f.content) then return end
     f.source:SetWidth(f:GetWidth() - 40)
     f.content:SetWidth(f:GetWidth() - 40)
-    -- A taller window or a shorter list can leave it scrolled past the end
-    local max = math.max(0, f.content:GetHeight() - f.scroll:GetHeight())
-    if f.scroll:GetVerticalScroll() > max then f.scroll:SetVerticalScroll(max) end
 end
 
 -- One line of the list: icon, name, "need / have", mark. Reused between refreshes.
@@ -111,8 +102,7 @@ local function Line(f, i)
     end
     line = CreateFrame("Button", nil, f.content)
     line:SetHeight(ROW)
-    line.icon = line:CreateTexture(nil, "ARTWORK")
-    line.icon:SetSize(20, 20)
+    line.icon = K.Icon(line, 20)
     line.mark = line:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     line.mark:SetPoint("RIGHT", 0, 0)
     line.mark:SetWidth(18)
@@ -227,7 +217,6 @@ function UI.Refresh()
     if not (ns.db.sizes and ns.db.sizes.list) then -- as long as its list, until the player resizes it
         f:SetHeight(math.min(560, math.max(220, y + 70 + 52)))
     end
-    UI.Fit()
 end
 
 -- Item names arrive a moment after they're asked for: refresh once for a batch of them.
@@ -270,10 +259,9 @@ function UI.ImportBox(text)
         help:SetJustifyH("LEFT")
         help:SetText("Paste a list from wowconsumes.com or a friend (Ctrl+V).")
 
-        local edit = CreateFrame("EditBox", nil, box, "InputBoxTemplate")
-        edit:SetPoint("TOPLEFT", 30, -84)
-        edit:SetPoint("RIGHT", -26, 0)
-        edit:SetHeight(24)
+        local edit = K.Edit(box)
+        edit:SetPoint("TOPLEFT", 24, -76)
+        edit:SetPoint("RIGHT", -24, 0)
         edit:SetAutoFocus(true)
         edit:SetMaxLetters(4000)
         edit:SetScript("OnEscapePressed", function() box:Hide() end)
@@ -294,7 +282,7 @@ function UI.ImportBox(text)
         local ok = Button(box, "Import", 100)
         ok:SetPoint("BOTTOMRIGHT", box, "BOTTOM", -4, 16)
         ok:SetScript("OnClick", function() UI.DoImport() end)
-        local cancel = Button(box, "Cancel", 100)
+        local cancel = Button(box, "Cancel", 100, true)
         cancel:SetPoint("BOTTOMLEFT", box, "BOTTOM", 4, 16)
         cancel:SetScript("OnClick", function() box:Hide() end)
     end

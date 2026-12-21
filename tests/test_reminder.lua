@@ -61,7 +61,24 @@ P.instance = 249
 update()
 check("all missing in Onyxia", shown() == "Flask,Mongoose,Firewater,Juju Power,Rumsey,Force/Root,Chili,Food,MH Stone",
     shown())
-check("Hyjal and Barrow Deeps count too", R.INSTANCES[2981] and R.INSTANCES[3052])
+P.kind = "party"
+update()
+check("not in dungeons until it's ticked", shown() == "")
+R.Places().dungeon = true
+update()
+check("in dungeons once it is", shown() ~= "")
+P.kind = "none"
+update()
+check("not in the open world", shown() == "")
+R.Places().world = true
+update()
+check("the open world once ticked", shown() ~= "")
+P.kind = "pvp"
+update()
+check("never in battlegrounds", shown() == "")
+P.kind = nil
+R.Places().dungeon, R.Places().world = nil, nil
+update()
 
 -- The row is centred and closes up: 9 icons, 44 wide, 4 apart.
 local first, last = icon("Flask")._point[4], icon("MH Stone")._point[4]

@@ -109,7 +109,7 @@ local HELP = {
     "/wc button - show or hide a movable Highlight button, for bag addons WoW Consumes can't attach to",
     "/wc reset - put the windows, button and reminder back to their first size and place",
     "/wc clear - forget the imported list",
-    "/wc reminder - turn the Raid Consumes reminder on or off (/wc reminder test shows it outside the raids)",
+    "/wc reminder - turn the reminder on or off (/wc reminder test shows it everywhere)",
     "/wc reminder unlock - move the reminder (or click the lock at its top right); /wc reminder lock when done",
 }
 

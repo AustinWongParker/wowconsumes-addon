@@ -9,8 +9,9 @@ ns.Options = O
 
 local WIDTH, HEIGHT, MIN_WIDTH, MIN_HEIGHT = 760, 690, 640, 480
 local START = 5                           -- cards that are always there; + adds more
-local CARD_W, CARD_H, CARD_GAP = 84, 92, 8
-local TOP, SIDE, NAV, FOOT = 50, 22, 184, 52 -- above the cards, the sides, the left column, the settings below
+local CARD_W, CARD_H, CARD_GAP = 84, 94, 10
+local ROW, GAP, TAB = 30, 6, 32           -- the rows of consumes and bosses, and the categories
+local TOP, SIDE, NAV, FOOT = 52, 22, 222, 54 -- above the cards, the sides, the left column, the settings below
 local READY = "Interface\\RaidFrame\\ReadyCheck-Ready"
 local MISSING = "Interface\\RaidFrame\\ReadyCheck-NotReady"
 local GOOD, BAD = K.GOOD, K.BAD           -- the site's blue (stacks) and orange (conflicts)
@@ -27,9 +28,24 @@ local function IndexOf(id)
     end
 end
 
--- How many cards there are, empty ones included
-local function Cards()
-    return math.max(START, ns.db.cards or START, #Picks())
+-- What's on each card: an item ID, or false for an empty one. A card keeps its place, so removing one leaves a gap
+-- that the next consume fills. Kept in line with the picks, whatever changed them.
+local function Slots()
+    ns.db.slots = ns.db.slots or {}
+    local slots, placed = ns.db.slots, {}
+    for n, id in ipairs(slots) do
+        if id and (placed[id] or not IndexOf(id)) then slots[n] = false end
+        if slots[n] then placed[id] = true end
+    end
+    local free = 1
+    for _, id in ipairs(Picks()) do
+        if not placed[id] then
+            while slots[free] do free = free + 1 end
+            slots[free] = id
+        end
+    end
+    for n = #slots + 1, START do slots[n] = false end
+    return slots
 end
 
 -- The cards are no longer a boss's list once the player changes them
@@ -46,16 +62,18 @@ function O.Pick(id)
     end
     Touched()
     O.Changed()
+    if not at then O.Reveal(id) end
 end
 
 -- + adds an empty card; clicking an empty one past the first five takes it away
 function O.AddCard()
-    ns.db.cards = Cards() + 1
+    table.insert(Slots(), false)
     O.Draw()
+    O.Reveal(nil)
 end
 
-function O.RemoveCard()
-    ns.db.cards = math.max(START, Cards() - 1)
+function O.RemoveCard(n)
+    if #Slots() > START and not Slots()[n] then table.remove(Slots(), n) end
     O.Draw()
 end
 
@@ -63,15 +81,15 @@ end
 function O.Replace(picks, boss)
     -- The same list again (a double click) keeps what Undo already has.
     if (#Picks() > 0 or ns.plan) and table.concat(picks, ",") ~= table.concat(Picks(), ",") then
-        O.undo = { picks = ns.db.picks, cards = ns.db.cards, boss = ns.db.boss, plan = ns.plan }
+        O.undo = { picks = ns.db.picks, slots = ns.db.slots, boss = ns.db.boss, plan = ns.plan }
     end
-    ns.db.picks, ns.db.cards, ns.db.boss = picks, nil, boss
+    ns.db.picks, ns.db.slots, ns.db.boss = picks, nil, boss
 end
 
 function O.Undo()
     local u = O.undo
     if not u then return end
-    ns.db.picks, ns.db.cards, ns.db.boss, O.undo = u.picks, u.cards, u.boss, nil
+    ns.db.picks, ns.db.slots, ns.db.boss, O.undo = u.picks, u.slots, u.boss, nil
     ns.SetPlan(u.plan)
     O.Changed()
 end
@@ -94,10 +112,6 @@ function O.Export()
     K.ShowCopy(ns.Export(), "Press Ctrl+C, then send it to a friend")
 end
 
-local function Tint(t, c, a)
-    t:SetColorTexture(c[1], c[2], c[3], a)
-end
-
 local function ItemTooltip(self, extra, color)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     if GameTooltip.SetItemByID then
@@ -115,27 +129,17 @@ local function HideTooltip()
     GameTooltip:Hide()
 end
 
-local function Hover(b)
-    local t = b:CreateTexture(nil, "HIGHLIGHT")
-    t:SetAllPoints()
-    t:SetColorTexture(1, 1, 1, 0.08)
-end
-
 -- ------------------------------------------------------------------ the cards at the top
 
 local function MakeCard(parent)
     local b = CreateFrame("Button", nil, parent)
     b:SetSize(CARD_W, CARD_H)
-    b.bg = b:CreateTexture(nil, "BACKGROUND")
-    b.bg:SetAllPoints()
-    K.Border(b, K.EDGE)
-    b.icon = b:CreateTexture(nil, "ARTWORK")
-    b.icon:SetSize(46, 46)
-    b.icon:SetPoint("TOP", 0, -8)
-    b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    K.Round(b, 12, K.SOFT, 0.05)
+    b.icon = K.Icon(b, 46)
+    b.icon:SetPoint("TOP", 0, -9)
     b.name = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    b.name:SetPoint("TOPLEFT", 3, -57)
-    b.name:SetPoint("BOTTOMRIGHT", -3, 3)
+    b.name:SetPoint("TOPLEFT", 5, -57)
+    b.name:SetPoint("BOTTOMRIGHT", -5, 4)
     b.name:SetJustifyH("CENTER")
     b.name:SetJustifyV("MIDDLE")
     K.Color(b.name, K.TEXT)
@@ -143,17 +147,17 @@ local function MakeCard(parent)
     b.need:SetPoint("BOTTOMRIGHT", b.icon, "BOTTOMRIGHT", -1, 1)
     b.mark = b:CreateTexture(nil, "OVERLAY")
     b.mark:SetSize(18, 18)
-    b.mark:SetPoint("TOPRIGHT", -2, -2)
+    b.mark:SetPoint("TOPRIGHT", -3, -3)
     b.number = b:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
     b.number:SetPoint("CENTER")
-    Hover(b)
+    K.Hover(b, 12)
     b:SetScript("OnClick", function(self)
         if self.itemID then
             O.Pick(self.itemID)
         elseif self.plus then
             O.AddCard()
         elseif self.extra then
-            O.RemoveCard()
+            O.RemoveCard(self.slot)
         end
         HideTooltip()
     end)
@@ -183,14 +187,16 @@ end
 
 local function DrawCards(why)
     local f = O.frame
-    local picks, count, needs = Picks(), Cards(), Needs()
+    local slots, needs = Slots(), Needs()
+    local count = #slots
     for n = 1, math.max(count + 1, #f.boxes) do
         local b = f.boxes[n]
         if n <= count + 1 then
             b = b or MakeCard(f.tray)
             f.boxes[n] = b
-            local id = picks[n]
-            b.itemID, b.why = id, id and why[n] or nil
+            local id = slots[n] or nil
+            local bad = id and why[IndexOf(id)] or nil
+            b.slot, b.itemID, b.why = n, id, bad
             b.plus, b.extra = n == count + 1, not id and n > START and n <= count
             b.icon:SetShown(id ~= nil)
             b.mark:SetShown(id ~= nil)
@@ -199,14 +205,14 @@ local function DrawCards(why)
                 local i = S.Item(id)
                 b.icon:SetTexture("Interface\\Icons\\" .. (i and i.icon or "inv_misc_questionmark"))
                 b.name:SetText(i and i.name or "Item " .. id)
-                Tint(b.bg, why[n] and BAD or GOOD, 0.16)
-                b:SetBorder(why[n] and BAD or GOOD, why[n] and 2 or 1)
-                b.mark:SetTexture(why[n] and MISSING or READY)
+                b:SetFill(bad and BAD or GOOD, 0.16)
+                b:SetBorder(bad and BAD or GOOD, bad ~= nil)
+                b.mark:SetTexture(bad and MISSING or READY)
                 b.number:SetText("")
             else
                 b.name:SetText("")
-                b.bg:SetColorTexture(1, 1, 1, 0.04)
-                b:SetBorder(b.plus and K.BAR or K.EDGE, 1)
+                b:SetFill(b.plus and K.BAR or K.SOFT, b.plus and 0.16 or 0.05)
+                b:SetBorder(nil)
                 b.number:SetText(b.plus and "+" or n)
                 K.Color(b.number, b.plus and K.BAR or K.EDGE)
             end
@@ -221,19 +227,19 @@ end
 
 -- How many columns of buttons fit, and how wide each is
 local function Columns(width, least)
-    local cols = math.max(1, math.floor((width + 4) / (least + 4)))
-    return cols, math.floor((width - (cols - 1) * 4) / cols)
+    local cols = math.max(1, math.floor((width + GAP) / (least + GAP)))
+    return cols, math.floor((width - (cols - 1) * GAP) / cols)
 end
 
 -- Puts a list of buttons in columns from y down; returns where the next thing goes.
-local function Grid(list, y, width, least, high)
+local function Grid(list, y, width, least)
     local cols, w = Columns(width, least)
     for k, b in ipairs(list) do
         b:SetWidth(w)
         b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", ((k - 1) % cols) * (w + 4), -y - math.floor((k - 1) / cols) * (high + 4))
+        b:SetPoint("TOPLEFT", ((k - 1) % cols) * (w + GAP), -y - math.floor((k - 1) / cols) * (ROW + GAP))
     end
-    return y + math.ceil(#list / cols) * (high + 4)
+    return y + math.ceil(#list / cols) * (ROW + GAP)
 end
 
 local function Heading(parent, text)
@@ -244,33 +250,29 @@ local function Heading(parent, text)
     return h
 end
 
--- A flat button with its text on the left, for a consume, a boss or a spec
+-- A row with an icon and a name, for a consume, a boss or a spec
 local function MakeRow(parent, text, icon)
     local c = CreateFrame("Button", nil, parent)
-    c:SetHeight(28)
-    c.bg = c:CreateTexture(nil, "BACKGROUND")
-    c.bg:SetAllPoints()
-    K.Border(c, K.LINE)
+    c:SetHeight(ROW)
+    K.Round(c, 8, K.SOFT, 0.05)
     c.text = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     if icon then
-        c.icon = c:CreateTexture(nil, "ARTWORK")
-        c.icon:SetSize(22, 22)
-        c.icon:SetPoint("LEFT", 3, 0)
-        c.icon:SetTexture("Interface\\Icons\\" .. icon)
-        c.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+        c.icon = K.Icon(c, 22)
+        c.icon:SetPoint("LEFT", 5, 0)
+        c.icon:SetTexture(icon)
     end
-    c.text:SetPoint("LEFT", icon and 31 or 8, 0)
-    c.text:SetPoint("RIGHT", -18, 0)
+    c.text:SetPoint("LEFT", icon and 34 or 12, 0)
+    c.text:SetPoint("RIGHT", -22, 0)
     c.text:SetJustifyH("LEFT")
     c.text:SetWordWrap(false)
     c.text:SetText(text)
     K.Color(c.text, K.TEXT)
     c.mark = c:CreateTexture(nil, "OVERLAY")
     c.mark:SetSize(13, 13)
-    c.mark:SetPoint("RIGHT", -3, 0)
+    c.mark:SetPoint("RIGHT", -7, 0)
     c.mark:SetTexture(READY)
     c.mark:Hide()
-    Hover(c)
+    K.Hover(c, 8)
     c:SetScript("OnLeave", HideTooltip)
     return c
 end
@@ -279,12 +281,12 @@ end
 local function Mark(c, on, bad)
     c.on = on
     if on then
-        Tint(c.bg, bad and BAD or GOOD, 0.16)
+        c:SetFill(bad and BAD or GOOD, 0.16)
         c:SetBorder(bad and BAD or GOOD)
         c.mark:SetTexture(bad and MISSING or READY)
     else
-        c.bg:SetColorTexture(1, 1, 1, 0.05)
-        c:SetBorder(K.LINE)
+        c:SetFill(K.SOFT, 0.05)
+        c:SetBorder(nil)
     end
     c.mark:SetShown(on)
 end
@@ -293,7 +295,7 @@ end
 
 local function MakeChip(parent, id, note)
     local i = S.Item(id)
-    local c = MakeRow(parent, i.name, i.icon)
+    local c = MakeRow(parent, i.name, "Interface\\Icons\\" .. i.icon)
     c.itemID = id
     c:SetScript("OnClick", function(self) O.Pick(self.itemID) end)
     c:SetScript("OnEnter", function(self)
@@ -316,7 +318,7 @@ local function MakeSection(parent, section)
         local y = 0
         for _, row in ipairs(rows) do
             row.head:SetPoint("TOPLEFT", 0, -y)
-            y = Grid(row.chips, y + 20, width, 170, 28) + 10
+            y = Grid(row.chips, y + 22, width, 156) + 12
         end
         page:SetSize(width, y)
     end
@@ -371,7 +373,7 @@ local function MakeBosses(parent)
     local page, raids = CreateFrame("Frame", nil, parent), {}
     page.specs, page.bosses = {}, {}
     for n, spec in ipairs(O.Specs()) do
-        local b = MakeRow(page, spec)
+        local b = MakeRow(page, spec, "Interface\\Icons\\" .. ns.Bosses.specs[C.Class()][spec])
         b.spec = spec
         b:SetScript("OnClick", function()
             O.spec = spec
@@ -385,7 +387,7 @@ local function MakeBosses(parent)
             raid = { name = entry[1], head = Heading(page, entry[1]), list = {} }
             raids[#raids + 1] = raid
         end
-        local b = MakeRow(page, entry[2])
+        local b = MakeRow(page, entry[2], K.MEDIA .. "boss-" .. entry[4] .. ".tga")
         b.entry = entry
         b:SetScript("OnClick", function() O.Boss(entry) end)
         b:SetScript("OnEnter", BossTooltip)
@@ -393,10 +395,10 @@ local function MakeBosses(parent)
         table.insert(page.bosses, b)
     end
     function page.Layout(width)
-        local y = Grid(page.specs, 0, width, math.floor(width / math.max(1, #page.specs)) - 4, 28) + 10
+        local y = Grid(page.specs, 0, width, math.floor(width / math.max(1, #page.specs)) - GAP) + 12
         for _, raid in ipairs(raids) do
             raid.head:SetPoint("TOPLEFT", 0, -y)
-            y = Grid(raid.list, y + 20, width, 170, 28) + 10
+            y = Grid(raid.list, y + 22, width, 156) + 12
         end
         page:SetSize(width, y)
     end
@@ -431,69 +433,82 @@ function O.ShowSection(n)
     for k, page in pairs(f.pages) do
         page:SetShown(k == n)
     end
-    f.scroll:SetVerticalScroll(0)
+    f.scroll:ScrollTo(0)
     O.Draw()
 end
 
--- Fits everything to the window's size: how many cards go in a row, how many rows show, and the columns below.
+-- Fits everything to the window's size: how many cards go in a row, and the columns below. The cards get two rows (one
+-- in a short window) however many there are, and scroll past that, so changing them moves nothing else.
 function O.Layout()
     local f = O.frame
     if not (f and f.pages and O.section) then return end
     local width, height = f:GetWidth(), f:GetHeight()
     local inner = width - SIDE * 2
-    local shown = Cards() + 1
-    local per = math.max(1, math.floor((inner + CARD_GAP) / (CARD_W + CARD_GAP)))
+    local shown = #Slots() + 1
+    local per = math.max(1, math.floor((inner - 14 + CARD_GAP) / (CARD_W + CARD_GAP))) -- 14: the scroll bar
     local rows = math.ceil(shown / per)
-    if rows > 1 and (height - TOP - FOOT - 250) / (CARD_H + CARD_GAP) < rows then -- it will scroll: room for the bar
-        per = math.max(1, math.floor((inner - 18 + CARD_GAP) / (CARD_W + CARD_GAP)))
-        rows = math.ceil(shown / per)
-    end
-    local fits = math.max(1, math.min(rows, math.floor((height - TOP - FOOT - 250) / (CARD_H + CARD_GAP))))
+    local fits = math.max(1, math.min(2, math.floor((height - TOP - FOOT - 250) / (CARD_H + CARD_GAP))))
+    f.perRow = per
     for n = 1, shown do
         f.boxes[n]:ClearAllPoints()
         f.boxes[n]:SetPoint("TOPLEFT", ((n - 1) % per) * (CARD_W + CARD_GAP),
             -math.floor((n - 1) / per) * (CARD_H + CARD_GAP))
     end
     local high = fits * (CARD_H + CARD_GAP)
-    f.cards:SetSize(inner - (rows > fits and 18 or 0), high - CARD_GAP)
-    f.tray:SetSize(inner, rows * (CARD_H + CARD_GAP) - CARD_GAP)
+    f.cards:SetSize(inner - 14, high - CARD_GAP)
+    f.tray:SetSize(inner - 14, rows * (CARD_H + CARD_GAP) - CARD_GAP)
 
-    local top = -(TOP + high + 34)
+    local top = -(TOP + high + 32)
     f.nav:ClearAllPoints()
     f.nav:SetPoint("TOPLEFT", SIDE, top)
     f.nav:SetPoint("BOTTOMLEFT", SIDE, FOOT)
     f.scroll:ClearAllPoints()
     f.scroll:SetPoint("TOPLEFT", SIDE + NAV + 30, top)
-    f.scroll:SetPoint("BOTTOMRIGHT", -SIDE - 20, FOOT)
+    f.scroll:SetPoint("BOTTOMRIGHT", -SIDE - 14, FOOT)
     local page = f.pages[O.section]
-    page.Layout(inner - NAV - 30 - 20)
+    page.Layout(inner - NAV - 30 - 14)
     f.scrollChild:SetSize(page:GetWidth(), page:GetHeight())
+end
+
+-- Scrolls the cards to the one with this item (or to the + at the end) if it's out of sight.
+function O.Reveal(id)
+    local f = O.frame
+    if not (f and f.perRow) then return end
+    local at = #Slots() + 1
+    for n, slot in ipairs(Slots()) do
+        if id and slot == id then at = n end
+    end
+    local top = math.floor((at - 1) / f.perRow) * (CARD_H + CARD_GAP)
+    local now, high = f.cards:GetVerticalScroll(), f.cards:GetHeight()
+    if top < now then
+        f.cards:ScrollTo(top)
+    elseif top + CARD_H > now + high then
+        if f.cards.UpdateScrollChildRect then f.cards:UpdateScrollChildRect() end -- it may have just got longer
+        f.cards:ScrollTo(top + CARD_H - high)
+    end
 end
 
 -- ------------------------------------------------------------------ the window
 
 local function MakeTab(parent, n, title, icon)
     local tab = CreateFrame("Button", nil, parent)
-    tab:SetSize(NAV, 26)
-    tab:SetPoint("TOPLEFT", 0, -n * 28)
-    tab.bg = tab:CreateTexture(nil, "BACKGROUND")
-    tab.bg:SetAllPoints()
-    K.Fill(tab.bg, K.BAR, 0.25)
+    tab:SetSize(NAV, TAB - 2)
+    tab:SetPoint("TOPLEFT", 0, -n * TAB)
+    K.Round(tab, 8, K.BAR, 0.25)
     tab.bg:Hide()
-    Hover(tab)
-    tab.icon = tab:CreateTexture(nil, "ARTWORK")
-    tab.icon:SetSize(20, 20)
-    tab.icon:SetPoint("LEFT", 4, 0)
+    K.Hover(tab, 8)
+    tab.icon = K.Icon(tab, 22)
+    tab.icon:SetPoint("LEFT", 5, 0)
     tab.icon:SetTexture("Interface\\Icons\\" .. icon)
     tab.text = tab:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    tab.text:SetPoint("LEFT", tab.icon, "RIGHT", 6, 0)
+    tab.text:SetPoint("LEFT", tab.icon, "RIGHT", 8, 0)
     tab.text:SetPoint("RIGHT", -20, 0)
     tab.text:SetJustifyH("LEFT")
     tab.text:SetWordWrap(false)
     tab.text:SetText(title)
     K.Color(tab.text, K.TEXT)
     tab.count = tab:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    tab.count:SetPoint("RIGHT", -4, 0)
+    tab.count:SetPoint("RIGHT", -9, 0)
     K.Color(tab.count, K.BAR)
     tab:SetScript("OnClick", function() O.ShowSection(n) end)
     return tab
@@ -510,26 +525,32 @@ function O.Window()
     f:SetPoint("CENTER")
     K.Resizable(f, "options", MIN_WIDTH, MIN_HEIGHT, O.Layout)
 
-    f.export = UI.Button(f, "Export", 76)
-    f.export:SetPoint("TOPRIGHT", -40, -7)
+    f.export = UI.Button(f, "Export", 88, true, "export")
+    f.export:SetPoint("TOPRIGHT", -44, -10)
     f.export:SetScript("OnClick", O.Export)
-    f.import = UI.Button(f, "Import", 76)
+    f.import = UI.Button(f, "Import", 88, true, "import")
     f.import:SetPoint("RIGHT", f.export, "LEFT", -6, 0)
     f.import:SetScript("OnClick", function() UI.ImportBox() end)
-    f.list = UI.Button(f, "Consumes list", 116)
+    f.list = UI.Button(f, "Consumes list", 116, true)
     f.list:SetPoint("RIGHT", f.import, "LEFT", -6, 0)
     f.list:SetScript("OnClick", function() UI.Toggle() end)
+
+    -- The title sits halfway between the link and the buttons
+    f.title:ClearAllPoints()
+    f.title:SetPoint("LEFT", f.link, "RIGHT", 6, 0)
+    f.title:SetPoint("RIGHT", f.list, "LEFT", -6, 0)
+    f.title:SetJustifyH("CENTER")
 
     f.cards, f.tray = K.Scroll(f, "WowConsumesCardsScroll")
     f.cards:SetPoint("TOPLEFT", SIDE, -TOP)
     f.boxes = {}
 
     -- Under the cards: what conflicts, Undo and Clear
-    f.clear = UI.Button(f, "Clear", 70)
+    f.clear = UI.Button(f, "Clear", 70, true)
     f.clear:SetPoint("TOP", f.cards, "BOTTOM", 0, -4)
     f.clear:SetPoint("RIGHT", f, "RIGHT", -SIDE, 0)
     f.clear:SetScript("OnClick", O.Clear)
-    f.undo = UI.Button(f, "Undo", 70)
+    f.undo = UI.Button(f, "Undo", 70, true)
     f.undo:SetPoint("RIGHT", f.clear, "LEFT", -6, 0)
     f.undo:SetScript("OnClick", O.Undo)
     f.message = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -541,8 +562,9 @@ function O.Window()
     -- Bosses and the categories down the left, the chosen page on the right
     f.nav, f.navChild = K.Scroll(f, "WowConsumesNavScroll")
     f.nav:SetWidth(NAV)
-    f.navChild:SetSize(NAV, (#D.sections + 1) * 28)
-    f.bossTab = MakeTab(f.navChild, 0, "Bosses", "inv_misc_head_dragon_01")
+    f.navChild:SetSize(NAV, (#D.sections + 1) * TAB)
+    f.bossTab = MakeTab(f.navChild, 0, "Bosses - Preloaded Consumes", "inv_misc_head_dragon_01")
+    f.bossTab.text:SetPoint("RIGHT", -6, 0) -- it has no count, so its name can use that room
     f.tabs, f.pages = {}, {}
     for n, section in ipairs(D.sections) do
         f.tabs[n] = MakeTab(f.navChild, n, section.title, section.icon)
@@ -557,18 +579,19 @@ function O.Window()
     f.scroll, f.scrollChild = K.Scroll(f, "WowConsumesOptionsScroll")
 
     -- Reminder settings along the bottom
-    local function Check(text, x, tip, get, set)
-        local c = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
-        c:SetSize(24, 24)
-        c:SetPoint("BOTTOMLEFT", x, 14)
+    local function Check(text, x, get, set, tip)
+        local c = K.Check(f)
+        c:SetPoint("BOTTOMLEFT", x, 17)
         c.label = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        c.label:SetPoint("LEFT", c, "RIGHT", 2, 0)
+        c.label:SetPoint("LEFT", c, "RIGHT", 7, 0)
         c.label:SetText(text)
         K.Color(c.label, K.TEXT)
+        c:SetHitRectInsets(0, -math.ceil(c.label:GetStringWidth()) - 9, 0, 0) -- the words count as the box
         c.get = get
         c:SetScript("OnClick", function(self)
             set(self:GetChecked() and true or false)
             ns.Reminder.Update()
+            O.Draw()
         end)
         c:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -579,13 +602,16 @@ function O.Window()
         return c
     end
     f.checks = {
-        Check("Reminder", SIDE, "Before a pull, show which of these you're missing",
-            function() return not ns.db.reminderOff end, function(on) ns.db.reminderOff = not on or nil end),
-        Check("In every raid", 130, "Not just Onyxia, Hyjal Summit and Barrow Deeps",
-            function() return ns.db.reminderAnyRaid end, function(on) ns.db.reminderAnyRaid = on or nil end),
+        Check("Reminder", SIDE, function() return not ns.db.reminderOff end,
+            function(on) ns.db.reminderOff = not on or nil end,
+            "Shows icons for the consumes you're missing, while you're out of combat"),
     }
-    local move = UI.Button(f, "Move reminder", 120)
-    move:SetPoint("BOTTOMRIGHT", -26, 14)
+    for n, place in ipairs({ { "raid", "Raids", 128 }, { "dungeon", "Dungeons", 212 }, { "world", "Open world", 318 } }) do
+        f.checks[n + 1] = Check(place[2], place[3], function() return ns.Reminder.Places()[place[1]] end,
+            function(on) ns.Reminder.Places()[place[1]] = on end, "Show the reminder here")
+    end
+    local move = UI.Button(f, "Move reminder", 124, true)
+    move:SetPoint("BOTTOMRIGHT", -30, 14)
     move:SetScript("OnClick", function()
         f:Hide()
         ns.Reminder.SetLocked(false)
@@ -642,6 +668,10 @@ function O.Draw()
     end
     for _, c in ipairs(f.checks) do
         c:SetChecked(c.get() and true or false)
+    end
+    for n = 2, #f.checks do
+        f.checks[n]:SetEnabled(not ns.db.reminderOff)
+        f.checks[n]:SetAlpha(ns.db.reminderOff and 0.4 or 1)
     end
     if f.pages[0] then f.pages[0].Draw() end
     O.Layout()
