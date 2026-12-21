@@ -68,6 +68,7 @@ function methods:GetFrameStrata() return "MEDIUM" end
 function methods:SetPoint(...) self._point = { ... } end
 function methods:GetPoint() return "CENTER", nil, "CENTER", 10, 20 end
 function methods:GetCenter() return self._center and self._center[1] or 500, self._center and self._center[2] or 400 end
+function methods:GetEffectiveScale() return 1 end
 function methods:SetVerticalScroll(v) self._scroll = v end
 function methods:GetVerticalScroll() return self._scroll or 0 end
 function methods:GetThumbTexture()

@@ -1,5 +1,11 @@
 # WoW Consumes
 
+## 1.3.4
+
+- Every click on the **+** adds another empty card, whether or not you've picked a consume for the last one.
+- Drag any consume from the lists onto a card. On a full card it takes that consume's place.
+- The tabs show how many you've picked out of how many there are, like 2/7.
+
 ## 1.3.3
 
 - **Clear bosses** at the top of the boss list deselects every boss at once.

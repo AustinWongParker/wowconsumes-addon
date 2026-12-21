@@ -73,9 +73,57 @@ f.boxes[1]:Click()
 check("back to one", cards() == 1 and #db.picks == 0)
 O.ShowSection(0)
 f.boxes[1]:Click()
-check("+ on the bosses' page opens the categories", O.section == 1 and O.target == 1)
-f.boxes[1]:Click()
-check("clicking it again lets go", O.target == nil)
+check("+ on the bosses' page opens the categories", O.section == 1 and cards() == 2)
+check("the + moves to the new card", not f.boxes[1].plus:IsShown() and f.boxes[2].plus:IsShown() and f.boxes[2].plus:GetText() == "+")
+for n = 2, 30 do f.boxes[n]:Click() end
+check("+ keeps adding cards", cards() == 31 and f.boxes[31].plus:IsShown() and #db.picks == 0, cards())
+O.Pick(13452)
+check("a pick fills the first empty card", f.boxes[1].itemID == 13452 and cards() == 31, cards())
+O.Pick(13452)
+for n = 30, 3, -1 do f.boxes[n]:Click() end
+f.boxes[1]._scripts.OnEnter(f.boxes[1])
+check("a minus on an empty card", f.boxes[1].plus:GetText() == "–" and f.boxes[1].plus:IsShown())
+f.boxes[1]._scripts.OnLeave(f.boxes[1])
+while cards() > 1 do
+    local had = cards()
+    f.boxes[1]:Click()
+    assert(cards() == had - 1, "an empty card goes when clicked")
+end
+check("down to the +", f.boxes[1].plus:IsShown() and f.boxes[1].plus:GetText() == "+")
+
+-- Dragging a consume from a list onto a card
+GetCursorPosition = function() return 0, 0 end
+local under
+f.cards.IsMouseOver = function() return under ~= nil end
+f.strip.IsMouseOver = function() return under ~= nil end
+local function drag(id, n)
+    local c = O.chips[id][1]
+    under = n
+    for k, b in ipairs(f.boxes) do b.IsMouseOver = function() return k == n end end
+    c._scripts.OnDragStart(c)
+    local lit = O.dropOn
+    check("its icon follows the mouse", O.ghost:IsShown())
+    c._scripts.OnDragStop(c)
+    check("and goes when dropped", not O.ghost:IsShown() and O.dropOn == nil and not c._scripts.OnUpdate)
+    return lit
+end
+O.ShowSection(2) -- a page is made when it is first opened
+O.ShowSection(1)
+for n = 1, 3 do f.boxes[n]:Click() end
+check("the card lights up", drag(13510, 3) == f.boxes[3])
+check("lands on the card it's dropped on", f.boxes[3].itemID == 13510 and not f.boxes[1].itemID and cards() == 4 and #db.picks == 1, cards())
+drag(13452, 1)
+drag(13510, 1)
+check("two on cards swap", f.boxes[1].itemID == 13510 and f.boxes[3].itemID == 13452 and #db.picks == 2)
+drag(13511, 1)
+check("takes a full card's place", f.boxes[1].itemID == 13511 and #db.picks == 2 and db.picks[1] ~= 13510 and db.picks[2] ~= 13510)
+drag(13512, nil)
+check("let go elsewhere: nothing", #db.picks == 2)
+drag(13512, 99)
+check("beside the cards: the next empty one", f.boxes[2].itemID == 13512 and #db.picks == 3)
+O.Clear()
+O.undo = nil
+check("Clear leaves one", cards() == 1)
 check("no help text", f.message:GetText() == "")
 
 -- Pick one flask: a box fills, the message says it stacks, the reminder gets an icon.
@@ -110,7 +158,16 @@ chip(250351):Click()
 why = S.Clashes(db.picks)
 check("three-way", why[2] and why[2]:find("Juju Power, Elixir of Greater Strength and Elixir of the Grizzly: all raise"),
     why[2])
-check("tab counts", f.tabs[2].count:GetText() == 3 and f.tabs[1].count:GetText() == 1)
+check("tab counts", f.tabs[2].count:GetText():match("^3/%d+$") and f.tabs[1].count:GetText():match("^1/%d+$"))
+for n, tab in ipairs(f.tabs) do
+    local seen, total = {}, 0
+    for _, row in ipairs(ns.Data.sections[n].rows) do
+        for _, id in ipairs(row[3]) do
+            if not seen[id] then seen[id], total = true, total + 1 end
+        end
+    end
+    check("out of all of them", tab.count:GetText():match("/(%d+)$") == tostring(total), tab.count:GetText())
+end
 chip(13452):Click()
 check("Mongoose in both its rows", chip(13452, 1).on and chip(13452, 2).on)
 check("Mongoose and Grizzly share 2% crit", S.Clashes(db.picks)[5]:find("only one crit bonus counts"))

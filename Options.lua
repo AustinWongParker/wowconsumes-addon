@@ -11,13 +11,14 @@ local WIDTH, HEIGHT, MIN_WIDTH, MIN_HEIGHT = 980, 720, 720, 480
 local CARD_W, CARD_H, CARD_GAP = 84, 88, 8
 local STRIP = 50                          -- the strip the cards are in, not counting the cards themselves
 local ROW, GAP, TAB = 30, 6, 32           -- the rows of consumes and bosses, and the categories
-local TOP, SIDE, NAV, FOOT = 52, 22, 222, 54 -- the title, the sides, the left column, the settings below
+local TOP, SIDE, NAV, FOOT = 52, 22, 250, 54 -- the title, the sides, the left column, the settings below
 local READY = "Interface\\RaidFrame\\ReadyCheck-Ready"
 local MISSING = "Interface\\RaidFrame\\ReadyCheck-NotReady"
 local GOOD, BAD = K.GOOD, K.BAD           -- the site's blue (stacks) and orange (conflicts)
 local RED = { 0.85, 0.2, 0.2 }            -- a card about to be removed
 O.CUSTOM = -1                             -- O.section for the player's own lists (0: the bosses)
 O.chips = {}                              -- item ID -> every chip button for it (some items sit in two rows)
+O.empty = 1                                -- how many empty cards to show at least: clicking the + adds one
 
 local function Picks()
     ns.db.picks = ns.db.picks or {}
@@ -61,23 +62,53 @@ function O.Pick(id)
     if at then
         table.remove(Picks(), at)
     else
-        local slots = Slots()
-        table.insert(Picks(), id)
-        if O.target and not slots[O.target] then
-            for n = #slots + 1, O.target do slots[n] = false end
-            slots[O.target] = id
-        end
-        O.target = nil
+        table.insert(Picks(), id) -- it goes on the first empty card
+        O.empty = math.max(1, O.empty - 1)
     end
     Touched()
     O.Changed()
     if not at then O.Reveal(id) end
 end
 
--- Clicking an empty card: the next consume picked goes on it. From the bosses, that opens the first category.
-function O.Aim(n)
-    O.target = O.target ~= n and n or nil
-    if O.target and O.section < 1 then O.ShowSection(1) else O.Draw() end
+-- Clicking the +: one more empty card, every time. From the bosses, that also opens the first category.
+function O.AddCard()
+    O.empty = O.blanks + 1
+    if O.section < 1 then O.ShowSection(1) else O.Draw() end
+    O.RevealCard(O.count)
+end
+
+-- Clicking an empty card that isn't the +: takes it away again.
+function O.DropCard(n)
+    local slots = Slots()
+    if n <= #slots then table.remove(slots, n) end
+    O.empty = math.max(1, O.blanks - 1)
+    O.Draw()
+end
+
+-- Puts a consume on card n. One that was there makes way: it's replaced, or swaps places with a consume that's
+-- already on another card.
+function O.Place(id, n)
+    local slots, picks = Slots(), Picks()
+    local old, from = slots[n] or nil, nil
+    if old == id then return end
+    for k, slot in ipairs(slots) do
+        if slot == id then from = k end
+    end
+    for k = #slots + 1, n - 1 do slots[k] = false end
+    slots[n] = id
+    if from then -- the same consumes, so it's still the same list
+        slots[from] = old or false
+        O.Draw()
+        return
+    end
+    if old then
+        picks[IndexOf(old)] = id
+    else
+        table.insert(picks, id)
+        O.empty = math.max(1, O.empty - 1)
+    end
+    Touched()
+    O.Changed()
 end
 
 -- Swaps the whole list, keeping the old one for Undo. boss: {boss, spec} if it's a boss's list.
@@ -86,7 +117,7 @@ function O.Replace(picks, boss)
     if (#Picks() > 0 or ns.plan) and table.concat(picks, ",") ~= table.concat(Picks(), ",") then
         O.undo = { picks = ns.db.picks, slots = ns.db.slots, boss = ns.db.boss, plan = ns.plan }
     end
-    ns.db.picks, ns.db.slots, ns.db.boss, O.target = picks, nil, boss, nil
+    ns.db.picks, ns.db.slots, ns.db.boss, O.empty = picks, nil, boss, 1
     ns.db.from = nil
 end
 
@@ -137,27 +168,32 @@ end
 -- ------------------------------------------------------------------ the cards
 
 -- A card's colours: blue, or orange with a thick outline for a conflict. Under the mouse a full one turns red with a
--- minus, since a click removes it. The empty one has a +, tan under the mouse or when it's next to be filled.
+-- minus, since a click removes it, and so does an empty one. The last empty one has the +. Tan: under the mouse, or
+-- where a dragged consume would land.
 local function Paint(b)
     local full, over = b.itemID ~= nil, b.over
-    local remove = full and over
+    local drop = O.dropOn == b
+    local remove = over and not drop and not b.last
     b.icon:SetShown(full)
     b.icon:SetAlpha(remove and 0.25 or 1)
     b.need:SetAlpha(remove and 0 or 1)
-    b.mark:SetShown(full and not over)
-    b.plus:SetText(full and "–" or "+")
-    b.plus:SetShown(remove or not full)
+    b.mark:SetShown(full and not remove)
+    b.plus:SetText(b.last and "+" or "–")
+    b.plus:SetShown(remove or b.last)
     b.plus:ClearAllPoints()
     b.plus:SetPoint("CENTER", full and b.icon or b, "CENTER")
-    if full then
+    if drop then
+        b:SetFill(K.BAR, 0.4)
+        b:SetBorder(K.BAR, true)
+        K.Color(b.plus, K.BAR)
+    elseif full or remove then
         local c = over and RED or b.why and BAD or GOOD
         b:SetFill(c, over and 0.3 or 0.16)
         b:SetBorder(c, over or b.why ~= nil)
         K.Color(b.plus, K.TEXT)
     else
-        local lit = over or O.target == b.slot
-        b:SetFill(K.BAR, lit and 0.3 or 0.12)
-        b:SetBorder(lit and K.BAR or nil)
+        b:SetFill(K.BAR, over and 0.3 or 0.12)
+        b:SetBorder(over and K.BAR or nil)
         K.Color(b.plus, K.BAR)
     end
 end
@@ -185,8 +221,10 @@ local function MakeCard(parent)
     b:SetScript("OnClick", function(self)
         if self.itemID then
             O.Pick(self.itemID)
+        elseif self.last then
+            O.AddCard()
         else
-            O.Aim(self.slot)
+            O.DropCard(self.slot)
         end
         HideTooltip()
     end)
@@ -216,17 +254,23 @@ local function Needs()
     return out
 end
 
--- The cards, and one empty one to add to: a gap where a consume was taken out, or else the next place.
+-- The cards, and the empty ones: gaps where a consume was taken out, then more at the end until there are O.empty of
+-- them (one, unless the player clicked the + for more). The last empty one is the +.
 local function DrawCards()
     local f, slots, why, needs = O.frame, Slots(), O.why, Needs()
-    local count, gap = #slots, false
-    for _, id in ipairs(slots) do gap = gap or not id end
-    if not gap then count = count + 1 end
+    local gaps, last = 0, nil
+    for n, id in ipairs(slots) do
+        if not id then gaps, last = gaps + 1, n end
+    end
+    local count = #slots + math.max(0, O.empty - gaps)
+    if count > #slots then last = count end
+    O.count, O.blanks = count, math.max(gaps, O.empty)
     local per = math.max(1, math.floor((f:GetWidth() - SIDE * 2 - 24 + CARD_GAP) / (CARD_W + CARD_GAP)))
     for n = 1, math.max(count, #f.boxes) do
         local b = f.boxes[n] or MakeCard(f.tray)
         f.boxes[n] = b
         local id = n <= count and slots[n] or nil
+        b.last = n == last
         b.slot, b.itemID, b.why = n, id, id and why[IndexOf(id)] or nil
         b:SetPoint("TOPLEFT", ((n - 1) % per) * (CARD_W + CARD_GAP), -math.floor((n - 1) / per) * (CARD_H + CARD_GAP))
         b.need:SetText(id and (needs[id] or 1) > 1 and ("x" .. needs[id]) or "")
@@ -317,11 +361,76 @@ end
 
 -- ------------------------------------------------------------------ one category's consumes
 
+-- The card under the mouse
+local function CardUnder()
+    if not O.frame.cards:IsMouseOver() then return end -- it may be scrolled out of sight
+    for _, b in ipairs(O.frame.boxes) do
+        if b:IsShown() and b:IsMouseOver() then return b end
+    end
+end
+
+-- While a consume is dragged from a list, its icon follows the mouse and the card it would land on lights up.
+local function DragChip()
+    local x, y = GetCursorPosition()
+    local scale = O.ghost:GetEffectiveScale()
+    O.ghost:ClearAllPoints()
+    O.ghost:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x / scale, y / scale)
+    local was = O.dropOn
+    O.dropOn = CardUnder()
+    if was ~= O.dropOn then
+        if was then Paint(was) end
+        if O.dropOn then Paint(O.dropOn) end
+    end
+end
+
+local function StopChip(self)
+    if not self.dragging then return end
+    self.dragging = nil
+    self:SetScript("OnUpdate", nil)
+    O.ghost:Hide()
+    local card = O.dropOn
+    O.dropOn = nil
+    if card then Paint(card) end
+end
+
+local function DropChip(self)
+    if not self.dragging then return end
+    DragChip(self)
+    local card = O.dropOn
+    StopChip(self)
+    if card then
+        O.Place(self.itemID, card.slot)
+    elseif O.frame.strip:IsMouseOver() and not IndexOf(self.itemID) then
+        O.Pick(self.itemID) -- beside the cards: on the next empty one
+    end
+end
+
+local function GrabChip(self)
+    HideTooltip()
+    if not O.ghost then
+        O.ghost = CreateFrame("Frame", nil, UIParent)
+        O.ghost:SetSize(40, 40)
+        O.ghost:SetFrameStrata("TOOLTIP")
+        O.ghost:EnableMouse(false)
+        O.ghost.icon = K.Icon(O.ghost, 40)
+        O.ghost.icon:SetPoint("CENTER")
+    end
+    O.ghost.icon:SetTexture("Interface\\Icons\\" .. S.Item(self.itemID).icon)
+    O.ghost:Show()
+    self.dragging = true
+    self:SetScript("OnUpdate", DragChip)
+    DragChip(self)
+end
+
 local function MakeChip(parent, id, note)
     local i = S.Item(id)
     local c = MakeRow(parent, i.name, "Interface\\Icons\\" .. i.icon)
     c.itemID = id
     c:SetScript("OnClick", function(self) O.Pick(self.itemID) end)
+    c:RegisterForDrag("LeftButton")
+    c:SetScript("OnDragStart", GrabChip)
+    c:SetScript("OnDragStop", DropChip)
+    c:SetScript("OnHide", StopChip)
     c:SetScript("OnEnter", function(self)
         ItemTooltip(self, note ~= "" and note or nil, GOOD)
     end)
@@ -342,7 +451,7 @@ local function MakeSection(parent, section)
         local y = 0
         for _, row in ipairs(rows) do
             row.head:SetPoint("TOPLEFT", 0, -y)
-            y = Grid(row.chips, y + 22, width, 200) + 12
+            y = Grid(row.chips, y + 22, width, 185) + 12
         end
         page:SetSize(width, y)
     end
@@ -492,7 +601,7 @@ local function MakeBosses(parent)
         page.clear:SetPoint("TOPRIGHT", 0, 6 - y) -- on the first raid's heading line
         for _, raid in ipairs(raids) do
             raid.head:SetPoint("TOPLEFT", 0, -y)
-            y = Grid(raid.list, y + 22, width, 200) + 12
+            y = Grid(raid.list, y + 22, width, 185) + 12
         end
         page:SetSize(width, y)
     end
@@ -653,10 +762,13 @@ end
 
 -- Scrolls the cards to the one with this item if it's out of sight.
 function O.Reveal(id)
-    local f, at = O.frame, nil
     for n, slot in ipairs(Slots()) do
-        if slot == id then at = n end
+        if slot == id then O.RevealCard(n) end
     end
+end
+
+function O.RevealCard(at)
+    local f = O.frame
     if not (f and f.per and at) then return end
     local top = math.floor((at - 1) / f.per) * (CARD_H + CARD_GAP)
     local now, high = f.cards:GetVerticalScroll(), f.cards:GetHeight()
@@ -765,7 +877,7 @@ local function MakeTab(parent, n, title, icon)
     tab.icon:SetTexture("Interface\\Icons\\" .. icon)
     tab.text = tab:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     tab.text:SetPoint("LEFT", tab.icon, "RIGHT", 8, 0)
-    tab.text:SetPoint("RIGHT", -20, 0)
+    tab.text:SetPoint("RIGHT", n > 0 and -48 or -9, 0)
     tab.text:SetJustifyH("LEFT")
     tab.text:SetWordWrap(false)
     tab.text:SetText(title)
@@ -945,16 +1057,18 @@ function O.Draw()
         end
     end
     for n, tab in ipairs(f.tabs) do
-        local k, counted = 0, {}
+        local k, total, counted = 0, 0, {}
         for _, row in ipairs(D.sections[n].rows) do
             for _, id in ipairs(row[3]) do
-                if at[id] and not counted[id] then
+                if not counted[id] then
                     counted[id] = true
-                    k = k + 1
+                    total = total + 1
+                    if at[id] then k = k + 1 end
                 end
             end
         end
-        tab.count:SetText(k > 0 and k or "")
+        tab.count:SetText(k .. "/" .. total)
+        K.Color(tab.count, k > 0 and K.BAR or K.DIM)
     end
     for _, c in ipairs(f.checks) do
         c:SetChecked(c.get() and true or false)

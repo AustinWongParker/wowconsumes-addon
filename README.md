@@ -37,7 +37,10 @@ Type `/wc` to open **WoW Consumes Options**.
   on the Consumes list saves one too. They're kept with the character.
 - **–** beside the x shrinks the window to a small bar; click the bar to bring it back.
 - Drag the tabs on the left into the order you like.
-- Click a card to take it out; the next consume you pick goes in its place, or on the **+**. **Undo** brings back the list a boss, an import or Clear replaced.
+- Click a card to take it out; the next consume you pick goes in its place. Every click on the **+** adds another empty card.
+- Drag a consume from the lists onto any card. On a full card it takes that consume's place, and one that's already on
+  another card swaps with it.
+- **Undo** brings back the list a boss, an import or Clear replaced.
 - **Export** gives your cards as one line to copy (Ctrl+C) and send to a friend. **Import** reads a friend's line, or one
   from wowconsumes.com's **Export for WoW Consumes** button (Ctrl+V, then Enter).
 - **Consumes list** shows the boss or imported list in full: how many you need, how many are in your bags, and other
