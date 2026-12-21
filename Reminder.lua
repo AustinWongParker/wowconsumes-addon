@@ -1,4 +1,4 @@
--- WoW Consumes: the consumes reminder. A row of icons above the middle of the screen, one for each buff that is missing
+-- WoW Consumes: the consumes reminder ("Icons" to players). A row of icons above the middle of the screen, one for each buff that is missing
 -- or about to run out; clicking an icon uses the item. It shows while you're alive and out of combat, in the places
 -- ticked in the options: raids, dungeons, the open world. Which buffs it checks is the player's own list, picked in the
 -- options (Options.lua, rules in Stack.lua).
@@ -271,12 +271,12 @@ end
 -- Unlocked: every icon shows as a preview, under a green layer that can be dragged. Locked: back to normal.
 function R.SetLocked(locked)
     if InCombat() then
-        ns.Say("the reminder can't be moved in combat.")
+        ns.Say("the icons can't be moved in combat.")
         return
     end
     R.unlocked = not locked
     if not locked then
-        ns.Say("Consumes reminder unlocked: drag it where you like, then click the lock.")
+        ns.Say("icons unlocked: drag them where you like, then click the lock.")
     end
     R.Update()
 end
@@ -285,7 +285,7 @@ end
 -- uses nothing. It ends with its button, the one in the options, or combat. over: what to do once it ends.
 function R.Test(on, over)
     if on and InCombat() then
-        ns.Say("the reminder can't be tested in combat.")
+        ns.Say("the icons can't be tested in combat.")
         return
     end
     if on and #R.BUFFS == 0 then
@@ -299,7 +299,7 @@ end
 
 local function LockTooltip(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:SetText(R.unlocked and "Lock the reminder" or "Unlock to move the reminder")
+    GameTooltip:SetText(R.unlocked and "Lock the icons" or "Unlock to move the icons")
     GameTooltip:Show()
 end
 
@@ -469,7 +469,7 @@ function R.Start()
     C.Safe("reminder", R.Rebuild)
 end
 
--- /wc reminder [on|off|test]
+-- /wc icons [on|off|test|unlock|lock]
 function R.Command(arg)
     arg = (arg or ""):lower()
     if arg == "unlock" or arg == "move" then
@@ -483,13 +483,13 @@ function R.Command(arg)
         return
     elseif arg == "on" or (arg == "" and ns.db.reminderOff) then
         ns.db.reminderOff = nil
-        ns.Say("Consumes reminder on. Pick what it checks in /wc options.")
+        ns.Say("icons on. Pick what they check in /wc options.")
     else
         ns.db.reminderOff = true
-        ns.Say("Consumes reminder off. /wc reminder to turn it back on.")
+        ns.Say("icons off. /wc icons to turn them back on.")
     end
     if InCombat() then
-        ns.Say("it will change when combat ends.")
+        ns.Say("they will change when combat ends.")
     end
     C.Safe("reminder", R.Update)
 end

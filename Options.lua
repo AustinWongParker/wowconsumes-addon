@@ -841,7 +841,7 @@ function O.Window()
     f.scroll, f.scrollChild = K.Scroll(f, "WowConsumesOptionsScroll")
     f.scroll:SetPoint("TOPLEFT", SIDE + NAV + 30, -TOP)
 
-    -- Reminder settings along the bottom
+    -- The reminder's settings along the bottom. Players see it called "Icons".
     local function Check(text, x, get, set, tip)
         local c = K.Check(f)
         c:SetPoint("BOTTOMLEFT", x, 17)
@@ -865,15 +865,15 @@ function O.Window()
         return c
     end
     f.checks = {
-        Check("Reminder", SIDE, function() return not ns.db.reminderOff end,
+        Check("Icons", SIDE, function() return not ns.db.reminderOff end,
             function(on) ns.db.reminderOff = not on or nil end,
             "Shows icons for the consumes you're missing, while you're out of combat"),
     }
     for n, place in ipairs({ { "raid", "Raids", 112 }, { "dungeon", "Dungeons", 184 }, { "world", "Open world", 282 } }) do
         f.checks[n + 1] = Check(place[2], place[3], function() return ns.Reminder.Places()[place[1]] end,
-            function(on) ns.Reminder.Places()[place[1]] = on end, "Show the reminder here")
+            function(on) ns.Reminder.Places()[place[1]] = on end, "Show the icons here")
     end
-    local move = UI.Button(f, "Move reminder", 124, true)
+    local move = UI.Button(f, "Move icons", 124, true)
     move:SetPoint("BOTTOMRIGHT", -30, 14)
     move:SetScript("OnClick", function()
         f:Hide()
@@ -894,7 +894,7 @@ function O.Window()
     end)
     f.test:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText("See the reminder as if you were missing all of these before a pull", 1, 1, 1, 1, true)
+        GameTooltip:SetText("See the icons as if you were missing all of these before a pull", 1, 1, 1, 1, true)
         GameTooltip:Show()
     end)
     f.test:SetScript("OnLeave", HideTooltip)

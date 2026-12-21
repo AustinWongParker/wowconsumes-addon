@@ -4,6 +4,7 @@
 
 - The cards are along the bottom of Options instead of the right side, which leaves the lists more room.
 - Drag the tabs on the left into any order. It's kept with your character; `/wc reset` puts them back.
+- The reminder is now called **Icons**, and its command is `/wc icons` (`/wc reminder` still works).
 
 ## 1.3.0
 

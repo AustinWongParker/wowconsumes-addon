@@ -199,10 +199,10 @@ local HELP = {
     "/wc export - copy your cards as a string to share",
     "/wc glow - highlight the consumables in your bags (again to stop)",
     "/wc button - show or hide a movable Highlight button, for bag addons WoW Consumes can't attach to",
-    "/wc reset - put the windows, tabs, button and reminder back to their first size and place",
+    "/wc reset - put the windows, tabs, button and icons back to their first size and place",
     "/wc clear - empty your cards and the Consumes list",
-    "/wc reminder - turn the reminder on or off (/wc reminder test shows what it looks like)",
-    "/wc reminder unlock - move the reminder (or click the lock at its top right); /wc reminder lock when done",
+    "/wc icons - turn the icons for missing consumes on or off (/wc icons test shows what they look like)",
+    "/wc icons unlock - move the icons (or click the lock at their top right); /wc icons lock when done",
 }
 
 SLASH_WOWCONSUMES1 = "/wc"
@@ -247,7 +247,7 @@ SlashCmdList.WOWCONSUMES = function(msg)
     elseif cmd == "clear" then
         ns.Options.Clear()
         Say("cards and Consumes list emptied. Undo in Options brings them back.")
-    elseif cmd == "reminder" then
+    elseif cmd == "icons" or cmd == "reminder" then -- its name before 1.3.1
         ns.Reminder.Command(rest)
     elseif cmd == "bags" then
         Say("bag support found: " .. ns.Highlight.Describe())

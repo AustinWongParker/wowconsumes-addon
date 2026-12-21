@@ -57,10 +57,10 @@ Everything is saved for each character.
 | `/wc glow` | Turn the bag highlight on or off |
 | `/wc button` | Keep the Highlight button on screen where you drag it, for bag addons it can't attach to |
 | `/wc bags` | Say which bag support is active |
-| `/wc reset` | Put the windows, button and reminder back to their first size and place |
+| `/wc reset` | Put the windows, tabs, button and icons back to their first size and place |
 | `/wc clear` | Empty your cards and the Consumes list |
-| `/wc reminder` | Turn the reminder on or off (`/wc reminder test` shows what it looks like, as if you were missing everything) |
-| `/wc reminder unlock` | Move the reminder: drag it, then click the lock at its top right (or `/wc reminder lock`) |
+| `/wc icons` | Turn the icons for missing consumes on or off (`/wc icons test` shows what they look like, as if you were missing everything) |
+| `/wc icons unlock` | Move the icons: drag them, then click the lock at their top right (or `/wc icons lock`) |
 
 ## Bags it works with
 
@@ -87,7 +87,7 @@ With any other bag addon, WoW Consumes still looks for item buttons that say whi
 highlight often works anyway. If the potion button doesn't appear beside your bags, type `/wc button` for a
 movable one, or use `/wc glow`.
 
-## Reminder
+## Icons
 
 In raids, dungeons or the open world, whichever you tick at the bottom of Options (raids to begin with), a row of icons
 shows above the middle of the screen for each card whose buff is missing or has 5 minutes or less left. Click an icon
@@ -102,7 +102,7 @@ to use the item. It only shows while you're alive and out of combat, and it all 
 - A Warrior starts with a Fury Warrior starter list (flask, Mongoose, Firewater, Jujus, Rumsey, Force or Root,
   Chili, Strength or Attack Power food, and sharpening stones). Other classes start with an empty list.
 
-To move it, click **Move reminder** in Options, or the lock at the top right of the row (or type `/wc reminder unlock`). Every icon then shows
+To move them, click **Move icons** in Options, or the lock at the top right of the row (or type `/wc icons unlock`). Every icon then shows
 under a green layer: drag it where you like and click the lock again. It remembers the place per character, and
 `/wc reset` puts it back.
 
@@ -121,7 +121,7 @@ game calls the addon out of date. It will usually still work:
 
 - `Parse.lua` reads the import string (no game calls). `Compat.lua` wraps the game calls that differ between
   clients. `Skin.lua` gives every window wowconsumes.com's look. `UI.lua` is the Consumes list and Import box,
-  `Options.lua` the picker, `Custom.lua` the player's named lists, `Stack.lua` its stacking rules, `Reminder.lua` the reminder,
+  `Options.lua` the picker, `Custom.lua` the player's named lists, `Stack.lua` its stacking rules, `Reminder.lua` the icons for missing consumes,
   `Highlight.lua` the bag glow, and `Adapters/` has one file per bag addon. `Core.lua` holds events and `/wc`.
 - `Data.lua` is made from wowconsumes.com's own data (the consumes, categories and stacking rules of its Which
   Consumes Stack? page). Don't edit it by hand: changes come from the website.

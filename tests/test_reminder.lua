@@ -165,21 +165,21 @@ check("any class, once it has picks", shown() ~= "")
 P.class = "WARRIOR"
 
 -- /wc reminder off, on, and test mode outside the raids.
-SlashCmdList.WOWCONSUMES("reminder off")
+SlashCmdList.WOWCONSUMES("icons off")
 check("off", shown() == "" and WowConsumesCharDB.reminderOff)
 SlashCmdList.WOWCONSUMES("reminder")
 check("on again", shown() ~= "" and not WowConsumesCharDB.reminderOff)
 P.instance = 0
 update()
 check("hidden outside again", shown() == "")
-SlashCmdList.WOWCONSUMES("reminder test")
+SlashCmdList.WOWCONSUMES("icons test")
 check("the test shows an icon for every buff, anywhere", R.shown == #R.BUFFS and R.done:IsShown(), shown())
 local used = false
 for _, i in ipairs(R.icons) do used = used or i:GetAttribute("item") end
 check("clicking a test icon uses nothing", not used)
-SlashCmdList.WOWCONSUMES("reminder test")
+SlashCmdList.WOWCONSUMES("icons test")
 check("test off", shown() == "" and not R.done:IsShown())
-SlashCmdList.WOWCONSUMES("reminder test")
+SlashCmdList.WOWCONSUMES("icons test")
 stub.fire("PLAYER_REGEN_DISABLED")
 check("combat ends the test", not R.testing and shown() == "" and not R.done:IsShown())
 
@@ -205,13 +205,13 @@ check("placed there", R.holder._point[4] == 100 and R.holder._point[5] == 300)
 R.lock:Click()
 stub.tick(0.1)
 check("locked again", shown() == "" and not R.mover:IsShown() and not R.lock:IsShown())
-SlashCmdList.WOWCONSUMES("reminder unlock")
+SlashCmdList.WOWCONSUMES("icons unlock")
 check("unlock command", R.unlocked and R.mover:IsShown())
 P.combat = true
-SlashCmdList.WOWCONSUMES("reminder lock")
+SlashCmdList.WOWCONSUMES("icons lock")
 check("no locking or moving in combat", R.unlocked)
 P.combat = false
-SlashCmdList.WOWCONSUMES("reminder lock")
+SlashCmdList.WOWCONSUMES("icons lock")
 check("lock command", not R.unlocked)
 SlashCmdList.WOWCONSUMES("reset")
 check("reset puts it back", WowConsumesCharDB.reminderPos == nil and R.holder._point[4] == 0 and R.holder._point[5] == 220)

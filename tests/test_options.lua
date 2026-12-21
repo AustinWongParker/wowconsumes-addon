@@ -161,6 +161,7 @@ world._scripts.OnClick(world)
 tick()
 check("in the open world", db.remindIn.world and R.icons[1]:IsShown())
 local show = f.checks[1]
+check("called Icons", show.label:GetText() == "Icons")
 show:SetChecked(false)
 show._scripts.OnClick(show)
 tick()
