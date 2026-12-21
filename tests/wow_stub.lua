@@ -138,7 +138,7 @@ C_Item = {
     end,
     RequestLoadItemDataByID = function() end,
 }
-C_AddOns = { IsAddOnLoaded = function(name) return stub.loaded and stub.loaded[name] or false end }
+C_AddOns = { GetAddOnMetadata = function(_, field) return field == "Version" and "9.8.7" or nil end, IsAddOnLoaded = function(name) return stub.loaded and stub.loaded[name] or false end }
 C_Timer = { After = function(_, fn) stub.timers = stub.timers or {}; stub.timers[#stub.timers + 1] = fn end }
 
 function OpenAllBags() stub.bagsOpened = (stub.bagsOpened or 0) + 1 end

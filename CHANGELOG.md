@@ -1,5 +1,10 @@
 # WoW Consumes
 
+## 1.3.7
+
+- The version number is at the bottom of Options.
+- The latest boss lists from wowconsumes.com.
+
 ## 1.3.6
 
 - Every class and spec: pick any class above the specs in the boss list, not just your own.

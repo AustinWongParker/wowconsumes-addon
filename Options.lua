@@ -968,6 +968,12 @@ function O.Window()
     f:SetPoint("CENTER")
     K.Resizable(f, "options", MIN_WIDTH, MIN_HEIGHT, O.Layout)
 
+    f.version = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    f.version:SetPoint("BOTTOM", 0, 5)
+    f.version:SetText(C.Version())
+    K.Color(f.version, K.DIM)
+    f.version:SetAlpha(0.7)
+
     f.export = UI.Button(f, "Export", 88, true, "export")
     f.export:SetPoint("TOPRIGHT", -72, -10)
     f.minimize = K.Corner(f, "–", K.TEXT, O.Minimize)

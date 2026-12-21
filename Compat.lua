@@ -182,6 +182,12 @@ function C.Class()
     return token, C.ClassName(token)
 end
 
+-- The addon's version, from its TOC file
+function C.Version()
+    local read = _G.C_AddOns and _G.C_AddOns.GetAddOnMetadata or _G.GetAddOnMetadata
+    return read and read("WowConsumes", "Version") or ""
+end
+
 function C.ClassName(token)
     token = token or "Unknown"
     return token:sub(1, 1) .. token:sub(2):lower()
