@@ -14,7 +14,7 @@ ns.Reminder = R
 local SOON = 300 -- seconds left at which an icon shows again
 local SIZE, GAP, ABOVE = 44, 4, 220
 local ZOOM = 0.1
-local BORDER, BORDER_OFFSET, BORDER_COLOR = 2, 1, { 0.85, 0.1, 0.1 }
+local BORDER, BORDER_OFFSET, BORDER_COLOR = 2, 1, ns.Skin.BAD
 local FONT, FONT_SIZE = "Fonts\\FRIZQT__.TTF", 11
 local STONE_LENGTH = 1800 -- a sharpening stone's full time, for the swipe; the game doesn't say it
 

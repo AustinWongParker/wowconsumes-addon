@@ -91,6 +91,16 @@ while cards() > 1 do
 end
 check("down to the +", f.boxes[1].plus:IsShown() and f.boxes[1].plus:GetText() == "+")
 
+local K = ns.Skin
+-- With no cards there's nothing to save: the button is off, with light text on a dark button. (It was faded tan.)
+O.ShowSection(-1)
+local save = f.pages[-1].save
+check("off: light on dark, not faded", not save:IsEnabled() and save.label._color[1] == K.DIM[1])
+O.Pick(13452)
+check("on: dark on tan", save:IsEnabled() and save.label._color[1] == K.BUTTON_TEXT[1])
+O.Pick(13452)
+O.ShowSection(1)
+
 -- Dragging a consume from a list onto a card
 GetCursorPosition = function() return 0, 0 end
 local under
@@ -124,6 +134,29 @@ check("beside the cards: the next empty one", f.boxes[2].itemID == 13512 and #db
 O.Clear()
 O.undo = nil
 check("Clear leaves one", cards() == 1)
+-- Easy to read, for colourblind players too: contrast is as in the web's accessibility rules (4.5 is the least).
+local function light(c)
+    local sum = 0
+    for i, part in ipairs({ 0.2126, 0.7152, 0.0722 }) do
+        local v = c[i]
+        sum = sum + part * (v <= 0.03928 and v / 12.92 or ((v + 0.055) / 1.055) ^ 2.4)
+    end
+    return sum
+end
+local function contrast(a, b)
+    local x, y = light(a) + 0.05, light(b) + 0.05
+    return math.max(x, y) / math.min(x, y)
+end
+local function over(c, a)
+    local out = {}
+    for i = 1, 3 do out[i] = c[i] * a + K.BG[i] * (1 - a) end
+    return out
+end
+for name, pair in pairs({ button = { K.BUTTON_TEXT, K.BAR }, off = { K.DIM, over(K.SOFT, 0.04) }, text = { K.TEXT, K.BG },
+    faded = { over(K.TEXT, K.OFF), K.BG }, heading = { K.BAR, K.BG }, good = { K.TEXT, over(K.GOOD, 0.16) },
+    bad = { K.TEXT, over(K.BAD, 0.3) } }) do
+    check(name .. " is readable", contrast(pair[1], pair[2]) >= 4.5, contrast(pair[1], pair[2]))
+end
 check("no help text", f.message:GetText() == "")
 
 -- Pick one flask: a box fills, the message says it stacks, the reminder gets an icon.

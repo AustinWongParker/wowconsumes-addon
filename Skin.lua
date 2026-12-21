@@ -27,6 +27,9 @@ K.SOFT = { 1, 1, 1 }        -- white, used faintly: cards, rows, quiet buttons
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 K.MEDIA = "Interface\\AddOns\\WowConsumes\\Media\\" -- made by addon/make_media.py
 local MEDIA = K.MEDIA
+-- A blue tick and an orange cross: the game's own are green and red, which many colourblind players can't tell apart.
+K.TICK, K.CROSS = MEDIA .. "tick.tga", MEDIA .. "cross.tga"
+K.OFF = 0.55                -- how faded something that can't be used is: still easy to read
 
 function K.Color(fs, c)
     fs:SetTextColor(c[1], c[2], c[3], c[4] or 1)
@@ -111,8 +114,19 @@ function K.Button(parent, text, width, quiet, picture)
         b.picture:SetVertexColor(c[1], c[2], c[3])
     end
     K.Hover(b, 12)
-    b:SetScript("OnEnable", function(self) self:SetAlpha(1) end)
-    b:SetScript("OnDisable", function(self) self:SetAlpha(0.4) end)
+    -- Switched off, it's a plain dark button with light grey text: fading a tan one made its dark text unreadable.
+    b:SetScript("OnEnable", function(self)
+        self:SetFill(quiet and K.SOFT or K.BAR, quiet and 0.09 or 1)
+        self:SetBorder(nil)
+        K.Color(self.label, quiet and K.TEXT or K.BUTTON_TEXT)
+        if self.picture then self.picture:SetAlpha(1) end
+    end)
+    b:SetScript("OnDisable", function(self)
+        self:SetFill(K.SOFT, 0.04)
+        self:SetBorder(K.LINE)
+        K.Color(self.label, K.DIM)
+        if self.picture then self.picture:SetAlpha(K.OFF) end
+    end)
     return b
 end
 
@@ -132,7 +146,7 @@ function K.Check(parent)
     c:SetSize(20, 20)
     K.Round(c, 4, K.SOFT, 0.09, K.EDGE)
     K.Hover(c, 4)
-    c:SetCheckedTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
+    c:SetCheckedTexture(K.TICK)
     return c
 end
 

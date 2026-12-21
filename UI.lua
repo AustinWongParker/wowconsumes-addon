@@ -5,8 +5,8 @@ local C, Parse = ns.C, ns.Parse
 local UI = {}
 ns.UI = UI
 
-local READY = "|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14|t"
-local MISSING = "|TInterface\\RaidFrame\\ReadyCheck-NotReady:14:14|t"
+local READY = "|T" .. ns.Skin.TICK .. ":14:14|t"
+local MISSING = "|T" .. ns.Skin.CROSS .. ":14:14|t"
 local QUESTION = "Interface\\Icons\\INV_Misc_QuestionMark"
 local WIDTH, ROW, ALT_ROW = 380, 24, 20
 

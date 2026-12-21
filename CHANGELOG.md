@@ -1,5 +1,11 @@
 # WoW Consumes
 
+## 1.3.5
+
+- Buttons that can't be used yet are easy to read now.
+- Colors that work for colorblind players: ticks are blue and crosses orange, instead of the game's green and red, and
+  so are the card you're about to remove and the outline of the icons for missing consumes. **Restart the game** for this version, since it has new pictures.
+
 ## 1.3.4
 
 - Every click on the **+** adds another empty card, whether or not you've picked a consume for the last one.

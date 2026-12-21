@@ -151,11 +151,17 @@ function methods:GetAttribute(k) return self._attr and self._attr[k] end
 function methods:SetCooldown(start, length) self._cooldown = { start, length } end
 function methods:SetChecked(v) self._checked = v end
 function methods:SetTexture(t) self._texture = t end
-function methods:SetEnabled(on) self._disabled = not on end
+function methods:SetTextColor(...) self._color = { ... } end
+function methods:SetEnabled(v)
+    local was = self:IsEnabled()
+    self._disabled = not v
+    local script = self._scripts and self._scripts[v and "OnEnable" or "OnDisable"]
+    if script and was ~= self:IsEnabled() then script(self) end
+end
 function methods:IsEnabled() return not self._disabled end
 function methods:GetStringWidth() return #(self._text or "") * 7 end
 function methods:SetFontString(fs) self._fontString = fs end
-function methods:Disable() self._enabled = false end
+function methods:Disable() self:SetEnabled(false) end
 function methods:GetChecked() return self._checked end
 function UnitClass() return "Warrior", stub.player.class end
 function UnitIsDeadOrGhost() return stub.player.dead end

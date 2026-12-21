@@ -92,8 +92,8 @@ check("optional header", all:find("Optional"))
 check("alternative shown as or", all:find("or|r |cffffffffItem Name 12820"), all)
 check("loading name", all:find("Item 99999 %(loading%)"), all)
 check("have count", all:find("need 2  ·  have 1"), all)
-check("ready mark", all:find("ReadyCheck%-Ready"))
-check("missing mark", all:find("ReadyCheck%-NotReady"))
+check("ready mark", all:find("tick%.tga"))
+check("missing mark", all:find("cross%.tga"))
 
 -- Hovering a line shows the item's tooltip.
 WowConsumesFrame.lines[2]._scripts.OnEnter(WowConsumesFrame.lines[2])

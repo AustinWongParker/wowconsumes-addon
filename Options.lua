@@ -12,10 +12,8 @@ local CARD_W, CARD_H, CARD_GAP = 84, 88, 8
 local STRIP = 50                          -- the strip the cards are in, not counting the cards themselves
 local ROW, GAP, TAB = 30, 6, 32           -- the rows of consumes and bosses, and the categories
 local TOP, SIDE, NAV, FOOT = 52, 22, 250, 54 -- the title, the sides, the left column, the settings below
-local READY = "Interface\\RaidFrame\\ReadyCheck-Ready"
-local MISSING = "Interface\\RaidFrame\\ReadyCheck-NotReady"
+local READY, MISSING = K.TICK, K.CROSS
 local GOOD, BAD = K.GOOD, K.BAD           -- the site's blue (stacks) and orange (conflicts)
-local RED = { 0.85, 0.2, 0.2 }            -- a card about to be removed
 O.CUSTOM = -1                             -- O.section for the player's own lists (0: the bosses)
 O.chips = {}                              -- item ID -> every chip button for it (some items sit in two rows)
 O.empty = 1                                -- how many empty cards to show at least: clicking the + adds one
@@ -167,7 +165,7 @@ end
 
 -- ------------------------------------------------------------------ the cards
 
--- A card's colours: blue, or orange with a thick outline for a conflict. Under the mouse a full one turns red with a
+-- A card's colours: blue, or orange with a thick outline for a conflict. Under the mouse a full one turns orange with a
 -- minus, since a click removes it, and so does an empty one. The last empty one has the +. Tan: under the mouse, or
 -- where a dragged consume would land.
 local function Paint(b)
@@ -187,7 +185,7 @@ local function Paint(b)
         b:SetBorder(K.BAR, true)
         K.Color(b.plus, K.BAR)
     elseif full or remove then
-        local c = over and RED or b.why and BAD or GOOD
+        local c = (over or b.why) and BAD or GOOD
         b:SetFill(c, over and 0.3 or 0.16)
         b:SetBorder(c, over or b.why ~= nil)
         K.Color(b.plus, K.TEXT)
@@ -612,7 +610,7 @@ local function MakeBosses(parent)
         end
         for _, b in ipairs(page.bosses) do
             Mark(b, chosen[b.entry[2]] == true)
-            b:SetAlpha(HasList(b.entry) and 1 or 0.4)
+            b:SetAlpha(HasList(b.entry) and 1 or K.OFF)
         end
         page.clear:SetEnabled(next(chosen) ~= nil)
         for _, b in ipairs(page.all) do
@@ -705,8 +703,8 @@ local function MakeCustom(parent)
                 Mark(c, l.name == on)
                 c.text:SetText(c.sure and "Click x again to delete" or l.name)
                 if c.sure then
-                    c:SetFill(RED, 0.3)
-                    c:SetBorder(RED)
+                    c:SetFill(BAD, 0.3)
+                    c:SetBorder(BAD)
                 end
             end
         end
@@ -1075,7 +1073,7 @@ function O.Draw()
     end
     for n = 2, #f.checks do
         f.checks[n]:SetEnabled(not ns.db.reminderOff)
-        f.checks[n]:SetAlpha(ns.db.reminderOff and 0.4 or 1)
+        f.checks[n]:SetAlpha(ns.db.reminderOff and K.OFF or 1)
     end
     if f.pages[0] then f.pages[0].Draw() end
     if f.pages[O.CUSTOM] then f.pages[O.CUSTOM].Draw() end
