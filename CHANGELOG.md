@@ -3,6 +3,7 @@
 ## 1.3.2
 
 - With several bosses picked, the amounts add up: two potions a boss is 20 for ten bosses.
+- A minimize button next to the x shrinks Options to a small wowconsumes.com bar. Click the bar to bring it back.
 
 ## 1.3.1
 

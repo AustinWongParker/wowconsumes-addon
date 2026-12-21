@@ -35,6 +35,7 @@ Type `/wc` to open **WoW Consumes Options**.
   out. Blue with a tick stacks; orange with a cross conflicts with another card, and the line under the cards says why.
 - **My Consumes - Custom**: save your cards as a named list, and click a list to bring it back. **Make into Custom List**
   on the Consumes list saves one too. They're kept with the character.
+- **–** beside the x shrinks the window to a small bar; click the bar to bring it back.
 - Drag the tabs on the left into the order you like.
 - Click a card to take it out; the next consume you pick goes in its place, or on the **+**. **Undo** brings back the list a boss, an import or Clear replaced.
 - **Export** gives your cards as one line to copy (Ctrl+C) and send to a friend. **Import** reads a friend's line, or one

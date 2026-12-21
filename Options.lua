@@ -785,7 +785,9 @@ function O.Window()
     K.Resizable(f, "options", MIN_WIDTH, MIN_HEIGHT, O.Layout)
 
     f.export = UI.Button(f, "Export", 88, true, "export")
-    f.export:SetPoint("TOPRIGHT", -44, -10)
+    f.export:SetPoint("TOPRIGHT", -72, -10)
+    f.minimize = K.Corner(f, "–", K.TEXT, O.Minimize)
+    f.minimize:SetPoint("RIGHT", f.close, "LEFT", -2, 0)
     f.export:SetScript("OnClick", O.Export)
     f.import = UI.Button(f, "Import", 88, true, "import")
     f.import:SetPoint("RIGHT", f.export, "LEFT", -6, 0)
@@ -962,8 +964,46 @@ function O.Draw()
     O.Layout()
 end
 
+-- Shrinks the window to a small bar with the site's name, where the window's corner was or where the bar was last
+-- dragged. Clicking the bar brings the window back.
+function O.Minimize()
+    local f, m = O.frame, O.mini
+    if not m then
+        m = CreateFrame("Button", "WowConsumesMini", UIParent)
+        O.mini = m
+        m:SetFrameStrata("DIALOG")
+        m:SetClampedToScreen(true)
+        m:SetMovable(true)
+        K.Round(m, 12, K.BG, 0.97, K.LINE)
+        K.Hover(m, 12)
+        local logo = K.Icon(m, 26)
+        logo:SetPoint("LEFT", 12, 0)
+        logo:SetTexture(K.LOGO)
+        m.text = m:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+        m.text:SetPoint("LEFT", logo, "RIGHT", 8, 0)
+        m.text:SetText("wowconsumes.com")
+        K.Color(m.text, K.BAR)
+        m.restore = K.Corner(m, "+", K.TEXT, O.Show)
+        m.restore:SetPoint("RIGHT", -8, 0)
+        m:SetSize(12 + 26 + 8 + math.max(130, m.text:GetStringWidth()) + 10 + 26 + 8, 44)
+        m:SetScript("OnClick", O.Show)
+        m:RegisterForDrag("LeftButton")
+        m:SetScript("OnDragStart", m.StartMoving)
+        m:SetScript("OnDragStop", function(self)
+            self:StopMovingOrSizing()
+            ns.db.miniPos = { self:GetLeft(), self:GetTop() }
+        end)
+    end
+    local at = ns.db.miniPos or { f:GetLeft(), f:GetTop() }
+    m:ClearAllPoints()
+    m:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", at[1] or 0, at[2] or 0)
+    f:Hide()
+    m:Show()
+end
+
 function O.Show()
     local f = O.Window()
+    if O.mini then O.mini:Hide() end
     f:Show()
     O.Draw()
 end

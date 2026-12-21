@@ -436,6 +436,25 @@ stub.fire("PLAYER_LOGIN")
 check("an old list is put right", ns.plan.boss == "Your list" and #ns.plan.bring == 2)
 O.Clear()
 
+-- Minimize: a small bar with the site's name, which brings the window back.
+O.Show()
+f.GetLeft, f.GetTop = function() return 300 end, function() return 700 end
+f.minimize:Click()
+local mini = WowConsumesMini
+check("minimized", mini:IsShown() and not f:IsShown() and mini.text:GetText() == "wowconsumes.com")
+check("where the window was", mini._point[4] == 300 and mini._point[5] == 700)
+mini:Click()
+check("back again", f:IsShown() and not mini:IsShown())
+f.minimize:Click()
+mini.GetLeft, mini.GetTop = function() return 20 end, function() return 90 end
+mini._scripts.OnDragStop(mini)
+mini.restore:Click()
+check("its + does too", f:IsShown() and not mini:IsShown())
+f.minimize:Click()
+check("stays where it was dragged", mini._point[4] == 20 and mini._point[5] == 90)
+SlashCmdList.WOWCONSUMES("")
+check("/wc opens the window from there", f:IsShown() and not mini:IsShown())
+
 -- The tabs can be dragged into another order, which is kept.
 local function order()
     local out = {}

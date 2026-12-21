@@ -264,6 +264,21 @@ function K.Scroll(parent, name)
     return scroll, child
 end
 
+-- A small button for a window's top right corner: one character, in another colour under the mouse
+function K.Corner(parent, text, color, click)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(26, 26)
+    K.Hover(b, 12)
+    b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
+    b.text:SetPoint("CENTER")
+    b.text:SetText(text)
+    K.Color(b.text, K.DIM)
+    b:SetScript("OnClick", click)
+    b:SetScript("OnEnter", function(self) K.Color(self.text, color) end)
+    b:SetScript("OnLeave", function(self) K.Color(self.text, K.DIM) end)
+    return b
+end
+
 -- A window in the site's style: dark and rounded, with the logo along the top, a wowconsumes.com link, the
 -- window's own title, and a close button. Escape closes it. Drag the top bar (or anywhere) to move it.
 function K.Panel(name, width, height)
@@ -309,17 +324,8 @@ function K.Panel(name, width, height)
     f.title:SetPoint("LEFT", f.link, "RIGHT", 6, 0)
     K.Color(f.title, K.TEXT)
 
-    local close = CreateFrame("Button", nil, f)
-    close:SetSize(26, 26)
+    local close = K.Corner(f, "x", K.BAD, function() f:Hide() end)
     close:SetPoint("TOPRIGHT", -10, -10)
-    K.Hover(close, 12)
-    close.text = close:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
-    close.text:SetPoint("CENTER")
-    close.text:SetText("x")
-    K.Color(close.text, K.DIM)
-    close:SetScript("OnClick", function() f:Hide() end)
-    close:SetScript("OnEnter", function(self) K.Color(self.text, K.BAD) end)
-    close:SetScript("OnLeave", function(self) K.Color(self.text, K.DIM) end)
     f.close = close
 
     tinsert(UISpecialFrames, name) -- Escape closes it
