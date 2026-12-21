@@ -44,7 +44,7 @@ function UI.Window()
         self:SavePlace()
     end)
     f:HookScript("OnShow", function() UI.Refresh() end)
-    K.Resizable(f, "list", 370, 200, function() UI.Fit() end)
+    K.Resizable(f, "list", 370, 230, function() UI.Fit() end)
 
     f.source = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     f.source:SetPoint("TOP", 0, -48)
@@ -54,7 +54,7 @@ function UI.Window()
     local scroll, content = K.Scroll(f)
     f.content = content
     scroll:SetPoint("TOPLEFT", 20, -70)
-    scroll:SetPoint("BOTTOMRIGHT", -20, 46)
+    scroll:SetPoint("BOTTOMRIGHT", -20, 80)
     f.content:SetHeight(10)
     f.scroll = scroll
 
@@ -65,12 +65,13 @@ function UI.Window()
     f.empty:SetJustifyH("LEFT")
     f.empty:SetText("No list yet. Pick a boss in Options, or import a list.")
 
-    local import = Button(f, "Import", 88, true, "import")
-    import:SetPoint("BOTTOMLEFT", 18, 16)
-    import:SetScript("OnClick", function() UI.ImportBox() end)
     local options = Button(f, "Options", 84, true)
-    options:SetPoint("LEFT", import, "RIGHT", 6, 0)
+    options:SetPoint("BOTTOMLEFT", 18, 16)
     options:SetScript("OnClick", function() ns.Options.Toggle() end)
+    f.save = Button(f, "Make into Custom List", 180, true)
+    f.save:SetPoint("BOTTOMLEFT", 18, 48)
+    f.save:SetPoint("RIGHT", -24, 0)
+    f.save:SetScript("OnClick", function() ns.Custom.AskSave() end)
     f.glow = Button(f, "Highlight in bags", 148)
     f.glow:SetPoint("BOTTOMRIGHT", -24, 16)
     f.glow:SetScript("OnClick", function() ns.Highlight.Toggle() end)
@@ -147,13 +148,13 @@ function UI.Refresh()
     end
     f.empty:SetShown(plan == nil)
     f.glow:SetEnabled(plan ~= nil)
+    f.save:SetEnabled(plan ~= nil)
     if not plan then
         f.source:SetText("")
         f.content:SetHeight(10)
         return
     end
-    f.source:SetText(plan.boss .. "  ·  " .. plan.spec .. " " .. plan.class
-        .. (plan.boss == ns.SHARED and "" or "  ·  Top " .. plan.top))
+    f.source:SetText(ns.Title(plan))
 
     local n, y = 0, 0
     local function header(text)
@@ -215,7 +216,7 @@ function UI.Refresh()
     end
     f.content:SetHeight(math.max(10, y))
     if not (ns.db.sizes and ns.db.sizes.list) then -- as long as its list, until the player resizes it
-        f:SetHeight(math.min(560, math.max(220, y + 70 + 52)))
+        f:SetHeight(math.min(560, math.max(250, y + 70 + 86)))
     end
 end
 

@@ -41,8 +41,41 @@ function ns.Use(plan, boss)
     return unknown
 end
 
--- The boss name in a list a player exported from their own cards
-ns.SHARED = "Shared list"
+-- The boss name in a list made from a player's own cards: here, and once exported to someone else
+ns.MINE, ns.SHARED = "Your list", "Shared list"
+
+-- Makes the Consumes list again from the cards, after the player changed them. Amounts, and what else would do for
+-- each one, carry over from the list before.
+function ns.FromCards()
+    local picks, known, picked = ns.db.picks or {}, {}, {}
+    if #picks == 0 then
+        ns.SetPlan(nil)
+        return
+    end
+    for _, id in ipairs(picks) do picked[id] = true end
+    for _, alts in ipairs(ns.plan and ns.plan.bring or {}) do
+        for _, a in ipairs(alts) do known[a.id] = known[a.id] or { qty = a.qty, alts = alts } end
+    end
+    local bring = {}
+    for n, id in ipairs(picks) do
+        local was = known[id]
+        bring[n] = { { id = id, qty = was and was.qty or 1 } }
+        for _, a in ipairs(was and was.alts or {}) do
+            if not picked[a.id] then table.insert(bring[n], { id = a.id, qty = a.qty }) end
+        end
+    end
+    local _, class = C.Class()
+    ns.SetPlan(Parse.parse(Parse.build({ boss = ns.MINE, class = class, spec = C.Spec() or "Any", top = 10,
+        bring = bring })))
+end
+
+-- What a list is for, in words
+function ns.Title(plan)
+    local custom = ns.Custom.On()
+    local mine = custom or plan.boss == ns.MINE or plan.boss == ns.SHARED
+    return (custom or plan.boss) .. (plan.spec ~= "Any" and "  ·  " .. plan.spec or "  · ") .. " " .. plan.class
+        .. (mine and "" or "  ·  Top " .. plan.top)
+end
 
 -- The cards as a string to share: the same format as the site's, so anyone's Import reads it.
 function ns.Export()
@@ -62,6 +95,60 @@ function ns.BossPlan(entry, spec)
     local _, class = C.Class()
     local body = table.concat({ (entry[2]:gsub("[!;,/*|]", "")), class, spec, tostring(list[1]), list[2] }, ";")
     return Parse.parse("!" .. Parse.VERSION .. ";" .. body .. ";" .. Parse.checksum(body) .. "!")
+end
+
+-- One list for several bosses (entries from Bosses.lua). Where two bosses take the same consume, or one that would do
+-- for the other, it's in there once, with the bigger amount. label: what to call it.
+function ns.BossesPlan(entries, spec, label)
+    if #entries == 1 then return ns.BossPlan(entries[1], spec) end
+    local out = { boss = label, spec = spec, top = 0, bring = {}, optional = {} }
+    local function same(group, alts)
+        for _, a in ipairs(group) do
+            if a.id == alts[1].id then return true end
+        end
+        for _, a in ipairs(alts) do
+            if a.id == group[1].id then return true end
+        end
+    end
+    local function add(list, groups)
+        local before = #list -- a boss's own groups stay apart
+        for _, alts in ipairs(groups) do
+            local into
+            for n = 1, before do into = into or same(list[n], alts) and list[n] or nil end
+            if not into then
+                into = {}
+                list[#list + 1] = into
+            end
+            for _, a in ipairs(alts) do
+                local has
+                for _, b in ipairs(into) do
+                    if b.id == a.id then
+                        has = true
+                        b.qty = math.max(b.qty, a.qty)
+                    end
+                end
+                if not has then into[#into + 1] = { id = a.id, qty = a.qty } end
+            end
+        end
+    end
+    for _, entry in ipairs(entries) do
+        local plan = ns.BossPlan(entry, spec)
+        if plan then
+            out.class, out.top = plan.class, math.max(out.top, plan.top)
+            add(out.bring, plan.bring)
+            add(out.optional, plan.optional)
+        end
+    end
+    -- What one boss needs isn't optional for the raid.
+    for n = #out.optional, 1, -1 do
+        for _, group in ipairs(out.bring) do
+            if same(group, out.optional[n]) then
+                table.remove(out.optional, n)
+                break
+            end
+        end
+    end
+    return out.class and Parse.parse(Parse.build(out)) or nil
 end
 
 local events = CreateFrame("Frame")
@@ -85,6 +172,11 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2)
     elseif event == "PLAYER_LOGIN" then
         ns.Highlight.Start()
         ns.Reminder.Start()
+        -- A list that isn't what's on the cards (they were changed in a version before 1.2.2)
+        if table.concat(ns.plan and ns.Stack.FromPlan(ns.plan) or {}, ",") ~= table.concat(ns.db.picks, ",") then
+            ns.db.boss = nil
+            ns.FromCards()
+        end
         C.Safe("options", ns.Options.Register)
     elseif event == "BAG_UPDATE_DELAYED" then
         UI.Refresh()
@@ -102,14 +194,14 @@ end)
 
 local HELP = {
     "/wc - open WoW Consumes Options: pick a boss or your own consumes, and import or export a list",
-    "/wc list - show or hide the imported Consumes list",
+    "/wc list - show or hide the Consumes list: what's on your cards, and what you have of it",
     "/wc import - paste a list from wowconsumes.com or a friend (or /wc import <string>)",
     "/wc export - copy your cards as a string to share",
     "/wc glow - highlight the consumables in your bags (again to stop)",
     "/wc button - show or hide a movable Highlight button, for bag addons WoW Consumes can't attach to",
     "/wc reset - put the windows, button and reminder back to their first size and place",
-    "/wc clear - forget the imported list",
-    "/wc reminder - turn the reminder on or off (/wc reminder test shows it everywhere)",
+    "/wc clear - empty your cards and the Consumes list",
+    "/wc reminder - turn the reminder on or off (/wc reminder test shows what it looks like)",
     "/wc reminder unlock - move the reminder (or click the lock at its top right); /wc reminder lock when done",
 }
 
@@ -153,10 +245,8 @@ SlashCmdList.WOWCONSUMES = function(msg)
         end
         ns.Highlight.Changed()
     elseif cmd == "clear" then
-        ns.db.boss = nil
-        ns.SetPlan(nil)
-        ns.Options.Changed()
-        Say("forgot the imported list.")
+        ns.Options.Clear()
+        Say("cards and Consumes list emptied. Undo in Options brings them back.")
     elseif cmd == "reminder" then
         ns.Reminder.Command(rest)
     elseif cmd == "bags" then

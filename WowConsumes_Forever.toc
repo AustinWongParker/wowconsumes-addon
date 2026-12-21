@@ -2,7 +2,7 @@
 ## Title: WoW Consumes
 ## Notes: What consumes to bring for every raid boss, for your class and spec, from the top logs on wowconsumes.com. Pick, import or share a list, see it glow in your bags, and get reminded of missing buffs before a pull. Bags: Blizzard, Bagnon, Baganator, ArkInventory, AdiBags, BetterBags, Combuctor, Inventorian, Sorted, LiteBag, ElvUI, EllesmereUI Bags, OneWoW Bags.
 ## Author: wowconsumes.com
-## Version: 1.2.1
+## Version: 1.3.0
 ## X-Website: https://wowconsumes.com
 ## X-License: MIT
 ## IconTexture: Interface\Icons\INV_Potion_04
@@ -30,5 +30,6 @@ Adapters\EllesmereUI.lua
 Adapters\OneWoWBags.lua
 Adapters\Other.lua
 Reminder.lua
+Custom.lua
 Options.lua
 Core.lua

@@ -1,5 +1,16 @@
 # WoW Consumes
 
+## 1.3.0
+
+- Pick several bosses: each click adds or takes off one, and **Select all bosses** does a whole raid. The cards and the
+  Consumes list hold what they need between them.
+- **My Consumes - Custom**: save the consumes on your cards as a named list, and click it to bring them back. **Make into
+  Custom List** on the Consumes list does the same. Lists are kept with your character.
+- The cards have their own column on the right, with one **+** at the end, so changing them moves nothing else. Hover a
+  card and it turns red with a minus: click to take it out. The next consume you pick goes in its place.
+- The Consumes list always shows what's on your cards. It used to keep the last boss after you changed them.
+- **Test** at the bottom of Options shows the reminder as if you were missing everything on your cards before a pull.
+
 ## 1.2.1
 
 - A boss's tooltip says when its list was last updated.

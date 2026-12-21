@@ -1,5 +1,5 @@
--- WoW Consumes: the options window. Cards at the top hold the consumes you bring. Below them, pick a boss to fill the
--- cards with what the top logs bring for your class and spec, or pick consumes one by one from the categories.
+-- WoW Consumes: the options window. Cards down the right side hold the consumes you bring. Beside them, pick a boss to
+-- fill the cards with what the top logs bring for your class and spec, or pick consumes one by one from the categories.
 -- As on the site's "Which Consumes Stack?" page, blue with a tick stacks and orange with a cross conflicts.
 
 local _, ns = ...
@@ -7,14 +7,16 @@ local C, UI, S, D, K = ns.C, ns.UI, ns.Stack, ns.Data, ns.Skin
 local O = {}
 ns.Options = O
 
-local WIDTH, HEIGHT, MIN_WIDTH, MIN_HEIGHT = 760, 690, 640, 480
-local START = 5                           -- cards that are always there; + adds more
-local CARD_W, CARD_H, CARD_GAP = 84, 94, 10
+local WIDTH, HEIGHT, MIN_WIDTH, MIN_HEIGHT = 980, 690, 720, 480
+local CARD_W, CARD_H, CARD_GAP, PER = 84, 88, 8, 2 -- PER: cards in a row
+local BASKET = PER * (CARD_W + CARD_GAP) + 20      -- how wide the cards' column is, with room for its scroll bar
 local ROW, GAP, TAB = 30, 6, 32           -- the rows of consumes and bosses, and the categories
-local TOP, SIDE, NAV, FOOT = 52, 22, 222, 54 -- above the cards, the sides, the left column, the settings below
+local TOP, SIDE, NAV, FOOT = 52, 22, 222, 54 -- the title, the sides, the left column, the settings below
 local READY = "Interface\\RaidFrame\\ReadyCheck-Ready"
 local MISSING = "Interface\\RaidFrame\\ReadyCheck-NotReady"
 local GOOD, BAD = K.GOOD, K.BAD           -- the site's blue (stacks) and orange (conflicts)
+local RED = { 0.85, 0.2, 0.2 }            -- a card about to be removed
+O.CUSTOM = -1                             -- O.section for the player's own lists (0: the bosses)
 O.chips = {}                              -- item ID -> every chip button for it (some items sit in two rows)
 
 local function Picks()
@@ -44,13 +46,14 @@ local function Slots()
             slots[free] = id
         end
     end
-    for n = #slots + 1, START do slots[n] = false end
+    while slots[#slots] == false do slots[#slots] = nil end
     return slots
 end
 
--- The cards are no longer a boss's list once the player changes them
+-- The cards are no longer a boss's list once the player changes them: they're their own.
 local function Touched()
     ns.db.boss, O.undo = nil, nil
+    ns.FromCards()
 end
 
 function O.Pick(id)
@@ -58,23 +61,23 @@ function O.Pick(id)
     if at then
         table.remove(Picks(), at)
     else
+        local slots = Slots()
         table.insert(Picks(), id)
+        if O.target and not slots[O.target] then
+            for n = #slots + 1, O.target do slots[n] = false end
+            slots[O.target] = id
+        end
+        O.target = nil
     end
     Touched()
     O.Changed()
     if not at then O.Reveal(id) end
 end
 
--- + adds an empty card; clicking an empty one past the first five takes it away
-function O.AddCard()
-    table.insert(Slots(), false)
-    O.Draw()
-    O.Reveal(nil)
-end
-
-function O.RemoveCard(n)
-    if #Slots() > START and not Slots()[n] then table.remove(Slots(), n) end
-    O.Draw()
+-- Clicking an empty card: the next consume picked goes on it. From the bosses, that opens the first category.
+function O.Aim(n)
+    O.target = O.target ~= n and n or nil
+    if O.target and O.section < 1 then O.ShowSection(1) else O.Draw() end
 end
 
 -- Swaps the whole list, keeping the old one for Undo. boss: {boss, spec} if it's a boss's list.
@@ -83,7 +86,8 @@ function O.Replace(picks, boss)
     if (#Picks() > 0 or ns.plan) and table.concat(picks, ",") ~= table.concat(Picks(), ",") then
         O.undo = { picks = ns.db.picks, slots = ns.db.slots, boss = ns.db.boss, plan = ns.plan }
     end
-    ns.db.picks, ns.db.slots, ns.db.boss = picks, nil, boss
+    ns.db.picks, ns.db.slots, ns.db.boss, O.target = picks, nil, boss, nil
+    ns.db.from = nil
 end
 
 function O.Undo()
@@ -96,6 +100,7 @@ end
 
 function O.Clear()
     O.Replace({})
+    ns.SetPlan(nil)
     O.Changed()
 end
 
@@ -129,16 +134,42 @@ local function HideTooltip()
     GameTooltip:Hide()
 end
 
--- ------------------------------------------------------------------ the cards at the top
+-- ------------------------------------------------------------------ the cards
+
+-- A card's colours: blue, or orange with a thick outline for a conflict. Under the mouse a full one turns red with a
+-- minus, since a click removes it. The empty one has a +, tan under the mouse or when it's next to be filled.
+local function Paint(b)
+    local full, over = b.itemID ~= nil, b.over
+    local remove = full and over
+    b.icon:SetShown(full)
+    b.icon:SetAlpha(remove and 0.25 or 1)
+    b.need:SetAlpha(remove and 0 or 1)
+    b.mark:SetShown(full and not over)
+    b.plus:SetText(full and "–" or "+")
+    b.plus:SetShown(remove or not full)
+    b.plus:ClearAllPoints()
+    b.plus:SetPoint("CENTER", full and b.icon or b, "CENTER")
+    if full then
+        local c = over and RED or b.why and BAD or GOOD
+        b:SetFill(c, over and 0.3 or 0.16)
+        b:SetBorder(c, over or b.why ~= nil)
+        K.Color(b.plus, K.TEXT)
+    else
+        local lit = over or O.target == b.slot
+        b:SetFill(K.BAR, lit and 0.3 or 0.12)
+        b:SetBorder(lit and K.BAR or nil)
+        K.Color(b.plus, K.BAR)
+    end
+end
 
 local function MakeCard(parent)
     local b = CreateFrame("Button", nil, parent)
     b:SetSize(CARD_W, CARD_H)
     K.Round(b, 12, K.SOFT, 0.05)
-    b.icon = K.Icon(b, 46)
-    b.icon:SetPoint("TOP", 0, -9)
+    b.icon = K.Icon(b, 40)
+    b.icon:SetPoint("TOP", 0, -8)
     b.name = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    b.name:SetPoint("TOPLEFT", 5, -57)
+    b.name:SetPoint("TOPLEFT", 5, -50)
     b.name:SetPoint("BOTTOMRIGHT", -5, 4)
     b.name:SetJustifyH("CENTER")
     b.name:SetJustifyV("MIDDLE")
@@ -148,36 +179,36 @@ local function MakeCard(parent)
     b.mark = b:CreateTexture(nil, "OVERLAY")
     b.mark:SetSize(18, 18)
     b.mark:SetPoint("TOPRIGHT", -3, -3)
-    b.number = b:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
-    b.number:SetPoint("CENTER")
-    K.Hover(b, 12)
+    b.plus = b:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
+    b.plus:SetPoint("CENTER")
+    b.plus:SetText("+")
     b:SetScript("OnClick", function(self)
         if self.itemID then
             O.Pick(self.itemID)
-        elseif self.plus then
-            O.AddCard()
-        elseif self.extra then
-            O.RemoveCard(self.slot)
+        else
+            O.Aim(self.slot)
         end
         HideTooltip()
     end)
     b:SetScript("OnEnter", function(self)
+        self.over = true
+        Paint(self)
         if self.itemID then
             ItemTooltip(self, self.why or "Click to remove", self.why and BAD or GOOD)
-        elseif self.plus or self.extra then
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText(self.plus and "Add a card" or "Remove this card")
-            GameTooltip:Show()
         end
     end)
-    b:SetScript("OnLeave", HideTooltip)
+    b:SetScript("OnLeave", function(self)
+        self.over = nil
+        Paint(self)
+        HideTooltip()
+    end)
     return b
 end
 
--- item ID -> how many one pull needs, while the cards are a boss's list
+-- item ID -> how many one pull needs, from the list the cards came from
 local function Needs()
     local out = {}
-    if ns.db.boss and ns.plan then
+    if ns.plan then
         for _, alts in ipairs(ns.plan.bring) do
             for _, a in ipairs(alts) do out[a.id] = a.qty end
         end
@@ -185,45 +216,34 @@ local function Needs()
     return out
 end
 
-local function DrawCards(why)
-    local f = O.frame
-    local slots, needs = Slots(), Needs()
-    local count = #slots
-    for n = 1, math.max(count + 1, #f.boxes) do
-        local b = f.boxes[n]
-        if n <= count + 1 then
-            b = b or MakeCard(f.tray)
-            f.boxes[n] = b
-            local id = slots[n] or nil
-            local bad = id and why[IndexOf(id)] or nil
-            b.slot, b.itemID, b.why = n, id, bad
-            b.plus, b.extra = n == count + 1, not id and n > START and n <= count
-            b.icon:SetShown(id ~= nil)
-            b.mark:SetShown(id ~= nil)
-            b.need:SetText(id and (needs[id] or 1) > 1 and ("x" .. needs[id]) or "")
-            if id then
-                local i = S.Item(id)
-                b.icon:SetTexture("Interface\\Icons\\" .. (i and i.icon or "inv_misc_questionmark"))
-                b.name:SetText(i and i.name or "Item " .. id)
-                b:SetFill(bad and BAD or GOOD, 0.16)
-                b:SetBorder(bad and BAD or GOOD, bad ~= nil)
-                b.mark:SetTexture(bad and MISSING or READY)
-                b.number:SetText("")
-            else
-                b.name:SetText("")
-                b:SetFill(b.plus and K.BAR or K.SOFT, b.plus and 0.16 or 0.05)
-                b:SetBorder(nil)
-                b.number:SetText(b.plus and "+" or n)
-                K.Color(b.number, b.plus and K.BAR or K.EDGE)
-            end
-            b:Show()
+-- The cards, and one empty one to add to: a gap where a consume was taken out, or else the next place.
+local function DrawCards()
+    local f, slots, why, needs = O.frame, Slots(), O.why, Needs()
+    local count, gap = #slots, false
+    for _, id in ipairs(slots) do gap = gap or not id end
+    if not gap then count = count + 1 end
+    for n = 1, math.max(count, #f.boxes) do
+        local b = f.boxes[n] or MakeCard(f.tray)
+        f.boxes[n] = b
+        local id = n <= count and slots[n] or nil
+        b.slot, b.itemID, b.why = n, id, id and why[IndexOf(id)] or nil
+        b:SetPoint("TOPLEFT", ((n - 1) % PER) * (CARD_W + CARD_GAP), -math.floor((n - 1) / PER) * (CARD_H + CARD_GAP))
+        b.need:SetText(id and (needs[id] or 1) > 1 and ("x" .. needs[id]) or "")
+        if id then
+            local i = S.Item(id)
+            b.icon:SetTexture("Interface\\Icons\\" .. (i and i.icon or "inv_misc_questionmark"))
+            b.mark:SetTexture(b.why and MISSING or READY)
+            b.name:SetText(i and i.name or "Item " .. id)
         else
-            b:Hide()
+            b.name:SetText("")
         end
+        Paint(b)
+        b:SetShown(n <= count)
     end
+    f.tray:SetSize(PER * (CARD_W + CARD_GAP), math.ceil(count / PER) * (CARD_H + CARD_GAP) - CARD_GAP)
 end
 
--- ------------------------------------------------------------------ the pages below: shared parts
+-- ------------------------------------------------------------------ the pages: shared parts
 
 -- How many columns of buttons fit, and how wide each is
 local function Columns(width, least)
@@ -347,10 +367,62 @@ function O.Spec()
     return O.spec or C.Spec()
 end
 
-function O.Boss(entry)
+-- Which bosses are on the cards, as { name = true }: only while the cards are still their list, for the spec shown.
+local function Chosen()
+    local on, out = ns.db.boss, {}
+    if on and on[2] == O.Spec() then
+        for _, name in ipairs(on.set or { on[1] }) do out[name] = true end
+    end
+    return out
+end
+
+local function HasList(entry)
     local spec = O.Spec()
-    local plan = spec and ns.BossPlan(entry, spec)
-    if plan then ns.Use(plan, { entry[2], spec }) end
+    return spec and ns.BossPlan(entry, spec) ~= nil
+end
+
+-- Puts the lists of these bosses together on the cards, or empties the cards if there are none.
+local function Choose(chosen)
+    local entries, set = {}, {}
+    for _, entry in ipairs(ns.Bosses) do
+        if chosen[entry[2]] and HasList(entry) then
+            entries[#entries + 1] = entry
+            set[#set + 1] = entry[2]
+        end
+    end
+    if #entries == 0 then
+        O.Clear()
+        return
+    end
+    local spec = O.Spec()
+    local label = #entries == 1 and set[1] or #entries .. " bosses"
+    ns.Use(ns.BossesPlan(entries, spec, label), { label, spec, set = set })
+end
+
+-- Clicking a boss adds it to the ones on the cards, or takes it off.
+function O.Boss(entry)
+    if not HasList(entry) then return end
+    local chosen = Chosen()
+    chosen[entry[2]] = not chosen[entry[2]] or nil
+    Choose(chosen)
+end
+
+-- Every boss of a raid at once: takes them all off if they're all on. Returns whether they're all on.
+local function AllOn(entries)
+    local chosen, any = Chosen(), false
+    for _, entry in ipairs(entries) do
+        if HasList(entry) then
+            any = true
+            if not chosen[entry[2]] then return false end
+        end
+    end
+    return any
+end
+
+function O.Raid(entries)
+    local chosen, on = Chosen(), AllOn(entries)
+    for _, entry in ipairs(entries) do chosen[entry[2]] = not on or nil end
+    Choose(chosen)
 end
 
 local function BossTooltip(self)
@@ -387,7 +459,7 @@ local function MakeBosses(parent)
     for _, entry in ipairs(ns.Bosses) do
         local raid = raids[#raids]
         if not raid or raid.name ~= entry[1] then
-            raid = { name = entry[1], head = Heading(page, entry[1]), list = {} }
+            raid = { name = entry[1], head = Heading(page, entry[1]), list = {}, entries = {} }
             raids[#raids + 1] = raid
         end
         local b = MakeRow(page, entry[2], K.MEDIA .. "boss-" .. entry[4] .. ".tga")
@@ -395,7 +467,19 @@ local function MakeBosses(parent)
         b:SetScript("OnClick", function() O.Boss(entry) end)
         b:SetScript("OnEnter", BossTooltip)
         table.insert(raid.list, b)
+        table.insert(raid.entries, entry)
         table.insert(page.bosses, b)
+    end
+    page.all = {}
+    for _, raid in ipairs(raids) do
+        if #raid.entries > 1 then
+            local b = MakeRow(page, "", READY)
+            K.Color(b.text, K.BAR)
+            b.entries = raid.entries
+            b:SetScript("OnClick", function(self) O.Raid(self.entries) end)
+            table.insert(raid.list, b)
+            table.insert(page.all, b)
+        end
     end
     function page.Layout(width)
         local y = Grid(page.specs, 0, width, math.floor(width / math.max(1, #page.specs)) - GAP) + 12
@@ -406,31 +490,135 @@ local function MakeBosses(parent)
         page:SetSize(width, y)
     end
     function page.Draw()
-        local spec, on = O.Spec(), ns.db.boss
+        local spec, chosen = O.Spec(), Chosen()
         for _, b in ipairs(page.specs) do
             Mark(b, b.spec == spec)
         end
         for _, b in ipairs(page.bosses) do
-            Mark(b, on ~= nil and on[1] == b.entry[2] and on[2] == spec)
-            b:SetAlpha(spec and ns.BossPlan(b.entry, spec) and 1 or 0.4)
+            Mark(b, chosen[b.entry[2]] == true)
+            b:SetAlpha(HasList(b.entry) and 1 or 0.4)
+        end
+        for _, b in ipairs(page.all) do
+            local on = AllOn(b.entries)
+            b.text:SetText(on and "Deselect all bosses" or "Select all bosses")
+            b.icon:SetTexture(on and MISSING or READY)
         end
     end
     return page
 end
 
+-- ------------------------------------------------------------------ the player's own lists
+
+local function SmallButton(row, tip, click)
+    local b = CreateFrame("Button", nil, row)
+    b:SetSize(22, 22)
+    b:SetFrameLevel(row:GetFrameLevel() + 2)
+    K.Hover(b, 8)
+    b:SetScript("OnClick", click)
+    b:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(tip)
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", HideTooltip)
+    return b
+end
+
+local function MakeListRow(page)
+    local c = MakeRow(page, "", "")
+    c:SetScript("OnClick", function(self) ns.Custom.Load(self.list) end)
+    c:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(self.list.name)
+        for _, id in ipairs((S.FromPlan(ns.Custom.Plan(self.list)))) do
+            GameTooltip:AddLine(S.Item(id).name, 1, 1, 1)
+        end
+        GameTooltip:Show()
+    end)
+    -- Deleting takes two clicks on the cross.
+    c.delete = SmallButton(c, "Delete", function()
+        if c.sure then
+            c.sure = nil
+            HideTooltip()
+            ns.Custom.Delete(c.list)
+        else
+            c.sure = true
+            page.Draw()
+        end
+    end)
+    c.delete:SetPoint("RIGHT", -4, 0)
+    c.delete:SetScript("OnLeave", function()
+        HideTooltip()
+        c.sure = nil
+        page.Draw()
+    end)
+    c.delete.text = c.delete:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    c.delete.text:SetPoint("CENTER")
+    c.delete.text:SetText("x")
+    K.Color(c.delete.text, K.DIM)
+    c.rename = SmallButton(c, "Rename", function() ns.Custom.AskRename(c.list) end)
+    c.rename:SetPoint("RIGHT", c.delete, "LEFT", -2, 0)
+    local note = c.rename:CreateTexture(nil, "ARTWORK")
+    note:SetSize(14, 14)
+    note:SetPoint("CENTER")
+    note:SetTexture("Interface\\Buttons\\UI-GuildButton-PublicNote-Up")
+    c.mark:ClearAllPoints()
+    c.mark:SetPoint("RIGHT", c.rename, "LEFT", -4, 0)
+    c.text:SetPoint("RIGHT", c.mark, "LEFT", -4, 0)
+    return c
+end
+
+local function MakeCustom(parent)
+    local page = CreateFrame("Frame", nil, parent)
+    page.rows = {}
+    page.save = UI.Button(page, "Save my cards as a list", 200)
+    page.save:SetPoint("TOPLEFT")
+    page.save:SetScript("OnClick", ns.Custom.AskSave)
+    function page.Draw()
+        local all, on = ns.Custom.All(), ns.Custom.On()
+        for n = 1, math.max(#all, #page.rows) do
+            local c, l = page.rows[n] or MakeListRow(page), all[n]
+            page.rows[n] = c
+            c.list = l
+            c:SetShown(l ~= nil)
+            if l then
+                local plan = ns.Custom.Plan(l)
+                local first = plan and S.Item((S.FromPlan(plan))[1] or 0)
+                c.icon:SetTexture("Interface\\Icons\\" .. (first and first.icon or "inv_misc_questionmark"))
+                Mark(c, l.name == on)
+                c.text:SetText(c.sure and "Click x again to delete" or l.name)
+                if c.sure then
+                    c:SetFill(RED, 0.3)
+                    c:SetBorder(RED)
+                end
+            end
+        end
+        page.save:SetEnabled(ns.plan ~= nil)
+    end
+    function page.Layout(width)
+        local all = {}
+        for n = 1, #ns.Custom.All() do all[n] = page.rows[n] end
+        page:SetSize(width, Grid(all, 38, width, 190))
+    end
+    page.Draw()
+    return page
+end
+
 -- ------------------------------------------------------------------ switching pages, and fitting the window's size
 
--- n: 0 for the bosses, or a category's number
+-- n: 0 for the bosses, O.CUSTOM for the player's own lists, or a category's number
 function O.ShowSection(n)
     local f = O.frame
     O.section = n
     f.bossTab.bg:SetShown(n == 0)
+    f.customTab.bg:SetShown(n == O.CUSTOM)
     for k, tab in ipairs(f.tabs) do
         tab.selected = k == n
         tab.bg:SetShown(k == n)
     end
     if not f.pages[n] then
-        f.pages[n] = n == 0 and MakeBosses(f.scrollChild) or MakeSection(f.scrollChild, D.sections[n])
+        f.pages[n] = n == 0 and MakeBosses(f.scrollChild) or n == O.CUSTOM and MakeCustom(f.scrollChild)
+            or MakeSection(f.scrollChild, D.sections[n])
         f.pages[n]:SetPoint("TOPLEFT")
     end
     for k, page in pairs(f.pages) do
@@ -440,48 +628,24 @@ function O.ShowSection(n)
     O.Draw()
 end
 
--- Fits everything to the window's size: how many cards go in a row, and the columns below. The cards get two rows (one
--- in a short window) however many there are, and scroll past that, so changing them moves nothing else.
+-- Fits the page to the window's size, and draws the cards.
 function O.Layout()
     local f = O.frame
     if not (f and f.pages and O.section) then return end
-    local width, height = f:GetWidth(), f:GetHeight()
-    local inner = width - SIDE * 2
-    local shown = #Slots() + 1
-    local per = math.max(1, math.floor((inner - 14 + CARD_GAP) / (CARD_W + CARD_GAP))) -- 14: the scroll bar
-    local rows = math.ceil(shown / per)
-    local fits = math.max(1, math.min(2, math.floor((height - TOP - FOOT - 250) / (CARD_H + CARD_GAP))))
-    f.perRow = per
-    for n = 1, shown do
-        f.boxes[n]:ClearAllPoints()
-        f.boxes[n]:SetPoint("TOPLEFT", ((n - 1) % per) * (CARD_W + CARD_GAP),
-            -math.floor((n - 1) / per) * (CARD_H + CARD_GAP))
-    end
-    local high = fits * (CARD_H + CARD_GAP)
-    f.cards:SetSize(inner - 14, high - CARD_GAP)
-    f.tray:SetSize(inner - 14, rows * (CARD_H + CARD_GAP) - CARD_GAP)
-
-    local top = -(TOP + high + 32)
-    f.nav:ClearAllPoints()
-    f.nav:SetPoint("TOPLEFT", SIDE, top)
-    f.nav:SetPoint("BOTTOMLEFT", SIDE, FOOT)
-    f.scroll:ClearAllPoints()
-    f.scroll:SetPoint("TOPLEFT", SIDE + NAV + 30, top)
-    f.scroll:SetPoint("BOTTOMRIGHT", -SIDE - 14, FOOT)
+    DrawCards()
     local page = f.pages[O.section]
-    page.Layout(inner - NAV - 30 - 14)
+    page.Layout(f:GetWidth() - SIDE * 2 - NAV - 30 - 14 - 16 - BASKET)
     f.scrollChild:SetSize(page:GetWidth(), page:GetHeight())
 end
 
--- Scrolls the cards to the one with this item (or to the + at the end) if it's out of sight.
+-- Scrolls the cards to the one with this item if it's out of sight.
 function O.Reveal(id)
-    local f = O.frame
-    if not (f and f.perRow) then return end
-    local at = #Slots() + 1
+    local f, at = O.frame, nil
     for n, slot in ipairs(Slots()) do
-        if id and slot == id then at = n end
+        if slot == id then at = n end
     end
-    local top = math.floor((at - 1) / f.perRow) * (CARD_H + CARD_GAP)
+    if not (f and at) then return end
+    local top = math.floor((at - 1) / PER) * (CARD_H + CARD_GAP)
     local now, high = f.cards:GetVerticalScroll(), f.cards:GetHeight()
     if top < now then
         f.cards:ScrollTo(top)
@@ -493,10 +657,11 @@ end
 
 -- ------------------------------------------------------------------ the window
 
-local function MakeTab(parent, n, title, icon)
+-- n: the page it opens. place: how many tabs are above it.
+local function MakeTab(parent, n, place, title, icon)
     local tab = CreateFrame("Button", nil, parent)
     tab:SetSize(NAV, TAB - 2)
-    tab:SetPoint("TOPLEFT", 0, -n * TAB)
+    tab:SetPoint("TOPLEFT", 0, -place * TAB)
     K.Round(tab, 8, K.BAR, 0.25)
     tab.bg:Hide()
     K.Hover(tab, 8)
@@ -544,33 +709,41 @@ function O.Window()
     f.title:SetPoint("RIGHT", f.list, "LEFT", -6, 0)
     f.title:SetJustifyH("CENTER")
 
-    f.cards, f.tray = K.Scroll(f, "WowConsumesCardsScroll")
-    f.cards:SetPoint("TOPLEFT", SIDE, -TOP)
+    -- The cards: a column down the right side, with Undo and Clear above them and what conflicts below
+    local basket = CreateFrame("Frame", nil, f)
+    basket:SetWidth(BASKET)
+    basket:SetPoint("TOPRIGHT", -SIDE, -TOP)
+    basket:SetPoint("BOTTOMRIGHT", -SIDE, FOOT)
+    K.Round(basket, 12, K.SOFT, 0.03)
+    f.cards, f.tray = K.Scroll(basket, "WowConsumesCardsScroll")
+    f.cards:SetPoint("TOPLEFT", 10, -42)
+    f.cards:SetPoint("BOTTOMRIGHT", -18, 50)
     f.boxes = {}
-
-    -- Under the cards: what conflicts, Undo and Clear
-    f.clear = UI.Button(f, "Clear", 70, true)
-    f.clear:SetPoint("TOP", f.cards, "BOTTOM", 0, -4)
-    f.clear:SetPoint("RIGHT", f, "RIGHT", -SIDE, 0)
+    f.clear = UI.Button(basket, "Clear", 64, true)
+    f.clear:SetPoint("TOPRIGHT", -18, -8)
     f.clear:SetScript("OnClick", O.Clear)
-    f.undo = UI.Button(f, "Undo", 70, true)
+    f.undo = UI.Button(basket, "Undo", 64, true)
     f.undo:SetPoint("RIGHT", f.clear, "LEFT", -6, 0)
     f.undo:SetScript("OnClick", O.Undo)
-    f.message = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    f.message:SetPoint("TOPLEFT", f.cards, "BOTTOMLEFT", 0, -4)
-    f.message:SetPoint("RIGHT", f.undo, "LEFT", -10, 0)
-    f.message:SetHeight(24)
+    f.message = basket:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    f.message:SetPoint("BOTTOMLEFT", 10, 5)
+    f.message:SetPoint("BOTTOMRIGHT", -10, 5)
+    f.message:SetHeight(42)
     f.message:SetJustifyH("LEFT")
 
     -- Bosses and the categories down the left, the chosen page on the right
     f.nav, f.navChild = K.Scroll(f, "WowConsumesNavScroll")
     f.nav:SetWidth(NAV)
-    f.navChild:SetSize(NAV, (#D.sections + 1) * TAB)
-    f.bossTab = MakeTab(f.navChild, 0, "Bosses - Preloaded Consumes", "inv_misc_head_dragon_01")
+    f.nav:SetPoint("TOPLEFT", SIDE, -TOP)
+    f.nav:SetPoint("BOTTOMLEFT", SIDE, FOOT)
+    f.navChild:SetSize(NAV, (#D.sections + 2) * TAB)
+    f.bossTab = MakeTab(f.navChild, 0, 0, "Bosses - Preloaded Consumes", "inv_misc_head_dragon_01")
     f.bossTab.text:SetPoint("RIGHT", -6, 0) -- it has no count, so its name can use that room
+    f.customTab = MakeTab(f.navChild, O.CUSTOM, 1, "My Consumes - Custom", "inv_misc_book_09")
+    f.customTab.text:SetPoint("RIGHT", -6, 0)
     f.tabs, f.pages = {}, {}
     for n, section in ipairs(D.sections) do
-        f.tabs[n] = MakeTab(f.navChild, n, section.title, section.icon)
+        f.tabs[n] = MakeTab(f.navChild, n, n + 1, section.title, section.icon)
         f.tabs[n]:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetText(section.limit)
@@ -580,6 +753,8 @@ function O.Window()
         f.tabs[n]:SetScript("OnLeave", HideTooltip)
     end
     f.scroll, f.scrollChild = K.Scroll(f, "WowConsumesOptionsScroll")
+    f.scroll:SetPoint("TOPLEFT", SIDE + NAV + 30, -TOP)
+    f.scroll:SetPoint("BOTTOMRIGHT", -SIDE - BASKET - 16 - 14, FOOT)
 
     -- Reminder settings along the bottom
     local function Check(text, x, get, set, tip)
@@ -609,7 +784,7 @@ function O.Window()
             function(on) ns.db.reminderOff = not on or nil end,
             "Shows icons for the consumes you're missing, while you're out of combat"),
     }
-    for n, place in ipairs({ { "raid", "Raids", 128 }, { "dungeon", "Dungeons", 212 }, { "world", "Open world", 318 } }) do
+    for n, place in ipairs({ { "raid", "Raids", 112 }, { "dungeon", "Dungeons", 184 }, { "world", "Open world", 282 } }) do
         f.checks[n + 1] = Check(place[2], place[3], function() return ns.Reminder.Places()[place[1]] end,
             function(on) ns.Reminder.Places()[place[1]] = on end, "Show the reminder here")
     end
@@ -617,8 +792,27 @@ function O.Window()
     move:SetPoint("BOTTOMRIGHT", -30, 14)
     move:SetScript("OnClick", function()
         f:Hide()
+        ns.Reminder.Test(false)
         ns.Reminder.SetLocked(false)
     end)
+    -- Out of the way while testing, back when it ends
+    f.test = UI.Button(f, "Test", 74, true)
+    f.test:SetPoint("RIGHT", move, "LEFT", -6, 0)
+    f.test:SetScript("OnClick", function()
+        if ns.Reminder.testing then
+            ns.Reminder.Test(false)
+            O.Draw()
+        else
+            ns.Reminder.SetLocked(true)
+            if ns.Reminder.Test(true, O.Show) then f:Hide() end
+        end
+    end)
+    f.test:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText("See the reminder as if you were missing all of these before a pull", 1, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    f.test:SetScript("OnLeave", HideTooltip)
 
     -- New talents: go back to showing the player's own spec
     f:SetScript("OnEvent", function()
@@ -640,14 +834,16 @@ function O.Draw()
     if not f then return end
     local picks = Picks()
     local why = S.Clashes(picks)
-    DrawCards(why)
+    O.why = why
     local count, bad = #picks, nil
     for n = 1, count do bad = bad or why[n] end
     local boss = ns.db.boss
-    f.message:SetText(bad or (boss and boss[1] .. ", " .. boss[2]) or "")
+    f.message:SetText(bad or (boss and boss[1] .. (boss[2] ~= ns.Custom.KIND and ", " .. boss[2] or "")) or "")
     K.Color(f.message, bad and BAD or K.TEXT)
     f.clear:SetEnabled(count > 0)
     f.export:SetEnabled(count > 0)
+    f.test:SetEnabled(count > 0)
+    f.test:SetText(ns.Reminder.testing and "End test" or "Test")
     f.undo:SetShown(O.undo ~= nil)
 
     local at = {}
@@ -677,6 +873,7 @@ function O.Draw()
         f.checks[n]:SetAlpha(ns.db.reminderOff and 0.4 or 1)
     end
     if f.pages[0] then f.pages[0].Draw() end
+    if f.pages[O.CUSTOM] then f.pages[O.CUSTOM].Draw() end
     O.Layout()
 end
 

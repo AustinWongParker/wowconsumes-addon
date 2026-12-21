@@ -56,16 +56,26 @@ check("a tab per category, like the site", #f.tabs == #ns.Data.sections and #f.t
 check("bosses first", O.section == 0 and f.bossTab.text:GetText() == "Bosses - Preloaded Consumes" and f.bossTab.bg:IsShown())
 O.ShowSection(1)
 check("first category: flasks", f.tabs[1].text:GetText() == "Flasks" and chip(13510) ~= nil)
-check("five empty cards and a +", #f.boxes == 6 and f.boxes[1].number:GetText() == 1
-    and f.boxes[5].number:GetText() == 5 and f.boxes[6].number:GetText() == "+")
+local function cards()
+    local n = 0
+    for _, b in ipairs(f.boxes) do n = n + (b:IsShown() and 1 or 0) end
+    return n
+end
+check("one empty card", cards() == 1 and f.boxes[1].plus:IsShown() and f.boxes[1].plus:GetText() == "+")
 check("cards at least twice the old 36", f.boxes[1]:GetWidth() >= 72 and f.boxes[1]:GetHeight() >= 72)
-f.boxes[6]:Click()
-f.boxes[7]:Click()
-check("+ adds cards", f.boxes[7].number:GetText() == 7 and f.boxes[8].plus and f.boxes[8]:IsShown() and #db.slots == 7)
-f.boxes[7]:Click()
-f.boxes[6]:Click()
-f.boxes[5]:Click()
-check("added cards can be taken away, the first five can't", f.boxes[6].plus and not f.boxes[7]:IsShown())
+O.Pick(13452)
+check("a card and the next +", cards() == 2 and f.boxes[1].itemID == 13452 and not f.boxes[2].itemID)
+f.boxes[1]._scripts.OnEnter(f.boxes[1])
+check("a minus under the mouse", f.boxes[1].plus:IsShown() and f.boxes[1].plus:GetText() == "–")
+f.boxes[1]._scripts.OnLeave(f.boxes[1])
+check("gone after it", not f.boxes[1].plus:IsShown())
+f.boxes[1]:Click()
+check("back to one", cards() == 1 and #db.picks == 0)
+O.ShowSection(0)
+f.boxes[1]:Click()
+check("+ on the bosses' page opens the categories", O.section == 1 and O.target == 1)
+f.boxes[1]:Click()
+check("clicking it again lets go", O.target == nil)
 check("no help text", f.message:GetText() == "")
 
 -- Pick one flask: a box fills, the message says it stacks, the reminder gets an icon.
@@ -159,6 +169,13 @@ show:SetChecked(true)
 show._scripts.OnClick(show)
 check("reminder on", not db.reminderOff)
 
+-- Test: Options steps aside, the reminder shows everything on the cards, and End test brings Options back.
+f:Show()
+f.test:Click()
+check("the test", R.testing and not f:IsShown() and R.shown == #R.BUFFS and R.done:IsShown())
+R.done:Click()
+check("back to the options", not R.testing and f:IsShown() and not R.done:IsShown())
+
 -- Changes in combat wait until it ends (secure buttons can't change in combat).
 P.combat = true
 O.Pick(21151)
@@ -235,9 +252,43 @@ check("boss marked", page.bosses[1].on and not page.bosses[2].on and f.message:G
 check("it's the Consumes list too", ns.plan.boss == "Onyxia" and ns.plan.spec == "Frost" and db.import == plan.raw)
 check("the reminder follows", #R.BUFFS > 0)
 page.bosses[1]._scripts.OnEnter(page.bosses[1])
-local undo = O.undo
+-- Several bosses: one list of what they need between them, that grows and shrinks.
+local function ids(p)
+    local out = {}
+    for _, alts in ipairs(p.bring) do
+        for _, a in ipairs(alts) do out[a.id] = math.max(out[a.id] or 0, a.qty) end
+    end
+    return out
+end
+local onlyOne = table.concat(db.picks, ",")
+page.bosses[3]:Click()
+check("both marked", page.bosses[1].on and page.bosses[3].on and f.message:GetText() == "2 bosses, Frost", f.message:GetText())
+check("named", ns.Title(ns.plan):find("^2 bosses") and db.import == ns.plan.raw)
+local both = ids(ns.plan)
+for _, n in ipairs({ 1, 3 }) do
+    for id, qty in pairs(ids(ns.BossPlan(ns.Bosses[n], "Frost"))) do
+        check("has what each needs", (both[id] or 0) >= qty)
+    end
+end
+local once = {}
+for _, id in ipairs(db.picks) do
+    check("nothing twice", not once[id])
+    once[id] = true
+end
+local grown = #db.picks
+check("the reload check leaves it alone", (function() stub.fire("PLAYER_LOGIN") return page.bosses[3].on and db.boss.set end)())
+local hyjal = page.all[1]
+check("select all, after the raid's last boss", hyjal.text:GetText() == "Select all bosses" and hyjal.entries[#hyjal.entries][2] == "The Wild King")
+hyjal:Click()
+local lit = 0
+for _, b in ipairs(page.bosses) do lit = lit + (b.on and 1 or 0) end
+check("all of the raid, and Onyxia", page.bosses[1].on and lit > 5 and #db.picks >= grown and hyjal.text:GetText() == "Deselect all bosses")
+hyjal:Click()
+check("back to Onyxia alone", page.bosses[1].on and not page.bosses[3].on and table.concat(db.picks, ",") == onlyOne
+    and ns.plan.boss == "Onyxia")
 page.bosses[1]:Click()
-check("the same boss again leaves Undo alone", O.undo == undo)
+check("no boss, no cards", #db.picks == 0 and ns.plan == nil)
+page.bosses[1]:Click()
 page.specs[1]:Click()
 check("another spec can be picked", O.Spec() == "Arcane" and page.specs[1].on and not page.bosses[1].on)
 page.bosses[2]:Click()
@@ -285,50 +336,124 @@ f:SetSize(1200, 800)
 f._scripts.OnSizeChanged(f)
 local wide = f.scrollChild:GetWidth()
 f.grip._scripts.OnMouseDown(f.grip, "LeftButton")
-f:SetSize(640, 480)
+f:SetSize(720, 480)
 f._scripts.OnSizeChanged(f)
 f.grip._scripts.OnMouseUp(f.grip)
 f.grip._scripts.OnMouseUp(f.grip)
 check("narrower columns", f.scrollChild:GetWidth() < wide)
-check("size saved", db.sizes.options[1] == 640 and db.sizes.options[2] == 480)
+check("size saved", db.sizes.options[1] == 720 and db.sizes.options[2] == 480)
 SlashCmdList.WOWCONSUMES("reset")
-check("reset", db.sizes == nil and f:GetWidth() == 760)
+check("reset", db.sizes == nil and f:GetWidth() == 980)
 f.grip._scripts.OnMouseDown(f.grip, "LeftButton")
 f.grip._scripts.OnMouseUp(f.grip)
 check("a click on the arrow isn't a resize", db.sizes == nil)
 
 -- Nothing else moves when the cards change: a card keeps its place, and the parts below stay put.
-local function spot(b) return table.concat({ b._point[4], b._point[5] }, ",") end
+local function spot(b) return b._point[2] .. "," .. b._point[3] end
 O.Clear()
-local nav, below = f.nav._point[5], f.scroll:GetHeight()
 local items = { 13452, 9206, 12451, 20452, 13442, 18641, 10646, 21151, 12820, 13461, 13457, 13456, 13459, 13458, 13454, 13444 }
 local spots = {}
 for n, id in ipairs(items) do
     O.Pick(id)
     check("card " .. n .. " filled in order", f.boxes[n].itemID == id)
     spots[n] = spot(f.boxes[n])
-    check("the parts below stay put", f.nav._point[5] == nav and f.scroll:GetHeight() == below)
 end
+check("the cards are in different places", spots[1] ~= spots[2] and spots[1] ~= spots[8])
 check("scrolled to the newest card", f.cards:GetVerticalScroll() > 0)
 f.boxes[3]:Click()
+check("the gap is the empty card", cards() == #items)
 check("removing leaves a gap", f.boxes[3].itemID == nil and f.boxes[3]:IsShown() and #db.picks == #items - 1)
 for n, id in ipairs(items) do
-    check("nothing shifted", spot(f.boxes[n]) == spots[n] and (n == 3 or f.boxes[n].itemID == id) and f.nav._point[5] == nav)
+    check("nothing shifted", spot(f.boxes[n]) == spots[n] and (n == 3 or f.boxes[n].itemID == id))
 end
 O.ShowSection(0)
 page.bosses[1]:Click()
-check("a boss's list doesn't move it either", f.nav._point[5] == nav)
 f.undo:Click()
 check("undo brings the gap back too", f.boxes[3].itemID == nil and f.boxes[4].itemID == items[4])
 O.Pick(13512)
 check("the gap is filled first", f.boxes[3].itemID == 13512 and f.boxes[4].itemID == items[4])
-O.Pick(items[7])
-f.boxes[7]:Click()
-check("an empty extra card can be taken away", #db.slots == #items - 1 and f.boxes[7].itemID == items[8])
-
 page.bosses[1]:Click()
 SlashCmdList.WOWCONSUMES("clear")
-check("/wc clear forgets the boss, not the cards", db.boss == nil and ns.plan == nil and #db.picks > 0)
+check("/wc clear empties the cards and the list", db.boss == nil and ns.plan == nil and #db.picks == 0)
+
+-- The Consumes list follows the cards.
+page.bosses[1]:Click()
+local group = ns.plan.bring[1]
+local gone = db.picks[2]
+O.Pick(gone)
+local ids = {}
+for n, alts in ipairs(ns.plan.bring) do ids[n] = alts[1].id end
+check("your own list once you change a card", ns.plan.boss == "Your list" and ns.Title(ns.plan) == "Your list  ·  Frost Mage",
+    ns.Title(ns.plan))
+check("with what's on the cards", table.concat(ids, ",") == table.concat(db.picks, ",") and not ns.wanted[gone])
+check("amounts and choices kept", ns.plan.bring[1][1].qty == group[1].qty and #ns.plan.bring[1] == #group)
+check("saved", db.import == ns.plan.raw)
+for n = #db.picks, 1, -1 do O.Pick(db.picks[n]) end
+check("no cards, no list", ns.plan == nil and db.import == nil)
+-- One saved by an older version, with the last boss still on it, is put right when the game starts.
+page.bosses[1]:Click()
+db.picks = { 13452, 9206 }
+stub.fire("PLAYER_LOGIN")
+check("an old list is put right", ns.plan.boss == "Your list" and #ns.plan.bring == 2)
+O.Clear()
+
+-- The player's own lists: saved under a name, brought back with a click, renamed, replaced and deleted.
+local U = ns.Custom
+O.Clear()
+ns.UI.Show()
+ns.UI.Refresh()
+check("nothing to save", not ns.UI.frame.save:IsEnabled())
+O.Pick(13452) O.Pick(9206)
+ns.UI.frame.save:Click()
+local box = WowConsumesName
+check("asks for a name", box:IsShown() and box.edit:GetText() == "My list 1")
+box.edit:SetText("  ")
+box.ok:Click()
+check("a name is needed", box:IsShown() and #U.All() == 0 and box.error:GetText() ~= "")
+box.edit:SetText(" Raid; |night, 1 ")
+box.ok:Click()
+check("saved", not box:IsShown() and #db.custom == 1 and db.custom[1].name == "Raid; night, 1")
+check("shown in its tab", O.section == O.CUSTOM and f.customTab.bg:IsShown() and f:IsShown()
+    and f.customTab.text:GetText() == "My Consumes - Custom")
+local mine = f.pages[O.CUSTOM]
+check("marked", mine.rows[1].on and f.message:GetText() == "Raid; night, 1")
+check("titled", ns.Title(ns.plan):find("^Raid; night, 1  ·  "), ns.Title(ns.plan))
+O.Pick(12451)
+check("changing a card makes it your own again", not mine.rows[1].on and U.On() == nil)
+local saved = db.custom
+stub.fire("ADDON_LOADED", "WowConsumes")
+stub.fire("PLAYER_LOGIN")
+check("kept after logging out", U.All() == saved and #saved == 1 and type(saved[1].list) == "string")
+O.ShowSection(0)
+page.bosses[1]:Click()
+O.ShowSection(O.CUSTOM)
+mine.rows[1]:Click()
+check("brought back", table.concat(db.picks, ",") == "13452,9206" and mine.rows[1].on)
+O.Pick(12451)
+mine.save:Click()
+check("offers the same name", box.edit:GetText() == "Raid; night, 1")
+box.ok:Click()
+check("asks before replacing", box:IsShown() and box.ok:GetText() == "Replace" and #S.FromPlan(U.Plan(saved[1])) == 2)
+box.ok:Click()
+check("replaced", #saved == 1 and #S.FromPlan(U.Plan(saved[1])) == 3)
+mine.save:Click()
+box.edit:SetText("Farming")
+box.ok:Click()
+check("a second one", #saved == 2 and mine.rows[2].on and not mine.rows[1].on)
+mine.rows[2].rename:Click()
+box.edit:SetText("raid; NIGHT, 1")
+box.ok:Click()
+check("no two with one name", box:IsShown() and saved[2].name == "Farming")
+box.edit:SetText("Dungeons")
+box.ok:Click()
+check("renamed", saved[2].name == "Dungeons" and U.On() == "Dungeons" and mine.rows[2].text:GetText() == "Dungeons")
+mine.rows[1].delete:Click()
+check("asks before deleting", #saved == 2 and mine.rows[1].text:GetText():find("again"))
+mine.rows[1].delete._scripts.OnLeave(mine.rows[1].delete)
+mine.rows[1].delete:Click()
+mine.rows[1].delete:Click()
+check("deleted", #saved == 1 and saved[1].name == "Dungeons" and not mine.rows[2]:IsShown() and #db.picks == 3)
+O.Clear()
 
 -- Every consume on the site has a name, an icon, and a kind the reminder understands.
 local kinds = { buff = true, weapon = true, fed = true, carry = true }

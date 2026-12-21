@@ -104,12 +104,10 @@ local function FirstInBags(items)
 end
 
 -- Where and when: alive, out of combat, somewhere ticked in the options
--- (or anywhere while testing with /wc reminder test).
 function R.Allowed()
     if not ns.db or ns.db.reminderOff then return false end
     if InCombat() then return false end
     if UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then return false end
-    if R.testing then return true end
     if not GetInstanceInfo then return false end
     local _, kind = GetInstanceInfo()
     return PLACE[kind] ~= nil and R.Places()[PLACE[kind]] == true
@@ -283,6 +281,22 @@ function R.SetLocked(locked)
     R.Update()
 end
 
+-- The test: an icon for every card, as if all of it were missing before a pull, wherever you are. Clicking the icons
+-- uses nothing. It ends with its button, the one in the options, or combat. over: what to do once it ends.
+function R.Test(on, over)
+    if on and InCombat() then
+        ns.Say("the reminder can't be tested in combat.")
+        return
+    end
+    if on and #R.BUFFS == 0 then
+        ns.Say("add some consumes to your cards first.")
+        return
+    end
+    R.testing, R.over = on or nil, on and over or nil
+    R.Update()
+    return R.testing
+end
+
 local function LockTooltip(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText(R.unlocked and "Lock the reminder" or "Unlock to move the reminder")
@@ -329,6 +343,17 @@ function R.Make()
     lock:SetScript("OnLeave", function() GameTooltip:Hide() end)
     lock:Hide()
     R.lock = lock
+
+    -- Under the row while testing
+    local done = ns.Skin.Button(holder, "End test", 90)
+    done:SetPoint("TOP", holder, "BOTTOM", 0, -24)
+    done:SetScript("OnClick", function()
+        local over = R.over
+        R.Test(false)
+        if over then over() end
+    end)
+    done:Hide()
+    R.done = done
 end
 
 local function ShowLock()
@@ -340,6 +365,7 @@ local function ShowLock()
     R.lock.state = state
     R.lock:SetShown(unlocked or R.shown > 0)
     R.mover:SetShown(unlocked)
+    R.done:SetShown(R.testing and not unlocked)
 end
 
 function R.HideAll()
@@ -354,7 +380,7 @@ end
 -- Works out which icons show and lays them out in a centred row. Only ever out of combat.
 function R.Update()
     if not holder or InCombat() then return end
-    if not R.unlocked and not R.Allowed() then
+    if not R.unlocked and not R.testing and not R.Allowed() then
         R.HideAll()
         return
     end
@@ -362,12 +388,13 @@ function R.Update()
     local row = {}
     for i, f in ipairs(R.icons) do
         local w = wanted[i]
-        if w and (w.show or R.unlocked) then
+        local test = R.testing and w and (f.buff.slot ~= 17 or R.OffhandWeapon())
+        if w and (w.show or R.unlocked or test) then
             row[#row + 1] = f
-            local id = FirstInBags(f.buff.items)
+            local id = not R.testing and FirstInBags(f.buff.items) or nil
             f.itemID = id
             f:SetAttribute("item", id and ("item:" .. id) or nil)
-            if w.start and w.length and w.length > 0 then
+            if w.start and w.length and w.length > 0 and not R.testing then
                 f.cooldown:SetCooldown(w.start, w.length)
                 f.cooldown:Show()
             else
@@ -408,7 +435,9 @@ events:SetScript("OnEvent", function(_, event, unit)
         if R.lock then
             R.lock:Hide()
             R.mover:Hide()
+            R.done:Hide()
         end
+        R.testing, R.over = nil, nil
     elseif event == "PLAYER_REGEN_ENABLED" and R.dirty then
         C.Safe("reminder", R.Rebuild)
     elseif event == "UNIT_AURA" or event == "UNIT_INVENTORY_CHANGED" then
@@ -450,9 +479,8 @@ function R.Command(arg)
         R.SetLocked(true)
         return
     elseif arg == "test" then
-        R.testing = not R.testing
-        ns.Say(R.testing and "Consumes reminder: test mode, showing everywhere (/wc reminder test again to stop)."
-            or "Consumes reminder: test mode off.")
+        R.Test(not R.testing)
+        return
     elseif arg == "on" or (arg == "" and ns.db.reminderOff) then
         ns.db.reminderOff = nil
         ns.Say("Consumes reminder on. Pick what it checks in /wc options.")

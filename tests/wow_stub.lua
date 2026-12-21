@@ -150,6 +150,8 @@ function methods:GetAttribute(k) return self._attr and self._attr[k] end
 function methods:SetCooldown(start, length) self._cooldown = { start, length } end
 function methods:SetChecked(v) self._checked = v end
 function methods:SetTexture(t) self._texture = t end
+function methods:SetEnabled(on) self._disabled = not on end
+function methods:IsEnabled() return not self._disabled end
 function methods:GetStringWidth() return #(self._text or "") * 7 end
 function methods:SetFontString(fs) self._fontString = fs end
 function methods:Disable() self._enabled = false end

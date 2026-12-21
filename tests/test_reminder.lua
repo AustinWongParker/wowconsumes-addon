@@ -173,9 +173,15 @@ P.instance = 0
 update()
 check("hidden outside again", shown() == "")
 SlashCmdList.WOWCONSUMES("reminder test")
-check("test mode shows outside the raids", shown() ~= "")
+check("the test shows an icon for every buff, anywhere", R.shown == #R.BUFFS and R.done:IsShown(), shown())
+local used = false
+for _, i in ipairs(R.icons) do used = used or i:GetAttribute("item") end
+check("clicking a test icon uses nothing", not used)
 SlashCmdList.WOWCONSUMES("reminder test")
-check("test mode off", shown() == "")
+check("test off", shown() == "" and not R.done:IsShown())
+SlashCmdList.WOWCONSUMES("reminder test")
+stub.fire("PLAYER_REGEN_DISABLED")
+check("combat ends the test", not R.testing and shown() == "" and not R.done:IsShown())
 
 -- Moving it: the lock shows at the top right whenever icons show; unlocking shows every icon, anywhere.
 P.instance = 249

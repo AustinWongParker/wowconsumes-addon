@@ -62,6 +62,7 @@ check("its Consumes list button opens the list", WowConsumesFrame and WowConsume
 SlashCmdList.WOWCONSUMES("list")
 check("/wc list toggles it", not WowConsumesFrame:IsShown())
 SlashCmdList.WOWCONSUMES("list")
+SlashCmdList.WOWCONSUMES("clear")
 SlashCmdList.WOWCONSUMES("glow")
 check("glow without a list says so", stub.printed[#stub.printed]:find("pick a boss or import a list first"))
 

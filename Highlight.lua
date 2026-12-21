@@ -251,7 +251,7 @@ local function BagButton()
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:AddLine("WoW Consumes")
         if ns.plan then
-            GameTooltip:AddLine(ns.plan.boss .. ": " .. ns.plan.spec .. " " .. ns.plan.class .. ", Top " .. ns.plan.top, 1, 1, 1)
+            GameTooltip:AddLine(ns.Title(ns.plan), 1, 1, 1)
         end
         GameTooltip:AddLine(H.active and "Click: stop highlighting" or "Click: highlight the consumables in your bags", 0.8, 0.8, 0.8)
         GameTooltip:AddLine("Right-click: show the list", 0.8, 0.8, 0.8)

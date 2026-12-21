@@ -28,12 +28,14 @@ the site, and the wowconsumes.com at the top of each one gives you the address t
 
 Type `/wc` to open **WoW Consumes Options**.
 
-- **Bosses**: click a boss, and the cards at the top fill with what the top logs on wowconsumes.com bring for your
+- **Bosses**: click one or more bosses (or **Select all bosses** in a raid), and the cards on the right fill with what the top logs on wowconsumes.com bring for your
   class and spec. The addon reads your spec from your talents; click another one to see its lists. A dimmed boss has no
   list for that spec in this version. The lists come with the addon and are refreshed with each release.
 - **Categories** (Flasks, Elixirs & Jujus, ...): click consumes to add them to the cards, and click again to take them
   out. Blue with a tick stacks; orange with a cross conflicts with another card, and the line under the cards says why.
-- **+** adds an empty card. Click a card to empty it. **Undo** brings back the list a boss, an import or Clear replaced.
+- **My Consumes - Custom**: save your cards as a named list, and click a list to bring it back. **Make into Custom List**
+  on the Consumes list saves one too. They're kept with the character.
+- Click a card to take it out; the next consume you pick goes in its place, or on the **+**. **Undo** brings back the list a boss, an import or Clear replaced.
 - **Export** gives your cards as one line to copy (Ctrl+C) and send to a friend. **Import** reads a friend's line, or one
   from wowconsumes.com's **Export for WoW Consumes** button (Ctrl+V, then Enter).
 - **Consumes list** shows the boss or imported list in full: how many you need, how many are in your bags, and other
@@ -55,8 +57,8 @@ Everything is saved for each character.
 | `/wc button` | Keep the Highlight button on screen where you drag it, for bag addons it can't attach to |
 | `/wc bags` | Say which bag support is active |
 | `/wc reset` | Put the windows, button and reminder back to their first size and place |
-| `/wc clear` | Forget the imported list |
-| `/wc reminder` | Turn the reminder on or off (`/wc reminder test` shows it everywhere, to check it) |
+| `/wc clear` | Empty your cards and the Consumes list |
+| `/wc reminder` | Turn the reminder on or off (`/wc reminder test` shows what it looks like, as if you were missing everything) |
 | `/wc reminder unlock` | Move the reminder: drag it, then click the lock at its top right (or `/wc reminder lock`) |
 
 ## Bags it works with
@@ -118,7 +120,7 @@ game calls the addon out of date. It will usually still work:
 
 - `Parse.lua` reads the import string (no game calls). `Compat.lua` wraps the game calls that differ between
   clients. `Skin.lua` gives every window wowconsumes.com's look. `UI.lua` is the Consumes list and Import box,
-  `Options.lua` the picker, `Stack.lua` its stacking rules, `Reminder.lua` the reminder,
+  `Options.lua` the picker, `Custom.lua` the player's named lists, `Stack.lua` its stacking rules, `Reminder.lua` the reminder,
   `Highlight.lua` the bag glow, and `Adapters/` has one file per bag addon. `Core.lua` holds events and `/wc`.
 - `Data.lua` is made from wowconsumes.com's own data (the consumes, categories and stacking rules of its Which
   Consumes Stack? page). Don't edit it by hand: changes come from the website.
