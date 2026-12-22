@@ -330,11 +330,53 @@ end
 
 local since, sinceSeen, startedAt, seenAny = 0, 0, 0, false
 
+-- The Highlight button is in the list window and in Options: both say what a click will do
+function H.Label()
+    local text = H.active and "Stop highlighting" or "Highlight in bags"
+    for _, f in ipairs({ ns.UI.frame or false, ns.Options and ns.Options.frame or false }) do
+        if f and f.glow then f.glow:SetText(text) end
+    end
+end
+
+-- What's still to get for the Bring list: { {id, qty, have, short}, ... }. As on the Consumes list, a group is ready
+-- when the bags hold enough of any one of its items; when none is, the first (the recommended one) is what to get.
+function H.Missing()
+    local out = {}
+    for _, alts in ipairs(ns.plan and ns.plan.bring or {}) do
+        local ready, rows = ns.Parse.status(alts, C.ItemCount)
+        local first = rows[1]
+        if not ready and first then
+            out[#out + 1] = { id = first.id, qty = first.qty, have = first.have, short = first.qty - first.have }
+        end
+    end
+    return out
+end
+
+local function ItemName(id)
+    local i = ns.Stack and ns.Stack.Item(id)
+    return C.ItemInfo(id) or (i and i.name) or ("Item " .. id)
+end
+
+-- Says in chat whether the bags hold everything, and if not, how many of each to get.
+function H.Report()
+    local missing, total = H.Missing(), #(ns.plan and ns.plan.bring or {})
+    if total == 0 then return end
+    if #missing == 0 then
+        ns.Say("you have everything you need (" .. total .. " of " .. total .. ").")
+        return
+    end
+    ns.Say("you're short of " .. #missing .. " of " .. total .. ". To get:")
+    for _, m in ipairs(missing) do
+        print("   " .. m.short .. " x " .. ItemName(m.id) .. "  (have " .. m.have .. " of " .. m.qty .. ")")
+    end
+end
+
 function H.On()
     if not ns.plan then
         ns.Say("pick a boss or import a list first: /wc")
         return
     end
+    H.Report()
     H.active = true
     startedAt, seenAny = GetTime(), false
     if not OpenBagFrame() then
@@ -343,9 +385,7 @@ function H.On()
     H.Apply()
     C.After(0.1, H.Apply) -- bag addons often draw their buttons a frame after opening
     PlaceButton(OpenBagFrame())
-    if ns.UI.frame then
-        ns.UI.frame.glow:SetText("Stop highlighting")
-    end
+    H.Label()
 end
 
 function H.Stop()
@@ -354,9 +394,7 @@ function H.Stop()
     if H.button then
         PlaceButton(OpenBagFrame())
     end
-    if ns.UI.frame then
-        ns.UI.frame.glow:SetText("Highlight in bags")
-    end
+    H.Label()
 end
 
 function H.Toggle()

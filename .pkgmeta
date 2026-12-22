@@ -5,6 +5,7 @@ ignore:
   - tests
   - .github
   - .gitignore
+  - gallery
 
 manual-changelog:
   filename: CHANGELOG.md

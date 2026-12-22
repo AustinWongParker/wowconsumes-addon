@@ -252,7 +252,7 @@ world._scripts.OnClick(world)
 tick()
 check("in the open world", db.remindIn.world and R.icons[1]:IsShown())
 local show = f.checks[1]
-check("called Icons", show.label:GetText() == "Icons")
+check("called Consume icons", show.label:GetText() == "Consume icons")
 show:SetChecked(false)
 show._scripts.OnClick(show)
 tick()
@@ -589,8 +589,11 @@ check("/wc opens the window from there", f:IsShown() and not mini:IsShown())
 
 -- The tabs can be dragged into another order, which is kept.
 local function order()
+    local tabs = {} -- top to bottom; the room under the custom tab means they aren't all 32 apart
+    for _, tab in ipairs(f.allTabs) do tabs[#tabs + 1] = tab end
+    table.sort(tabs, function(a, b) return a._point[3] > b._point[3] end)
     local out = {}
-    for _, tab in ipairs(f.allTabs) do out[-tab._point[3] / 32 + 1] = tab.title end
+    for n, tab in ipairs(tabs) do out[n] = tab.title end
     return table.concat(out, ",")
 end
 local firstOrder = order()

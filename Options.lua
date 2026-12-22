@@ -252,6 +252,31 @@ local function Needs()
     return out
 end
 
+-- The cards as an Auctionator shopping list: "WoW Consumes^term^term", pasted in Auctionator's Shopping tab under
+-- Import. A term is Auctionator's advanced search, 14 fields split by ";": the exact name in quotes, then category,
+-- item levels, levels, crafted levels, prices, quality, tier, expansion and, last, how many to buy. Importing it
+-- again replaces that list's items, so the list stays in step with the cards.
+function O.AuctionatorString()
+    local needs, terms = Needs(), { "WoW Consumes" }
+    for _, id in ipairs(Picks()) do
+        local i = S.Item(id)
+        local name = C.ItemInfo(id) or (i and i.name)
+        if name then
+            name = name:gsub("[%^;\"]", "") -- these would break the string
+            terms[#terms + 1] = '"' .. name .. '"' .. string.rep(";", 13) .. (needs[id] or 1)
+        end
+    end
+    return table.concat(terms, "^")
+end
+
+function O.Auctionator()
+    if #Picks() == 0 then
+        ns.Say("add some consumes to your cards first.")
+        return
+    end
+    K.ShowCopy(O.AuctionatorString(), "Ctrl+C, then in Auctionator's Shopping tab: Import, Ctrl+V")
+end
+
 -- The cards, and the empty ones: gaps where a consume was taken out, then more at the end until there are O.empty of
 -- them (one, unless the player clicked the + for more). The last empty one is the +.
 local function DrawCards()
@@ -865,10 +890,30 @@ local function TabOrder()
     return out
 end
 
+-- Extra room under My Consumes - Custom, with a line in it, so the categories read as their own group
+local SPLIT = 12
+
+-- How tall a tab's place in the list is: the custom tab's has the extra room under it
+local function TabSpace(tab)
+    return TAB + (tab == O.frame.customTab and SPLIT or 0)
+end
+
 function O.PlaceTabs()
-    for n, tab in ipairs(TabOrder()) do
-        if not tab.dragging then tab:SetPoint("TOPLEFT", 0, -(n - 1) * TAB) end
+    local y = 0
+    for _, tab in ipairs(TabOrder()) do
+        if not tab.dragging then tab:SetPoint("TOPLEFT", 0, -y) end
+        y = y + TabSpace(tab)
     end
+end
+
+-- Which place in the list is this far down from its top
+local function PlaceAt(down)
+    local order, y = TabOrder(), 0
+    for n, tab in ipairs(order) do
+        y = y + TabSpace(tab)
+        if down < y then return n end
+    end
+    return #order
 end
 
 -- Puts a tab in another place; the ones between make room.
@@ -887,9 +932,9 @@ local function DragTab(tab)
     local list = O.frame.navChild
     local _, y = GetCursorPosition()
     local down = list:GetTop() - y / list:GetEffectiveScale()
-    local most = (#O.frame.allTabs - 1) * TAB
+    local most = (#O.frame.allTabs - 1) * TAB + SPLIT
     tab:SetPoint("TOPLEFT", 0, -math.max(0, math.min(most, down - TAB / 2)))
-    local to = math.floor(down / TAB) + 1
+    local to = PlaceAt(down)
     if to ~= tab.at then
         tab.at = to
         O.MoveTab(tab, to)
@@ -982,14 +1027,29 @@ function O.Window()
     f.import = UI.Button(f, "Import", 88, true, "import")
     f.import:SetPoint("RIGHT", f.export, "LEFT", -6, 0)
     f.import:SetScript("OnClick", function() UI.ImportBox() end)
-    f.list = UI.Button(f, "Consumes list", 116, true)
-    f.list:SetPoint("RIGHT", f.import, "LEFT", -6, 0)
-    f.list:SetScript("OnClick", function() UI.Toggle() end)
+    -- Out of the way while testing, back when it ends
+    f.test = UI.Button(f, "Test", 74, true)
+    f.test:SetPoint("RIGHT", f.import, "LEFT", -6, 0)
+    f.test:SetScript("OnClick", function()
+        if ns.Reminder.testing then
+            ns.Reminder.Test(false)
+            O.Draw()
+        else
+            ns.Reminder.SetLocked(true)
+            if ns.Reminder.Test(true, O.Show) then f:Hide() end
+        end
+    end)
+    f.test:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText("See the icons as if you were missing all of these before a pull", 1, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    f.test:SetScript("OnLeave", HideTooltip)
 
     -- The title sits halfway between the link and the buttons
     f.title:ClearAllPoints()
     f.title:SetPoint("LEFT", f.link, "RIGHT", 6, 0)
-    f.title:SetPoint("RIGHT", f.list, "LEFT", -6, 0)
+    f.title:SetPoint("RIGHT", f.test, "LEFT", -6, 0)
     f.title:SetJustifyH("CENTER")
 
     -- The cards: a strip along the bottom. Above them, what they're for or what conflicts, and Undo and Clear.
@@ -1006,8 +1066,24 @@ function O.Window()
     f.clear = UI.Button(strip, "Clear", 64, true)
     f.clear:SetPoint("TOPRIGHT", -10, -7)
     f.clear:SetScript("OnClick", O.Clear)
-    f.undo = UI.Button(strip, "Undo", 64, true)
-    f.undo:SetPoint("RIGHT", f.clear, "LEFT", -6, 0)
+    local move = UI.Button(strip, "Move icons", 124, true)
+    move:SetPoint("RIGHT", f.clear, "LEFT", -6, 0)
+    move:SetScript("OnClick", function()
+        f:Hide()
+        ns.Reminder.Test(false)
+        ns.Reminder.SetLocked(false)
+    end)
+    f.auction = UI.Button(strip, "Auctionator", 100, true)
+    f.auction:SetPoint("RIGHT", move, "LEFT", -6, 0)
+    f.auction:SetScript("OnClick", O.Auctionator)
+    f.auction:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText("Copy your cards as an Auctionator shopping list, with how many of each to buy", 1, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    f.auction:SetScript("OnLeave", HideTooltip)
+    f.undo = UI.Button(strip, "Undo", 82, true, "undo")
+    f.undo:SetPoint("RIGHT", f.auction, "LEFT", -6, 0)
     f.undo:SetScript("OnClick", O.Undo)
     f.message = strip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     f.message:SetPoint("TOPLEFT", 12, -7)
@@ -1019,12 +1095,20 @@ function O.Window()
     f.nav, f.navChild = K.Scroll(f, "WowConsumesNavScroll")
     f.nav:SetWidth(NAV)
     f.nav:SetPoint("TOPLEFT", SIDE, -TOP)
-    f.navChild:SetSize(NAV, (#D.sections + 2) * TAB)
+    f.navChild:SetSize(NAV, (#D.sections + 2) * TAB + SPLIT)
     f.allTabs, f.byTitle = {}, {}
     f.bossTab = MakeTab(f.navChild, 0, "Bosses - Preloaded Consumes", "inv_misc_head_dragon_01")
     f.bossTab.text:SetPoint("RIGHT", -6, 0) -- it has no count, so its name can use that room
     f.customTab = MakeTab(f.navChild, O.CUSTOM, "My Consumes - Custom", "inv_misc_book_09")
     f.customTab.text:SetPoint("RIGHT", -6, 0)
+    -- A line in the middle of the room under it keeps the custom lists apart from the categories.
+    -- It's on the tab itself, so it goes where the tab is dragged.
+    local mid = -math.floor((2 + SPLIT) / 2) + 1 -- the room is the usual 2 between tabs, plus SPLIT
+    f.customTab.line = f.customTab:CreateTexture(nil, "ARTWORK")
+    f.customTab.line:SetPoint("TOPLEFT", f.customTab, "BOTTOMLEFT", 6, mid)
+    f.customTab.line:SetPoint("TOPRIGHT", f.customTab, "BOTTOMRIGHT", -6, mid)
+    f.customTab.line:SetHeight(2)
+    f.customTab.line:SetColorTexture(K.BAR[1], K.BAR[2], K.BAR[3], 0.8)
     f.tabs, f.pages = {}, {}
     for n, section in ipairs(D.sections) do
         f.tabs[n] = MakeTab(f.navChild, n, section.title, section.icon)
@@ -1033,7 +1117,7 @@ function O.Window()
     f.scroll, f.scrollChild = K.Scroll(f, "WowConsumesOptionsScroll")
     f.scroll:SetPoint("TOPLEFT", SIDE + NAV + 30, -TOP)
 
-    -- The reminder's settings along the bottom. Players see it called "Icons".
+    -- The reminder's settings along the bottom. Players see it called "Consume icons".
     local function Check(text, x, get, set, tip)
         local c = K.Check(f)
         c:SetPoint("BOTTOMLEFT", x, 17)
@@ -1057,39 +1141,21 @@ function O.Window()
         return c
     end
     f.checks = {
-        Check("Icons", SIDE, function() return not ns.db.reminderOff end,
+        Check("Consume icons", SIDE, function() return not ns.db.reminderOff end,
             function(on) ns.db.reminderOff = not on or nil end,
             "Shows icons for the consumes you're missing, while you're out of combat"),
     }
-    for n, place in ipairs({ { "raid", "Raids", 112 }, { "dungeon", "Dungeons", 184 }, { "world", "Open world", 282 } }) do
+    for n, place in ipairs({ { "raid", "Raids", 152 }, { "dungeon", "Dungeons", 220 }, { "world", "Open world", 314 } }) do
         f.checks[n + 1] = Check(place[2], place[3], function() return ns.Reminder.Places()[place[1]] end,
             function(on) ns.Reminder.Places()[place[1]] = on end, "Show the icons here")
     end
-    local move = UI.Button(f, "Move icons", 124, true)
-    move:SetPoint("BOTTOMRIGHT", -30, 14)
-    move:SetScript("OnClick", function()
-        f:Hide()
-        ns.Reminder.Test(false)
-        ns.Reminder.SetLocked(false)
-    end)
-    -- Out of the way while testing, back when it ends
-    f.test = UI.Button(f, "Test", 74, true)
-    f.test:SetPoint("RIGHT", move, "LEFT", -6, 0)
-    f.test:SetScript("OnClick", function()
-        if ns.Reminder.testing then
-            ns.Reminder.Test(false)
-            O.Draw()
-        else
-            ns.Reminder.SetLocked(true)
-            if ns.Reminder.Test(true, O.Show) then f:Hide() end
-        end
-    end)
-    f.test:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText("See the icons as if you were missing all of these before a pull", 1, 1, 1, 1, true)
-        GameTooltip:Show()
-    end)
-    f.test:SetScript("OnLeave", HideTooltip)
+    f.list = UI.Button(f, "Consumes list", 116, true)
+    f.list:SetPoint("BOTTOMRIGHT", -30, 14)
+    f.list:SetScript("OnClick", function() UI.Toggle() end)
+    f.glow = UI.Button(f, "Highlight in bags", 148)
+    f.glow:SetPoint("RIGHT", f.list, "LEFT", -6, 0)
+    f.glow:SetScript("OnClick", function() ns.Highlight.Toggle() end)
+    ns.Highlight.Label() -- it may be on already
 
     -- New talents: go back to showing the player's own spec
     f:SetScript("OnEvent", function()
@@ -1120,6 +1186,7 @@ function O.Draw()
         .. (boss.class and " " .. C.ClassName(boss.class) or "")) or "")
     K.Color(f.message, bad and BAD or K.TEXT)
     f.clear:SetEnabled(count > 0)
+    f.auction:SetEnabled(count > 0)
     f.export:SetEnabled(count > 0)
     f.test:SetEnabled(count > 0)
     f.test:SetText(ns.Reminder.testing and "End test" or "Test")

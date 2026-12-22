@@ -1,5 +1,17 @@
 # WoW Consumes
 
+## 1.3.8
+
+- **Highlight in bags** checks your bags first and says in chat what you're short of, and how many of each to get.
+  It's in Options now too, next to **Consumes list**.
+- **Auctionator** beside the cards copies them as an Auctionator shopping list, with how many of each to buy. Paste it
+  in Auctionator's Shopping tab under Import.
+- **Undo** has an arrow. **Restart the game** for this version, since it has a new picture.
+- Buttons moved: **Test** is at the top, **Consumes list** at the bottom right, and **Move icons** beside **Clear**.
+- The **Icons** tick box is called **Consume icons**.
+- A line and some space keep **My Consumes - Custom** apart from the categories below it.
+- The latest boss lists from wowconsumes.com, with Fury lists for Amethrax, Del'lynar Songwood and Well of Sorrow.
+
 ## 1.3.7
 
 - The version number is at the bottom of Options.

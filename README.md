@@ -41,11 +41,15 @@ Type `/wc` to open **WoW Consumes Options**.
 - Drag a consume from the lists onto any card. On a full card it takes that consume's place, and one that's already on
   another card swaps with it.
 - **Undo** brings back the list a boss, an import or Clear replaced.
+- **Auctionator** (beside the cards) gives your cards as an Auctionator shopping list, with how many of each to buy:
+  copy it (Ctrl+C), then in Auctionator's Shopping tab click **Import** and paste it (Ctrl+V). Importing it again
+  replaces that list, so it stays the same as your cards.
 - **Export** gives your cards as one line to copy (Ctrl+C) and send to a friend. **Import** reads a friend's line, or one
   from wowconsumes.com's **Export for WoW Consumes** button (Ctrl+V, then Enter).
 - **Consumes list** shows the boss or imported list in full: how many you need, how many are in your bags, and other
-  items that do the same job ("or ..."). **Highlight in bags** there, or the potion button beside your bags, makes them
-  glow (gold for Bring, blue for Optional) and dims everything else until you close your bags.
+  items that do the same job ("or ..."). **Highlight in bags** there or in Options, or the potion button beside your
+  bags, makes them glow (gold for Bring, blue for Optional) and dims everything else until you close your bags. It
+  also says in chat what you're short of, and how many of each to get.
 - Drag the arrow at the bottom right of either window to resize it.
 
 Everything is saved for each character.
@@ -93,7 +97,7 @@ movable one, or use `/wc glow`.
 
 ## Icons
 
-In raids, dungeons or the open world, whichever you tick at the bottom of Options (raids to begin with), a row of icons
+With **Consume icons** ticked at the bottom of Options, in raids, dungeons or the open world, whichever you tick there (raids to begin with), a row of icons
 shows above the middle of the screen for each card whose buff is missing or has 5 minutes or less left. Click an icon
 to use the item. It only shows while you're alive and out of combat, and it all hides as soon as combat starts.
 

@@ -100,8 +100,14 @@ WowConsumesFrame.lines[2]._scripts.OnEnter(WowConsumesFrame.lines[2])
 
 -- Highlight with the bags closed opens them.
 local opened = stub.bagsOpened or 0
+local said = #stub.printed
 ns.Highlight.Toggle()
 check("highlight on", ns.Highlight.active)
+-- It says what's still to get: 13452 and 9206 (for 9206 or 12820) are in the bags, 99999 isn't.
+local report = table.concat(stub.printed, "\n", said + 1)
+check("says how short", report:find("short of 1 of 3"), report)
+check("says what to get and how many", report:find("1 x Item 99999  %(have 0 of 1%)"), report)
+check("leaves out what's there", not report:find("13452") and not report:find("9206"), report)
 check("bags opened", (stub.bagsOpened or 0) == opened + 1)
 WC_OPEN()
 stub.tick(0.3)

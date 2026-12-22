@@ -1,4 +1,4 @@
--- WoW Consumes: the consumes reminder ("Icons" to players). A row of icons above the middle of the screen, one for each buff that is missing
+-- WoW Consumes: the consumes reminder ("Consume icons" to players). A row of icons above the middle of the screen, one for each buff that is missing
 -- or about to run out; clicking an icon uses the item. It shows while you're alive and out of combat, in the places
 -- ticked in the options: raids, dungeons, the open world. Which buffs it checks is the player's own list, picked in the
 -- options (Options.lua, rules in Stack.lua).
