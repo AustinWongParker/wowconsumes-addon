@@ -91,7 +91,15 @@ check("bring header", all:find("Bring"))
 check("optional header", all:find("Optional"))
 check("alternative shown as or", all:find("or|r |cffffffffItem Name 12820"), all)
 check("loading name", all:find("Item 99999 %(loading%)"), all)
-check("have count", all:find("need 2  ·  have 1"), all)
+check("says how many more to get", all:find("Get 1 more|r  |cffa3abb5%(0/1%)"), all)
+check("a covered choice isn't flagged", all:find("not needed  %(1/2%)|r | \n"), all)
+check("ready says so", all:find("Ready|r"), all)
+check("short row glows", (function()
+    for _, line in ipairs(WowConsumesFrame.lines) do
+        if line:IsShown() and line.short:IsShown() then return true end
+    end
+end)())
+check("summary says how short", WowConsumesFrame.source:GetText():find("Short of %d+ of %d+"), WowConsumesFrame.source:GetText())
 check("ready mark", all:find("tick%.tga"))
 check("missing mark", all:find("cross%.tga"))
 

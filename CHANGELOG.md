@@ -1,5 +1,13 @@
 # WoW Consumes
 
+## 1.3.9
+
+- The **Consumes list** is easier to read. Anything you're short of glows orange and says how many more to get, like
+  **Get 3 more (2/5)**. What you have enough of says **Ready** in blue.
+- A choice you don't need, because another item in its group is in your bags, says **not needed** and stays quiet.
+- Optional items you're short of are tinted orange but don't pulse.
+- The top of the list says **All set**, or how many items you're still short of.
+
 ## 1.3.8
 
 - **Highlight in bags** checks your bags first and says in chat what you're short of, and how many of each to get.

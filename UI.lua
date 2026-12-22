@@ -8,6 +8,8 @@ ns.UI = UI
 local READY = "|T" .. ns.Skin.TICK .. ":14:14|t"
 local MISSING = "|T" .. ns.Skin.CROSS .. ":14:14|t"
 local QUESTION = "Interface\\Icons\\INV_Misc_QuestionMark"
+local WHITE = "Interface\\Buttons\\WHITE8X8"
+local GOOD, BAD, DIM = "|cff56b4e9", "|cffef7d45", "|cffa3abb5" -- K.GOOD, K.BAD and K.DIM, for inline text
 local WIDTH, ROW, ALT_ROW = 380, 24, 20
 
 UI.WIDTH, UI.HEIGHT = WIDTH, 420 -- the Consumes list before anyone resizes it
@@ -95,7 +97,18 @@ function UI.Fit()
     f.content:SetWidth(f:GetWidth() - 40)
 end
 
--- One line of the list: icon, name, "need / have", mark. Reused between refreshes.
+-- How you stand on one item, for its row: "Get 3 more (2/5)" in orange when you're short, "Ready (6)" in blue
+-- when you've enough, and "not needed" when another choice in its group already covers it.
+function UI.CountText(row, covered)
+    if row.ready then
+        return GOOD .. "Ready|r  " .. DIM .. "(" .. row.have .. ")|r"
+    elseif covered then
+        return DIM .. "not needed  (" .. row.have .. "/" .. row.qty .. ")|r"
+    end
+    return BAD .. "Get " .. (row.qty - row.have) .. " more|r  " .. DIM .. "(" .. row.have .. "/" .. row.qty .. ")|r"
+end
+
+-- One line of the list: icon, name, how many to get, mark. Reused between refreshes.
 local function Line(f, i)
     local line = f.lines[i]
     if line then
@@ -116,6 +129,27 @@ local function Line(f, i)
     line.name:SetWordWrap(false)
     K.Color(line.name, K.TEXT)
     K.Color(line.count, K.DIM)
+    -- Behind a row you're short of: an orange wash and a bar down its left edge, pulsing for what you must bring.
+    line.short = line:CreateTexture(nil, "BACKGROUND")
+    line.short:SetTexture(WHITE)
+    line.short:SetPoint("TOPLEFT", -4, 0)
+    line.short:SetPoint("BOTTOMRIGHT", 2, 0)
+    line.short:SetVertexColor(K.BAD[1], K.BAD[2], K.BAD[3], 0.16)
+    line.bar = line:CreateTexture(nil, "BORDER")
+    line.bar:SetTexture(WHITE)
+    line.bar:SetPoint("TOPLEFT", line.short, "TOPLEFT")
+    line.bar:SetPoint("BOTTOMLEFT", line.short, "BOTTOMLEFT")
+    line.bar:SetWidth(3)
+    line.bar:SetVertexColor(K.BAD[1], K.BAD[2], K.BAD[3], 1)
+    local pulse = line:CreateAnimationGroup()
+    pulse:SetLooping("BOUNCE")
+    local fade = pulse:CreateAnimation("Alpha")
+    fade:SetFromAlpha(1)
+    fade:SetToAlpha(0.35)
+    fade:SetDuration(0.8)
+    line.pulse = pulse
+    line.short:Hide()
+    line.bar:Hide()
     line:SetScript("OnEnter", function(self)
         if self.itemID then
             ShowItemTooltip(self, self.itemID)
@@ -169,12 +203,16 @@ function UI.Refresh()
         line.name:SetText("|cffc69b6d" .. text .. "|r")
         line.count:SetText("")
         line.mark:SetText("")
+        line.short:Hide()
+        line.bar:Hide()
+        line.pulse:Stop()
         line:SetPoint("TOPLEFT", 0, -y)
         line:SetPoint("RIGHT", f.content, "RIGHT")
         line:Show()
         y = y + ROW
     end
-    local function item(row, isAlt)
+    local short = 0 -- groups in Bring that nothing in the bags covers
+    local function item(row, isAlt, covered, optional)
         n = n + 1
         local line = Line(f, n)
         line.itemID = row.id
@@ -189,28 +227,45 @@ function UI.Refresh()
         line.name:SetPoint("LEFT", line.icon, "RIGHT", 6, 0)
         line.name:SetPoint("RIGHT", line.count, "LEFT", -6, 0)
         line.name:SetText((isAlt and "|cffa3abb5or|r " or "") .. Name(row.id))
-        line.count:SetText("need " .. row.qty .. "  ·  have " .. row.have)
-        line.mark:SetText(row.ready and READY or MISSING)
+        line.count:SetText(UI.CountText(row, covered))
+        line.mark:SetText(row.ready and READY or (covered and "" or MISSING))
+        -- Short and not covered by another choice: wash the row orange; pulse it if it's in Bring.
+        local isShort = not row.ready and not covered
+        line.short:SetShown(isShort)
+        line.short:SetAlpha(optional and 0.5 or 1)
+        line.bar:SetShown(isShort and not optional)
+        if isShort and not optional then
+            if not line.pulse:IsPlaying() then line.pulse:Play() end
+        else
+            line.pulse:Stop()
+        end
         line:SetPoint("TOPLEFT", 0, -y)
         line:SetPoint("RIGHT", f.content, "RIGHT")
         line:Show()
         y = y + (isAlt and ALT_ROW or ROW)
     end
-    local function section(title, groups)
+    local function section(title, groups, optional)
         if #groups == 0 then
             return
         end
         header(title)
         for _, alts in ipairs(groups) do
-            local _, rows = Parse.status(alts, C.ItemCount)
+            local ready, rows = Parse.status(alts, C.ItemCount)
+            if not ready and not optional then
+                short = short + 1
+            end
             for i, row in ipairs(rows) do
-                item(row, i > 1)
+                item(row, i > 1, ready, optional)
             end
             y = y + 4
         end
     end
     section("Bring", plan.bring)
-    section("Optional", plan.optional)
+    section("Optional", plan.optional, true)
+    if #plan.bring > 0 then
+        f.source:SetText(ns.Title(plan) .. DIM .. "  ·  |r" .. (short == 0 and (GOOD .. "All set|r")
+            or (BAD .. "Short of " .. short .. " of " .. #plan.bring .. "|r")))
+    end
     if n == 0 then
         header("This list has no items.")
     end
