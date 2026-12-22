@@ -5,6 +5,7 @@
 ## Version: 1.3.7
 ## X-Website: https://wowconsumes.com
 ## X-License: MIT
+## X-Curse-Project-ID: 1891494
 ## IconTexture: Interface\Icons\INV_Potion_04
 ## SavedVariablesPerCharacter: WowConsumesCharDB
 
