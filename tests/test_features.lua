@@ -357,6 +357,41 @@ WowConsumesCharDB.remindIn = { raid = true }
 check("a saved setting stays as it is", R.Places().raid and not R.Places().world)
 WowConsumesCharDB.remindIn = saved
 
+-- ------------------------------------------------------------------ 1.6.1: What Am I Missing?'s colour, and its x
+local K = ns.Skin
+ns.Options.Show()
+local list, glow = ns.Options.frame.list, ns.Options.frame.glow
+local function same(v, c) return v and math.abs(v[1] - c[1]) < 0.001 and math.abs(v[2] - c[2]) < 0.001
+    and math.abs(v[3] - c[3]) < 0.001 and v[4] == 1 end
+check("Options' What Am I Missing? is the tan's triad purple", same(list.bg._vertex, K.TRIAD_PURPLE), list.bg._vertex
+    and table.concat(list.bg._vertex, ","))
+check("with the tan buttons' dark text", same(list.label._color, K.BUTTON_TEXT))
+check("Highlight in bags stays tan", same(glow.bg._vertex, K.BAR))
+check("the triad: a third of the way round from the tan, each way", (function()
+    local function hue(c)
+        local r, g, b = c[1], c[2], c[3]
+        local hi, lo = math.max(r, g, b), math.min(r, g, b)
+        local h
+        if hi == r then h = ((g - b) / (hi - lo)) % 6 elseif hi == g then h = (b - r) / (hi - lo) + 2
+        else h = (r - g) / (hi - lo) + 4 end
+        return h * 60
+    end
+    local t = hue(K.BAR)
+    return math.abs((hue(K.TRIAD_GREEN) - t) - 120) < 2 and math.abs((hue(K.TRIAD_PURPLE) - t) - 240) < 2
+end)())
+list:Disable()
+check("switched off it's dark like the others", same(list.label._color, K.DIM))
+list:SetEnabled(true)
+check("and purple again", same(list.bg._vertex, K.TRIAD_PURPLE))
+list:Click()
+local mw = UI.missing
+check("its window's title stops before the x", mw.title._point and mw.title._point[1] == "RIGHT"
+    and mw.title._point[2] == mw.close)
+check("the x sits above the window", mw.close:GetFrameLevel() > mw:GetFrameLevel())
+check("wide enough for its title", mw:GetWidth() >= 460)
+mw:Hide()
+ns.Options.frame:Hide()
+
 -- ------------------------------------------------------------------ 1.4.2: a buff that takes the same spot counts
 local picks = WowConsumesCharDB.picks
 WowConsumesCharDB.picks = { 12820, 12451 } -- Winterfall Firewater, Juju Power: nothing else picked

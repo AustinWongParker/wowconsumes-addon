@@ -86,7 +86,7 @@ UI.MISSING_PLACE = { "CENTER", 240, 60 }
 function UI.MissingWindow()
     local m = UI.missing
     if m then return m end
-    m = Panel("WowConsumesMissing", 400, 260)
+    m = Panel("WowConsumesMissing", 460, 260) -- wide enough for its title beside wowconsumes.com and the x
     UI.missing = m
     m:SetPoint(UI.MISSING_PLACE[1], UI.MISSING_PLACE[2], UI.MISSING_PLACE[3])
     m:SetFrameStrata("DIALOG")

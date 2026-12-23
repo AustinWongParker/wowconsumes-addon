@@ -1142,6 +1142,7 @@ function O.Window()
             function(on) ns.Reminder.Places()[place[1]] = on end, "Show the icons here")
     end
     f.list = UI.Button(f, "What Am I Missing?", 150, true)
+    K.Tint(f.list, K.TRIAD_PURPLE)
     f.list:SetPoint("BOTTOMRIGHT", -30, 14)
     f.list:SetScript("OnClick", function() UI.ToggleMissing() end)
     f.glow = UI.Button(f, "Highlight in bags", 148)

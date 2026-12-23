@@ -1,5 +1,12 @@
 # WoW Consumes
 
+## 1.6.1
+
+- **What Am I Missing?** at the bottom of Options is purple now, so it stands apart from the tan **Highlight in bags**
+  beside it. The purple goes with the tan: it's the tan's triad, a third of the way round the colour wheel.
+- The **x** on the What Am I Missing? window shows again: the title ran under it. The window is a little wider, and
+  no window's title can run under its x any more.
+
 ## 1.6.0
 
 - **What Am I Missing? replaces the Consumes list.** The **Consumes list** button at the bottom of Options is now

@@ -21,6 +21,10 @@ K.EDGE = hex("6b737d")
 K.GOOD = hex("56b4e9")     -- blue: stacks
 K.BAD = hex("ef7d45")      -- orange: conflicts
 K.FIND = hex("ffd100")     -- gold: what the search found
+-- The tan's triad: the same strength of colour a third of the way round the colour wheel each way (tan 31 degrees,
+-- these 151 and 271). Purple marks What Am I Missing?, apart from the tan Highlight button but in step with it.
+K.TRIAD_GREEN = hex("6dc69b")
+K.TRIAD_PURPLE = hex("9b6dc6")
 K.BUTTON_TEXT = hex("1b1204")
 K.LOGO = "Interface\\Icons\\inv_potion_04" -- Free Action Potion, the site's logo
 K.URL = "https://wowconsumes.com"
@@ -117,9 +121,13 @@ function K.Button(parent, text, width, quiet, picture, template, name)
     K.Hover(b, 12)
     -- Switched off, it's a plain dark button with light grey text: fading a tan one made its dark text unreadable.
     b:SetScript("OnEnable", function(self)
-        self:SetFill(quiet and K.SOFT or K.BAR, quiet and 0.09 or 1)
+        if self.tint then
+            self:SetFill(self.tint, 1)
+        else
+            self:SetFill(quiet and K.SOFT or K.BAR, quiet and 0.09 or 1)
+        end
         self:SetBorder(nil)
-        K.Color(self.label, quiet and K.TEXT or K.BUTTON_TEXT)
+        K.Color(self.label, (quiet and not self.tint) and K.TEXT or K.BUTTON_TEXT)
         if self.picture then self.picture:SetAlpha(1) end
     end)
     b:SetScript("OnDisable", function(self)
@@ -129,6 +137,15 @@ function K.Button(parent, text, width, quiet, picture, template, name)
         if self.picture then self.picture:SetAlpha(K.OFF) end
     end)
     return b
+end
+
+-- Gives a button its own colour (one of K.TRIAD_...), with the tan buttons' dark text. Switched off it's dark like
+-- the others.
+function K.Tint(b, color)
+    b.tint = color
+    if b:IsEnabled() ~= false then
+        b:GetScript("OnEnable")(b)
+    end
 end
 
 -- A rounded box to type or paste in
@@ -335,13 +352,18 @@ function K.Panel(name, width, height)
         GameTooltip:Hide()
     end)
 
-    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
-    f.title:SetPoint("LEFT", f.link, "RIGHT", 6, 0)
-    K.Color(f.title, K.TEXT)
-
     local close = K.Corner(f, "x", K.BAD, function() f:Hide() end)
     close:SetPoint("TOPRIGHT", -10, -10)
+    close:SetFrameLevel(f:GetFrameLevel() + 10)
     f.close = close
+
+    -- The title stops short of the close button, so a long one can't run under it.
+    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
+    f.title:SetPoint("LEFT", f.link, "RIGHT", 6, 0)
+    f.title:SetPoint("RIGHT", close, "LEFT", -6, 0)
+    f.title:SetJustifyH("LEFT")
+    f.title:SetWordWrap(false)
+    K.Color(f.title, K.TEXT)
 
     tinsert(UISpecialFrames, name) -- Escape closes it
     return f
