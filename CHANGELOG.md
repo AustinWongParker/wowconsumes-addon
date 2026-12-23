@@ -1,5 +1,9 @@
 # WoW Consumes
 
+## 1.3.10
+
+- The latest boss lists from the top logs, for every class and spec.
+
 ## 1.3.9
 
 - The **Consumes list** is easier to read. Anything you're short of glows orange and says how many more to get, like
