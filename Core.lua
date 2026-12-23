@@ -21,7 +21,7 @@ function ns.Import(text)
     return true
 end
 
--- Makes a plan (or nil) the Consumes list, which is also what glows in the bags.
+-- Makes a plan (or nil) the list: what What Am I Missing? checks, and what glows in the bags.
 function ns.SetPlan(plan)
     ns.db.import = plan and plan.raw
     ns.plan = plan
@@ -44,7 +44,7 @@ end
 -- The boss name in a list made from a player's own cards: here, and once exported to someone else
 ns.MINE, ns.SHARED = "Your list", "Shared list"
 
--- Makes the Consumes list again from the cards, after the player changed them. Amounts, and what else would do for
+-- Makes the list again from the cards, after the player changed them. Amounts, and what else would do for
 -- each one, carry over from the list before.
 function ns.FromCards()
     local picks, known, picked = ns.db.picks or {}, {}, {}
@@ -186,7 +186,7 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2)
         UI.Refresh()
         ns.Highlight.Changed()
     elseif event == "UNIT_AURA" then
-        -- Sitting down to eat, or getting up: the Consumes list says "Eating..." by the food
+        -- Sitting down to eat, or getting up
         if arg1 == "player" and ns.db then
             local eating = ns.Reminder.Eating() ~= nil
             if eating ~= (ns.eating or false) then
@@ -207,13 +207,13 @@ end)
 
 local HELP = {
     "/wc - open WoW Consumes Options: pick a boss or your own consumes, and import or export a list",
-    "/wc list - show or hide the Consumes list: what's on your cards, and what you have of it",
+    "/wc list - show or hide What Am I Missing?: what you're short of from your list, and how many more to get",
     "/wc import - paste a list from wowconsumes.com or a friend (or /wc import <string>)",
     "/wc export - copy your cards as a string to share",
     "/wc glow - highlight the consumables in your bags (again to stop)",
     "/wc button - show or hide a movable Highlight button, for bag addons WoW Consumes can't attach to",
     "/wc reset - put the windows, tabs, button and icons back to their first size and place",
-    "/wc clear - empty your cards and the Consumes list",
+    "/wc clear - empty your cards",
     "/wc icons - turn the icons for missing consumes on or off (/wc icons test shows what they look like)",
     "/wc icons unlock - move the icons (or click the lock at their top right); /wc icons lock when done",
 }
@@ -226,8 +226,8 @@ SlashCmdList.WOWCONSUMES = function(msg)
     cmd = (cmd or ""):lower()
     if cmd == "" or cmd == "show" or cmd == "options" or cmd == "config" or cmd == "settings" then
         ns.Options.Toggle()
-    elseif cmd == "list" then
-        UI.Toggle()
+    elseif cmd == "list" or cmd == "missing" then
+        UI.ToggleMissing()
     elseif cmd == "import" then
         if rest ~= "" then
             local ok, err = ns.Import(rest)
@@ -251,16 +251,11 @@ SlashCmdList.WOWCONSUMES = function(msg)
         ns.db.miniPos = nil
         ns.Options.Reset()
         ns.Reminder.Place()
-        if UI.frame then
-            UI.frame:ClearAllPoints()
-            UI.frame:SetPoint("CENTER")
-            UI.frame:SetSize(UI.WIDTH, UI.HEIGHT)
-            UI.Refresh()
-        end
+        UI.ResetMissing()
         ns.Highlight.Changed()
     elseif cmd == "clear" then
         ns.Options.Clear()
-        Say("cards and Consumes list emptied. Undo in Options brings them back.")
+        Say("cards emptied. Undo in Options brings them back.")
     elseif cmd == "icons" or cmd == "reminder" then -- its name before 1.3.1
         ns.Reminder.Command(rest)
     elseif cmd == "bags" then

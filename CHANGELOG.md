@@ -1,5 +1,16 @@
 # WoW Consumes
 
+## 1.6.0
+
+- **What Am I Missing? replaces the Consumes list.** The **Consumes list** button at the bottom of Options is now
+  **What Am I Missing?**, and the Consumes list window is gone. A right-click on the potion button beside your bags
+  and `/wc list` (or `/wc missing`) open What Am I Missing? too.
+- What Am I Missing? shows each thing you're short of the way the Consumes list did: **Get 3 more (2/5)**.
+- Under a Blasted Lands buff you're short of, like R.O.I.D.S., a line for each part to hand in for it, with how many
+  you need and how many you have.
+- What Am I Missing? has a **Highlight in bags** button. **Save my cards as a list** in Options' My Consumes - Custom
+  tab does what **Make into Custom List** did.
+
 ## 1.5.0
 
 - **An icon for each custom list.** When you name a list (**Save my cards as a list** or **Make into Custom List**),

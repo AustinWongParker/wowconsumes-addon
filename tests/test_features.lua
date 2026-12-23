@@ -142,13 +142,6 @@ check("with the time left to eat", food.cooldown:IsShown() and food.cooldown._co
 check("a click doesn't start eating again", food:GetAttribute("item") == nil)
 hover(food)
 check("its tooltip", said("Eating: Well Fed comes after 10 seconds"))
-UI.Show()
-UI.Refresh() -- the game runs it as the window shows
-local saysEating = false
-for _, line in ipairs(UI.frame.lines) do
-    if line:IsShown() and line.name:GetText():find("Eating...", 1, true) then saysEating = true end
-end
-check("the Consumes list says Eating by the food", saysEating)
 P.buffs = { { name = "Food", spellId = 1131, duration = 30, expirationTime = now + 15 },
     { name = "Well Fed", spellId = 456, duration = 900, expirationTime = now + 900 } }
 update()
@@ -156,25 +149,38 @@ check("Well Fed: the icon goes", not food:IsShown())
 P.buffs = {}
 update()
 stub.fire("UNIT_AURA", "player")
-saysEating = false
-for _, line in ipairs(UI.frame.lines) do
-    if line:IsShown() and line.name:GetText():find("Eating...", 1, true) then saysEating = true end
-end
-check("up again: no more Eating", not saysEating and food:IsShown() and food.label:GetText() == "Food")
+check("up again: no more Eating", food:IsShown() and food.label:GetText() == "Food")
 
 -- ------------------------------------------------------------------ 4. what am I missing?
 bags({ 274274, 13452 })
 UI.Refresh()
-check("a What Am I Missing? button", UI.frame.missing and UI.frame.missing:GetText() == "What Am I Missing?"
-    and UI.frame.missing:IsEnabled())
-UI.frame.missing:Click()
+ns.Options.Show()
+ns.Options.frame.list:Click()
 local m = UI.missing
-check("opens its window", m and m:IsShown() and m.title:GetText() == "What Am I Missing?")
+check("Options' What Am I Missing? opens it", m and m:IsShown() and m.title:GetText() == "What Am I Missing?")
 local missing = ns.Highlight.Missing()
-local rows = 0
-for _, r in ipairs(m.rows) do if r:IsShown() then rows = rows + 1 end end
-check("a row for each thing to get", #missing > 0 and rows == #missing, rows .. " " .. #missing)
-check("with its icon and how many", m.rows[1].qty:GetText() == "x" .. missing[1].short and m.rows[1].icon._texture ~= nil)
+local items, parts = {}, {}
+for _, r in ipairs(m.rows) do
+    if r:IsShown() then table.insert(r.part and parts or items, r) end
+end
+check("a row for each thing to get", #missing > 0 and #items == #missing, #items .. " " .. #missing)
+check("with its icon and how many more, as the Consumes list said it", m.rows[1].icon._texture ~= nil
+    and m.rows[1].count:GetText():find("Get " .. missing[1].short .. " more", 1, true)
+    and m.rows[1].count:GetText():find("(" .. missing[1].have .. "/" .. missing[1].qty .. ")", 1, true),
+    m.rows[1].count:GetText())
+-- 1.6.0: under a Blasted Lands buff, a line for each part to hand in
+local roidsRow
+for n, r in ipairs(m.rows) do
+    if r:IsShown() and r.itemID == 8410 then roidsRow = n end
+end
+check("R.O.I.D.S. has a row", roidsRow ~= nil)
+check("then its 3 parts under it", #parts == 3 and m.rows[roidsRow + 1].part and m.rows[roidsRow + 3].part
+    and not (m.rows[roidsRow + 4] and m.rows[roidsRow + 4]:IsShown() and m.rows[roidsRow + 4].part))
+local jowl = m.rows[roidsRow + 1]
+check("each part says how many and what", jowl.itemID == 8391
+    and jowl.name:GetText():find("3 x |cffffffffItem Name 8391", 1, true), jowl.name:GetText())
+check("and how many more to get", jowl.count:GetText():find("Get 3 more", 1, true), jowl.count:GetText())
+check("set in under the item, smaller", jowl.icon._point[2] == 10 and m.rows[roidsRow].icon._point[2] == 0)
 check("the flask in the bags isn't missing", (function()
     for _, e in ipairs(missing) do if e.id == 274274 then return false end end
     return true
@@ -221,9 +227,15 @@ all[#all + 1] = 274274
 all[#all + 1] = 13452
 bags(all)
 check("all set", #ns.Highlight.Missing() == 0 and m.summary:GetText():find("All set") and not m.export:IsEnabled())
-m.close = nil
+-- parts in the bags count for the parts' lines
+bags({ 274274, 13452, 8391, 8391 })
+jowl = m.rows[roidsRow + 1]
+check("parts in the bags count", jowl.count:GetText():find("Get 1 more", 1, true)
+    and jowl.count:GetText():find("(2/3)", 1, true), jowl.count:GetText())
+bags({ 274274, 13452, 8391, 8391, 8391 })
+check("enough of a part: Ready", m.rows[roidsRow + 1].count:GetText():find("Ready", 1, true))
 m:Hide()
-UI.frame:Hide()
+ns.Options.frame:Hide()
 
 -- ------------------------------------------------------------------ 5. asking before replacing a buff
 bags({ 13452, 274274 })

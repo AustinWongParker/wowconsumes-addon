@@ -242,7 +242,7 @@ local function BagButton()
     b.on:Hide()
     b:SetScript("OnClick", function(_, mouse)
         if mouse == "RightButton" then
-            ns.UI.Toggle()
+            ns.UI.ToggleMissing()
         else
             H.Toggle()
         end
@@ -254,7 +254,7 @@ local function BagButton()
             GameTooltip:AddLine(ns.Title(ns.plan), 1, 1, 1)
         end
         GameTooltip:AddLine(H.active and "Click: stop highlighting" or "Click: highlight the consumables in your bags", 0.8, 0.8, 0.8)
-        GameTooltip:AddLine("Right-click: show the list", 0.8, 0.8, 0.8)
+        GameTooltip:AddLine("Right-click: What Am I Missing?", 0.8, 0.8, 0.8)
         if ns.db and ns.db.floating then
             GameTooltip:AddLine("Drag: move this button", 0.8, 0.8, 0.8)
         end
@@ -330,15 +330,15 @@ end
 
 local since, sinceSeen, startedAt, seenAny = 0, 0, 0, false
 
--- The Highlight button is in the list window and in Options: both say what a click will do
+-- The Highlight button is in What Am I Missing? and in Options: both say what a click will do
 function H.Label()
     local text = H.active and "Stop highlighting" or "Highlight in bags"
-    for _, f in ipairs({ ns.UI.frame or false, ns.Options and ns.Options.frame or false }) do
+    for _, f in ipairs({ ns.UI.missing or false, ns.Options and ns.Options.frame or false }) do
         if f and f.glow then f.glow:SetText(text) end
     end
 end
 
--- What's still to get for the Bring list: { {id, qty, have, short}, ... }. As on the Consumes list, a group is ready
+-- What's still to get for the Bring list: { {id, qty, have, short}, ... }. A group is ready
 -- when the bags hold enough of any one of its items; when none is, the first (the recommended one) is what to get.
 function H.Missing()
     local out = {}

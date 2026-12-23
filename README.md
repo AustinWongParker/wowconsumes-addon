@@ -36,8 +36,7 @@ Type `/wc` to open **WoW Consumes Options**.
   list for that spec in this version. The lists come with the addon and are refreshed with each release.
 - **Categories** (Flasks, Elixirs & Jujus, ...): click consumes to add them to the cards, and click again to take them
   out. Blue with a tick stacks; orange with a cross conflicts with another card, and the line under the cards says why.
-- **My Consumes - Custom**: save your cards as a named list, and click a list to bring it back. **Make into Custom List**
-  on the Consumes list saves one too. They're kept with the character. Pick an icon for a list from every consume's
+- **My Consumes - Custom**: save your cards as a named list, and click a list to bring it back. They're kept with the character. Pick an icon for a list from every consume's
   icon in the box where you name it (or later, with the note button beside it); to begin with it's the list's first
   consume's.
 - **–** beside the x shrinks the window to a small bar; click the bar to bring it back.
@@ -52,14 +51,15 @@ Type `/wc` to open **WoW Consumes Options**.
   listed as the parts to hand in for them, times how many you need, less the parts already in your bags.
 - **Export** gives your cards as one line to copy (Ctrl+C) and send to a friend. **Import** reads a friend's line, or one
   from wowconsumes.com's **Export for WoW Consumes** button (Ctrl+V, then Enter).
-- **Consumes list** shows the boss or imported list in full: how many you need, how many are in your bags, and other
-  items that do the same job ("or ..."). **Highlight in bags** there or in Options, or the potion button beside your
-  bags, makes them glow (gold for Bring, blue for Optional) and dims everything else until you close your bags. It
-  also says in chat what you're short of, and how many of each to get.
-- **What Am I Missing?** on the Consumes list shows the icon of each thing you're short of and how many more to get.
-  **Export to Auctionator** there copies just those as an Auctionator shopping list (Blasted Lands buffs as their
-  parts).
-- Drag the arrow at the bottom right of either window to resize it.
+- **What Am I Missing?** (at the bottom of Options, a right-click on the potion button beside your bags, or `/wc list`)
+  shows each thing on your list you're short of, with how many more to get and how many you have ("Get 3 more
+  (2/5)"). Under a Blasted Lands buff like R.O.I.D.S., a line for each part to hand in for it, with how many you need
+  and have. **Export to Auctionator** there copies just those as an Auctionator shopping list (Blasted Lands buffs as
+  their parts).
+- **Highlight in bags** in What Am I Missing? or Options, or the potion button beside your bags, makes your list's
+  items glow (gold for Bring, blue for Optional) and dims everything else until you close your bags. It also says in
+  chat what you're short of, and how many of each to get.
+- Drag the arrow at the bottom right of Options to resize it.
 
 Everything is saved for each character.
 
@@ -68,14 +68,14 @@ Everything is saved for each character.
 | Type | To |
 |---|---|
 | `/wc` (or `/wowconsumes`) | Open WoW Consumes Options |
-| `/wc list` | Show or hide the imported Consumes list |
+| `/wc list` | Show or hide What Am I Missing? (`/wc missing` too) |
 | `/wc import` | Open the Import box (`/wc import <string>` imports straight away) |
 | `/wc export` | Copy your cards as a string to share |
 | `/wc glow` | Turn the bag highlight on or off |
 | `/wc button` | Keep the Highlight button on screen where you drag it, for bag addons it can't attach to |
 | `/wc bags` | Say which bag support is active |
 | `/wc reset` | Put the windows, tabs, button and icons back to their first size and place |
-| `/wc clear` | Empty your cards and the Consumes list |
+| `/wc clear` | Empty your cards |
 | `/wc icons` | Turn the icons for missing consumes on or off (`/wc icons test` shows what they look like, as if you were missing everything) |
 | `/wc icons unlock` | Move the icons: drag them, then click the lock at their top right (or `/wc icons lock`) |
 
@@ -146,7 +146,7 @@ game calls the addon out of date. It will usually still work:
 ## For developers
 
 - `Parse.lua` reads the import string (no game calls). `Compat.lua` wraps the game calls that differ between
-  clients. `Skin.lua` gives every window wowconsumes.com's look. `UI.lua` is the Consumes list and Import box,
+  clients. `Skin.lua` gives every window wowconsumes.com's look. `UI.lua` is What Am I Missing? and the Import box,
   `Options.lua` the picker, `Custom.lua` the player's named lists, `Stack.lua` its stacking rules, `Reminder.lua` the icons for missing consumes,
   `Highlight.lua` the bag glow, and `Adapters/` has one file per bag addon. `Core.lua` holds events and `/wc`.
 - `Data.lua` is made from wowconsumes.com's own data (the consumes, categories and stacking rules of its Which

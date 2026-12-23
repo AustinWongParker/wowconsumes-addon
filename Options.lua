@@ -8,7 +8,7 @@ local C, UI, S, D, K = ns.C, ns.UI, ns.Stack, ns.Data, ns.Skin
 local O = {}
 ns.Options = O
 
-local WIDTH, HEIGHT, MIN_WIDTH, MIN_HEIGHT = 980, 720, 720, 480
+local WIDTH, HEIGHT, MIN_WIDTH, MIN_HEIGHT = 980, 720, 760, 480 -- 760: room for the checks and buttons along the bottom
 local CARD_W, CARD_H, CARD_GAP = 84, 88, 8
 local STRIP = 50                          -- the strip the cards are in, not counting the cards themselves
 local ROW, GAP, TAB = 30, 6, 32           -- the rows of consumes and bosses, and the categories
@@ -1141,9 +1141,9 @@ function O.Window()
         f.checks[n + 1] = Check(place[2], place[3], function() return ns.Reminder.Places()[place[1]] end,
             function(on) ns.Reminder.Places()[place[1]] = on end, "Show the icons here")
     end
-    f.list = UI.Button(f, "Consumes list", 116, true)
+    f.list = UI.Button(f, "What Am I Missing?", 150, true)
     f.list:SetPoint("BOTTOMRIGHT", -30, 14)
-    f.list:SetScript("OnClick", function() UI.Toggle() end)
+    f.list:SetScript("OnClick", function() UI.ToggleMissing() end)
     f.glow = UI.Button(f, "Highlight in bags", 148)
     f.glow:SetPoint("RIGHT", f.list, "LEFT", -6, 0)
     f.glow:SetScript("OnClick", function() ns.Highlight.Toggle() end)

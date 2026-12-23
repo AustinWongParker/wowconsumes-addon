@@ -552,7 +552,7 @@ page.bosses[1]:Click()
 SlashCmdList.WOWCONSUMES("clear")
 check("/wc clear empties the cards and the list", db.boss == nil and ns.plan == nil and #db.picks == 0)
 
--- The Consumes list follows the cards.
+-- The list follows the cards.
 page.bosses[1]:Click()
 local group = ns.plan.bring[1]
 local gone = db.picks[2]
@@ -632,11 +632,12 @@ check("reset puts them back", db.tabs == nil and order() == firstOrder)
 -- The player's own lists: saved under a name, brought back with a click, renamed, replaced and deleted.
 local U = ns.Custom
 O.Clear()
-ns.UI.Show()
-ns.UI.Refresh()
-check("nothing to save", not ns.UI.frame.save:IsEnabled())
+O.ShowSection(O.CUSTOM)
+f.pages[O.CUSTOM].Draw()
+check("nothing to save", not f.pages[O.CUSTOM].save:IsEnabled())
 O.Pick(13452) O.Pick(9206)
-ns.UI.frame.save:Click()
+f.pages[O.CUSTOM].Draw()
+f.pages[O.CUSTOM].save:Click()
 local box = WowConsumesName
 check("asks for a name", box:IsShown() and box.edit:GetText() == "My list 1")
 box.edit:SetText("  ")

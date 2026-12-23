@@ -56,12 +56,18 @@ end
 -- Slash commands with nothing imported.
 SlashCmdList.WOWCONSUMES("")
 check("/wc opens Options first", WowConsumesOptions and WowConsumesOptions:IsShown()
-    and not (WowConsumesFrame and WowConsumesFrame:IsShown()))
+    and not (WowConsumesMissing and WowConsumesMissing:IsShown()))
+-- 1.6.0: What Am I Missing? took the Consumes list's place
+check("no Consumes list any more", WowConsumesFrame == nil and WowConsumesOptions.list:GetText() == "What Am I Missing?")
 WowConsumesOptions.list:Click()
-check("its Consumes list button opens the list", WowConsumesFrame and WowConsumesFrame:IsShown())
+check("its What Am I Missing? button opens it", WowConsumesMissing and WowConsumesMissing:IsShown()
+    and WowConsumesFrame == nil)
+check("a Warrior's starting cards are the list", WowConsumesMissing.summary:GetText():find("Short of")
+    and WowConsumesMissing.export:IsEnabled() and WowConsumesMissing.glow:IsEnabled())
 SlashCmdList.WOWCONSUMES("list")
-check("/wc list toggles it", not WowConsumesFrame:IsShown())
-SlashCmdList.WOWCONSUMES("list")
+check("/wc list toggles it", not WowConsumesMissing:IsShown())
+SlashCmdList.WOWCONSUMES("missing")
+check("so does /wc missing", WowConsumesMissing:IsShown())
 SlashCmdList.WOWCONSUMES("clear")
 SlashCmdList.WOWCONSUMES("glow")
 check("glow without a list says so", stub.printed[#stub.printed]:find("pick a boss or import a list first"))
@@ -81,31 +87,23 @@ WowConsumesImport.edit:SetText("  " .. good .. "\n")
 ns.UI.DoImport()
 check("good import closes the box", not WowConsumesImport:IsShown())
 check("saved per character", WowConsumesCharDB.import == good)
-check("window shows the source", WowConsumesFrame.source:GetText():find("Chillhowl"))
+local m = WowConsumesMissing
+check("window shows the source", m.source:GetText():find("Chillhowl"), m.source:GetText())
 local text = {}
-for _, line in ipairs(WowConsumesFrame.lines) do
-    if line:IsShown() then text[#text + 1] = line.name:GetText() .. " | " .. line.count:GetText() .. " | " .. line.mark:GetText() end
+for _, r in ipairs(m.rows) do
+    if r:IsShown() then text[#text + 1] = r.name:GetText() .. " | " .. r.count:GetText() end
 end
 local all = table.concat(text, "\n")
-check("bring header", all:find("Bring"))
-check("optional header", all:find("Optional"))
-check("alternative shown as or", all:find("or|r |cffffffffItem Name 12820"), all)
+check("only what's missing: 13452 and 9206 are in the bags", #text == 1 and not all:find("13452")
+    and not all:find("9206") and not all:find("12820"), all)
 check("loading name", all:find("Item 99999 %(loading%)"), all)
-check("says how many more to get", all:find("Get 1 more|r  |cffa3abb5%(0/1%)"), all)
-check("a covered choice isn't flagged", all:find("not needed  %(1/2%)|r | \n"), all)
-check("ready says so", all:find("Ready|r"), all)
-check("short row glows", (function()
-    for _, line in ipairs(WowConsumesFrame.lines) do
-        if line:IsShown() and line.short:IsShown() then return true end
-    end
-end)())
-check("the glow pulses slowly: 1.6 s each way (1.5.0)", WowConsumesFrame.lines[1].fade:GetDuration() == 1.6)
-check("summary says how short", WowConsumesFrame.source:GetText():find("Short of %d+ of %d+"), WowConsumesFrame.source:GetText())
-check("ready mark", all:find("tick%.tga"))
-check("missing mark", all:find("cross%.tga"))
+check("the Consumes list's right column: how many more to get", all:find("Get 1 more|r  |cffa3abb5%(0/1%)"), all)
+check("summary says how short", m.summary:GetText():find("Short of .*1.* of 3 items"), m.summary:GetText())
+check("no glow on the rows", m.rows[1].short == nil and m.rows[1].pulse == nil)
+check("Highlight in bags there", m.glow:GetText() == "Highlight in bags" and m.glow:IsEnabled())
 
--- Hovering a line shows the item's tooltip.
-WowConsumesFrame.lines[2]._scripts.OnEnter(WowConsumesFrame.lines[2])
+-- Hovering a row shows the item's tooltip.
+m.rows[1]._scripts.OnEnter(m.rows[1])
 
 -- Highlight with the bags closed opens them.
 local opened = stub.bagsOpened or 0
@@ -165,7 +163,7 @@ for _, entry in ipairs(buttons) do
 end
 check("bag button hidden with the bags", not WowConsumesBagButton:IsShown())
 
--- The bag button toggles it too, and right-click opens the list.
+-- The bag button toggles it too, and right-click opens What Am I Missing?.
 WC_OPEN()
 stub.tick(0.3)
 if WC_NO_ANCHOR then
@@ -176,9 +174,9 @@ WowConsumesBagButton:Click("LeftButton")
 check("bag button turns it on", ns.Highlight.active)
 WowConsumesBagButton:Click("LeftButton")
 check("and off", not ns.Highlight.active)
-WowConsumesFrame:Hide()
+WowConsumesMissing:Hide()
 WowConsumesBagButton:Click("RightButton")
-check("right-click shows the list", WowConsumesFrame:IsShown())
+check("right-click shows What Am I Missing?", WowConsumesMissing:IsShown())
 WowConsumesBagButton._scripts.OnEnter(WowConsumesBagButton)
 
 -- Floating button, reset, clear, help.
