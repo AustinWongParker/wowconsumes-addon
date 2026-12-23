@@ -36,6 +36,9 @@ Type `/wc` to open **WoW Consumes Options**.
   list for that spec in this version. The lists come with the addon and are refreshed with each release.
 - **Categories** (Flasks, Elixirs & Jujus, ...): click consumes to add them to the cards, and click again to take them
   out. Blue with a tick stacks; orange with a cross conflicts with another card, and the line under the cards says why.
+  **Budget options** at the top right of a category shows, under each consume that has one, a cheaper, weaker
+  choice that does the same job, with a green arrow to it (the same budget options as wowconsumes.com, strongest
+  first). Its tooltip says what you give up; click it to add it to your cards. Click the button again to hide them.
 - **My Consumes - Custom**: save your cards as a named list, and click a list to bring it back. They're kept with the character. Pick an icon for a list from every consume's
   icon in the box where you name it (or later, with the note button beside it); to begin with it's the list's first
   consume's.
@@ -148,7 +151,7 @@ game calls the addon out of date. It will usually still work:
 - `Parse.lua` reads the import string (no game calls). `Compat.lua` wraps the game calls that differ between
   clients. `Skin.lua` gives every window wowconsumes.com's look. `UI.lua` is What Am I Missing? and the Import box,
   `Options.lua` the picker, `Custom.lua` the player's named lists, `Stack.lua` its stacking rules, `Reminder.lua` the icons for missing consumes,
-  `Highlight.lua` the bag glow, and `Adapters/` has one file per bag addon. `Core.lua` holds events and `/wc`.
+  `Highlight.lua` the bag glow, `Budget.lua` the budget options (made by `tests/make_budget.py` from the site's own), and `Adapters/` has one file per bag addon. `Core.lua` holds events and `/wc`.
 - `Data.lua` is made from wowconsumes.com's own data (the consumes, categories and stacking rules of its Which
   Consumes Stack? page). Don't edit it by hand: changes come from the website.
 - `Media/` holds the white rounded shapes the windows are drawn with, and the boss portraits.

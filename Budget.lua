@@ -1,0 +1,65 @@
+-- Made by tests/make_budget.py from wowconsumes.com's budget options (its app/budget.py). Don't edit by hand.
+
+local _, ns = ...
+local B = {}
+ns.Budget = B
+
+-- item ID -> its budget options, strongest first: { {item ID, name, icon, what you give up}, ... }
+B.items = {
+    [3826] = { { 3388, "Lesser Troll's Blood Elixir", "inv_potion_79", "+6 health every 5 sec instead of +12" } }, -- Troll's Blood Elixir
+    [5633] = { { 5631, "Rage Potion", "inv_potion_24", "~30 rage instead of ~45" } }, -- Great Rage Potion
+    [9155] = { { 250342, "Lesser Arcane Elixir", "inv_potion_107", "+15 Spell Damage instead of +20" } }, -- Arcane Elixir
+    [9187] = { { 8949, "Elixir of Agility", "inv_potion_93", "+15 Agility instead of +25" } }, -- Elixir of Greater Agility
+    [12404] = { { 7964, "Solid Sharpening Stone", "inv_stone_sharpeningstone_04", "+6 weapon damage instead of +8" }, { 2871, "Heavy Sharpening Stone", "inv_stone_sharpeningstone_03", "+4 weapon damage instead of +8" } }, -- Dense Sharpening Stone
+    [12451] = { { 9206, "Elixir of Greater Strength", "inv_potion_59", "+25 Strength instead of +30" } }, -- Juju Power
+    [12460] = { { 246948, "Distilled Firewater", "inv_potion_92", "+35 Attack Power instead of +40" }, { 12820, "Winterfall Firewater", "inv_potion_92", "+35 Attack Power instead of +40" } }, -- Juju Might
+    [12643] = { { 7965, "Solid Weightstone", "inv_stone_weightstone_04", "+6 weapon damage instead of +8" }, { 3241, "Heavy Weightstone", "inv_stone_weightstone_03", "+4 weapon damage instead of +8" } }, -- Dense Weightstone
+    [13442] = { { 5633, "Great Rage Potion", "inv_potion_21", "30 to 60 rage instead of 45 to 75, no +60 Strength" } }, -- Mighty Rage Potion
+    [13444] = { { 13443, "Superior Mana Potion", "inv_potion_74", "~1,200 mana instead of ~1,800" } }, -- Major Mana Potion
+    [13445] = { { 8951, "Elixir of Defense", "inv_potion_65", "+250 Armor instead of +450" } }, -- Elixir of Greater Defense
+    [13446] = { { 3928, "Superior Healing Potion", "inv_potion_53", "~1,000 health instead of ~1,750" } }, -- Major Healing Potion
+    [13452] = { { 9187, "Elixir of Greater Agility", "inv_potion_94", "no +2% crit" } }, -- Elixir of the Mongoose
+    [13454] = { { 9155, "Arcane Elixir", "inv_potion_30", "+20 Spell Damage instead of +35" } }, -- Greater Arcane Elixir
+    [13455] = { { 4623, "Lesser Stoneshield Potion", "inv_potion_67", "+1000 Armor instead of +2000" } }, -- Greater Stoneshield Potion
+    [13456] = { { 6050, "Frost Protection Potion", "inv_potion_13", "absorbs ~1,800 Frost damage instead of ~2,600" } }, -- Greater Frost Protection Potion
+    [13457] = { { 6049, "Fire Protection Potion", "inv_potion_16", "absorbs ~1,300 Fire damage instead of ~2,600" } }, -- Greater Fire Protection Potion
+    [13458] = { { 6052, "Nature Protection Potion", "inv_potion_06", "absorbs ~1,800 Nature damage instead of ~2,600" } }, -- Greater Nature Protection Potion
+    [13932] = { { 13927, "Cooked Glossy Mightfish", "inv_misc_monsterhead_03", "+30 Attack Power instead of +40" }, { 8364, "Mithril Head Trout", "inv_misc_fish_02", "+20 Attack Power instead of +40" } }, -- Poached Sunscale Salmon
+    [13933] = { { 13931, "Nightfin Soup", "inv_drink_17", "+22 Spell Damage instead of +28" }, { 6887, "Spotted Yellowtail", "inv_misc_fish_01", "+22 Spell Damage instead of +28" } }, -- Lobster Stew
+    [13934] = { { 13927, "Cooked Glossy Mightfish", "inv_misc_monsterhead_03", "+30 Attack Power instead of +40" }, { 8364, "Mithril Head Trout", "inv_misc_fish_02", "+20 Attack Power instead of +40" } }, -- Mightfish Steak
+    [13935] = { { 13931, "Nightfin Soup", "inv_drink_17", "+22 Spell Damage instead of +28" }, { 6887, "Spotted Yellowtail", "inv_misc_fish_01", "+22 Spell Damage instead of +28" } }, -- Baked Salmon
+    [18262] = { { 12404, "Dense Sharpening Stone", "inv_stone_sharpeningstone_05", "+8 weapon damage instead of +2% crit" }, { 12643, "Dense Weightstone", "inv_stone_weightstone_05", "+8 weapon damage instead of +2% crit, for blunt weapons" } }, -- Elemental Sharpening Stone
+    [20007] = { { 250340, "Lesser Mageblood Elixir", "inv_potion_126", "+6 mana every 5 sec instead of +12" } }, -- Mageblood Elixir
+    [20452] = { { 250065, "Savory Stag Sliders", "inv_misc_food_122_steak", "+15 Strength instead of +20" }, { 250074, "Bear Brisket", "inv_misc_food_47", "+10 Strength instead of +20" } }, -- Smoked Desert Dumplings
+    [20748] = { { 20747, "Lesser Mana Oil", "inv_potion_99", "+20 Healing instead of +30, +10 mana every 5 sec instead of +15" } }, -- Brilliant Mana Oil
+    [20749] = { { 20750, "Wizard Oil", "inv_potion_104", "+24 Spell Damage instead of +36, no +1% spell crit" } }, -- Brilliant Wizard Oil
+    [20750] = { { 20746, "Lesser Wizard Oil", "inv_potion_103", "+16 Spell Damage instead of +24" } }, -- Wizard Oil
+    [21151] = { { 21114, "Rumsey Rum Dark", "inv_drink_04", "+10 Stamina instead of +15" } }, -- Rumsey Rum Black Label
+    [241650] = { { 247242, "Superior Discolored Healing Potion", "inv_potion_39", "~2,000 health instead of ~3,500" } }, -- Major Discolored Healing Potion
+    [249870] = { { 249869, "Sunny Tea", "inv_drink_15", "+33 Healing instead of +44" }, { 249868, "Triage Tea", "inv_drink_15", "+22 Healing instead of +44" } }, -- Sage's Tea
+    [249876] = { { 249875, "Spicy Smoothie", "inv_drink_21_color04", "+15 Spirit instead of +20" }, { 249874, "Calcified Smoothie", "inv_drink_15_color01", "+10 Spirit instead of +20" } }, -- Wicked Smoothie
+    [250066] = { { 250076, "Raptor Rouladen", "inv_misc_food_meat_cooked_07", "+15 Intellect instead of +20" }, { 18254, "Runn Tum Tuber Surprise", "inv_misc_food_63", "+15 Intellect instead of +20" } }, -- Soaring Pamplona
+    [250067] = { { 250076, "Raptor Rouladen", "inv_misc_food_meat_cooked_07", "+15 Intellect instead of +20" }, { 18254, "Runn Tum Tuber Surprise", "inv_misc_food_63", "+15 Intellect instead of +20" } }, -- Bat Hachee
+    [250068] = { { 12218, "Monster Omelet", "inv_misc_food_06", "+15 Stamina instead of +20" }, { 17222, "Spider Sausage", "inv_misc_food_66", "+15 Stamina instead of +20" } }, -- Savory Turtle Stew
+    [250069] = { { 12212, "Jungle Stew", "inv_drink_17", "+15 Agility instead of +20" }, { 18045, "Tender Wolf Steak", "inv_misc_food_47", "+15 Agility instead of +20" } }, -- Flank au Poivre
+    [250070] = { { 250065, "Savory Stag Sliders", "inv_misc_food_122_steak", "+15 Strength instead of +20" }, { 250074, "Bear Brisket", "inv_misc_food_47", "+10 Strength instead of +20" } }, -- Bear Bruscitti
+    [250071] = { { 250065, "Savory Stag Sliders", "inv_misc_food_122_steak", "+15 Strength instead of +20" }, { 250074, "Bear Brisket", "inv_misc_food_47", "+10 Strength instead of +20" } }, -- Steaming Stag Steak
+    [250072] = { { 12212, "Jungle Stew", "inv_drink_17", "+15 Agility instead of +20" }, { 18045, "Tender Wolf Steak", "inv_misc_food_47", "+15 Agility instead of +20" } }, -- Swiftstrike Steak
+    [250075] = { { 250076, "Raptor Rouladen", "inv_misc_food_meat_cooked_07", "+15 Intellect instead of +20" }, { 18254, "Runn Tum Tuber Surprise", "inv_misc_food_63", "+15 Intellect instead of +20" } }, -- Prehistoric Pulled Raptor
+    [250081] = { { 12218, "Monster Omelet", "inv_misc_food_06", "+15 Stamina instead of +20" }, { 17222, "Spider Sausage", "inv_misc_food_66", "+15 Stamina instead of +20" } }, -- Clam Linguine
+    [250328] = { { 9187, "Elixir of Greater Agility", "inv_potion_94", "no +25 Intellect" }, { 9179, "Elixir of Greater Intellect", "inv_potion_10", "no +25 Agility" } }, -- Elixir of Cunning
+    [250329] = { { 250335, "Elixir of Greater Fortitude", "inv_potion_45", "no +500 Armor" } }, -- Elixir of the Phalanx
+    [250333] = { { 250332, "Cleric's Elixir", "inv_potion_139", "+30 Healing instead of +40" }, { 250331, "Lesser Cleric's Elixir", "inv_potion_128", "+20 Healing instead of +40" } }, -- Greater Cleric's Elixir
+    [250334] = { { 3825, "Elixir of Lesser Fortitude", "inv_potion_43", "+120 max health instead of +200" } }, -- Elixir of Fortitude
+    [250335] = { { 250334, "Elixir of Fortitude", "inv_potion_44", "+200 max health instead of +400" } }, -- Elixir of Greater Fortitude
+    [250337] = { { 9179, "Elixir of Greater Intellect", "inv_potion_10", "no +2% crit" } }, -- Elixir of the Owl
+    [250340] = { { 250339, "Minor Mageblood Elixir", "trade_alchemy_dpotion_a12", "+3 mana every 5 sec instead of +6" } }, -- Lesser Mageblood Elixir
+    [250341] = { { 20007, "Mageblood Elixir", "inv_potion_137", "+12 mana every 5 sec instead of +20" } }, -- Greater Mageblood Elixir
+    [250347] = { { 250346, "Elixir of Spirit", "inv_potion_115", "+10 Spirit instead of +18" } }, -- Elixir of Greater Spirit
+    [250351] = { { 9206, "Elixir of Greater Strength", "inv_potion_59", "no +2% crit" } }, -- Elixir of the Grizzly
+    [250353] = { { 3383, "Elixir of Wisdom", "inv_potion_06", "+3 Intellect instead of +6" } }, -- Elixir of Lesser Intellect
+    [250354] = { { 250353, "Elixir of Lesser Intellect", "inv_potion_43", "+6 Intellect instead of +10" } }, -- Elixir of Intellect
+    [250937] = { { 250936, "Superior Spellblasting Potion", "inv_misc_potiona2", "+33 Spell Damage instead of +47" } }, -- Major Spellblasting Potion
+    [250943] = { { 250942, "Superior Frenzy Potion", "inv_misc_potiona6", "+56 Attack Power instead of +80" }, { 250941, "Greater Frenzy Potion", "inv_potionf_1", "+40 Attack Power instead of +80" } }, -- Major Frenzy Potion
+    [250949] = { { 250948, "Superior Mender's Potion", "inv_misc_potiona3", "+62 Healing instead of +88" }, { 250947, "Greater Mender's Potion", "inv_potionf_3", "+44 Healing instead of +88" } }, -- Major Mender's Potion
+}

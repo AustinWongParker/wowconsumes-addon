@@ -727,6 +727,56 @@ check("saving again offers the icon it has", box.icon == "inv_potion_62")
 box:Hide()
 O.Clear()
 
+-- 1.7.0: Budget options, top right of each category's page: under each consume, a cheaper, weaker one, with an arrow
+local B = ns.Budget
+for id, alts in pairs(B.items) do
+    check("budget for a known consume " .. id, S.Item(id) ~= nil)
+    check("one or two options " .. id, #alts >= 1 and #alts <= 2)
+    for _, alt in ipairs(alts) do
+        check("each named, with an icon and what it gives up " .. id, type(alt[1]) == "number" and alt[1] ~= id
+            and #alt[2] > 0 and #alt[3] > 0 and #alt[4] > 0)
+    end
+end
+db.budget = nil
+O.ShowSection(2) -- Elixirs & Jujus
+local elixirs = f.pages[2]
+local function chipOn(pageFrame, id, budget)
+    for _, c in ipairs(O.chips[id] or {}) do
+        if c:GetParent() == pageFrame and (c.budget == true) == (budget == true) then return c end
+    end
+end
+local mongoose = chipOn(elixirs, 13452)
+check("a Budget options button, top right", elixirs.budget and elixirs.budget:GetText() == "Budget options"
+    and elixirs.budget._point[1] == "TOPRIGHT")
+check("off to begin with: none shown", #mongoose.budgets == 1 and not mongoose.budgets[1]:IsShown())
+local shortPage = elixirs:GetHeight()
+elixirs.budget:Click()
+check("a click turns them on, kept per character", db.budget == true and elixirs.budget:GetText() == "Budget options: on")
+local cheap = mongoose.budgets[1]
+check("Mongoose's: Elixir of Greater Agility, under it", cheap:IsShown() and cheap.itemID == 9187
+    and cheap.text:GetText():find("Budget", 1, true) and cheap.text:GetText():find("Elixir of Greater Agility", 1, true))
+local _, mx, my = unpack(mongoose._point)
+local _, bx, by = unpack(cheap._point)
+check("set in, a row down", bx == mx + 30 and by == my - 36, mx .. "," .. my .. " " .. bx .. "," .. by)
+check("an arrow down into it", cheap.down:IsShown() ~= false and cheap.head._texture:find("Arrow")
+    and cheap.down._height and cheap.down._height > 0)
+check("the page grows to fit them", elixirs:GetHeight() > shortPage)
+cheap:Click()
+check("clicking one picks it", db.picks[#db.picks] == 9187)
+local greater = chipOn(elixirs, 9187)
+local unknown = greater.budgets[1]
+check("one the addon has no details for still shows", unknown.itemID == 8949 and unknown:IsShown())
+local before = #db.picks
+unknown:Click()
+check("but can't go on a card", #db.picks == before)
+unknown._scripts.OnEnter(unknown)
+O.ShowSection(1) -- Flasks: the same setting
+check("on in every category", f.pages[1].budget:GetText() == "Budget options: on")
+O.ShowSection(2)
+elixirs.budget:Click()
+check("again: off", db.budget == nil and not cheap:IsShown() and elixirs:GetHeight() == shortPage)
+O.Clear()
+
 -- Every consume on the site has a name, an icon, and a kind the reminder understands.
 local kinds = { buff = true, weapon = true, fed = true, carry = true }
 for id, i in pairs(ns.Data.items) do

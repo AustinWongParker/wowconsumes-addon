@@ -456,19 +456,124 @@ local function MakeChip(parent, id, note)
     return c
 end
 
+-- ------------------------------------------------------------------ budget options
+
+-- Under a consume, with Budget options on: a cheaper, weaker one that does its job (wowconsumes.com's budget options,
+-- Budget.lua), set in, with a green arrow from the consume above down into it.
+local INDENT = 30                          -- how far in a budget option sits under its consume
+local GREEN = K.TRIAD_GREEN                -- the tan's triad: apart from the site's blue and orange
+local GREEN_TEXT = string.format("|cff%02x%02x%02x", GREEN[1] * 255, GREEN[2] * 255, GREEN[3] * 255)
+local WHITE = "Interface\\Buttons\\WHITE8X8"
+
+function O.BudgetOn()
+    return ns.db.budget == true
+end
+
+local function MakeBudget(page, alt)
+    local id, name, icon, note = alt[1], alt[2], alt[3], alt[4]
+    local c
+    if S.Item(id) then
+        c = MakeChip(page, id, "Budget option: " .. note) -- picked with a click or a drag, like any consume
+    else
+        -- one the addon has no details for, so it can't go on a card: shown for what to buy
+        c = MakeRow(page, name, "Interface\\Icons\\" .. icon)
+        c.itemID = id
+        c:SetScript("OnEnter", function(self)
+            ItemTooltip(self, "Budget option: " .. note .. "\nThe addon has no details for it, so it can't go on a card.",
+                GREEN)
+        end)
+    end
+    c.budget, c.note = true, note
+    c.text:SetText(GREEN_TEXT .. "Budget|r  " .. name)
+    -- the arrow: down from the consume above (or the budget option above), then across, to a head pointing in
+    c.down = c:CreateTexture(nil, "ARTWORK")
+    c.down:SetTexture(WHITE)
+    c.down:SetVertexColor(GREEN[1], GREEN[2], GREEN[3], 0.9)
+    c.down:SetWidth(2)
+    c.down:SetPoint("BOTTOM", c, "LEFT", 16 - INDENT, -1)
+    c.across = c:CreateTexture(nil, "ARTWORK")
+    c.across:SetTexture(WHITE)
+    c.across:SetVertexColor(GREEN[1], GREEN[2], GREEN[3], 0.9)
+    c.across:SetHeight(2)
+    c.across:SetPoint("LEFT", c, "LEFT", 15 - INDENT, 0)
+    c.across:SetPoint("RIGHT", c, "LEFT", -6, 0)
+    c.head = c:CreateTexture(nil, "ARTWORK")
+    c.head:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
+    c.head:SetVertexColor(GREEN[1], GREEN[2], GREEN[3], 1)
+    c.head:SetSize(10, 10)
+    c.head:SetPoint("LEFT", c, "LEFT", -9, 0)
+    c:Hide()
+    return c
+end
+
+-- The page's chips in columns, from y down, each with its budget options under it while they're on. Returns where
+-- the next thing goes.
+local function BudgetGrid(chips, y, width)
+    local cols, w = Columns(width, 185)
+    local on = O.BudgetOn()
+    for first = 1, #chips, cols do
+        local most = 0
+        for k = first, math.min(first + cols - 1, #chips) do
+            local c = chips[k]
+            local x = (k - first) * (w + GAP)
+            c:SetWidth(w)
+            c:ClearAllPoints()
+            c:SetPoint("TOPLEFT", x, -y)
+            for n, b in ipairs(c.budgets) do
+                b:SetShown(on)
+                if on then
+                    b:SetWidth(w - INDENT)
+                    b:ClearAllPoints()
+                    b:SetPoint("TOPLEFT", x + INDENT, -y - n * (ROW + GAP))
+                    -- the first reaches up to the consume, the next to the one above it
+                    b.down:SetHeight(ROW / 2 + GAP + (n > 1 and ROW / 2 or 0) + 1)
+                end
+            end
+            if on then most = math.max(most, #c.budgets) end
+        end
+        y = y + (most + 1) * (ROW + GAP)
+    end
+    return y
+end
+
 local function MakeSection(parent, section)
     local page, rows = CreateFrame("Frame", nil, parent), {}
+    -- top right: shows or hides the budget options under every consume (every category's, kept per character)
+    page.budget = UI.Button(page, "Budget options", 140, true)
+    page.budget:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, 0)
+    page.budget:SetScript("OnClick", function()
+        ns.db.budget = not O.BudgetOn() or nil
+        O.Layout()
+    end)
+    page.budget:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(O.BudgetOn() and "Hide the budget options"
+            or "Show a cheaper, weaker choice under each consume that has one, from wowconsumes.com", 1, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    page.budget:SetScript("OnLeave", HideTooltip)
     for n, row in ipairs(section.rows) do
         rows[n] = { head = Heading(page, row[1]), chips = {} }
         for k, id in ipairs(row[3]) do
-            rows[n].chips[k] = MakeChip(page, id, row[2])
+            local c = MakeChip(page, id, row[2])
+            c.budgets = {}
+            for m, alt in ipairs(ns.Budget and ns.Budget.items[id] or {}) do
+                c.budgets[m] = MakeBudget(page, alt)
+            end
+            rows[n].chips[k] = c
         end
     end
     function page.Layout(width)
-        local y = 0
+        local on = O.BudgetOn()
+        page.budget:SetText(on and "Budget options: on" or "Budget options")
+        if on then K.Tint(page.budget, GREEN) else
+            page.budget.tint = nil
+            page.budget:GetScript("OnEnable")(page.budget)
+        end
+        local y = 32 -- under the Budget options button
         for _, row in ipairs(rows) do
             row.head:SetPoint("TOPLEFT", 0, -y)
-            y = Grid(row.chips, y + 22, width, 185) + 12
+            y = BudgetGrid(row.chips, y + 22, width) + 12
         end
         page:SetSize(width, y)
     end
@@ -1299,7 +1404,7 @@ function O.ScrollToFound()
     local top
     for id in pairs(O.found or {}) do
         for _, c in ipairs(O.chips[id] or {}) do
-            if c:GetParent() == page then
+            if c:GetParent() == page and c:IsShown() then
                 local y = select(5, c:GetPoint())
                 if type(y) == "number" and (not top or -y < top) then top = -y end
             end

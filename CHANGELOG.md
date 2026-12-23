@@ -1,5 +1,14 @@
 # WoW Consumes
 
+## 1.7.0
+
+- **Budget options** at the top right of each category in Options (Flasks, Elixirs & Jujus, Potions, ...). Click it
+  and, under each consume that has one, a green arrow points down to a cheaper, weaker choice that does the same job,
+  marked **Budget**: Elixir of Greater Agility under Elixir of the Mongoose, Winterfall Firewater under Juju Might.
+  They're wowconsumes.com's own budget options. The tooltip says what you give up ("no +2% crit"), and a click adds
+  it to your cards. A few are ones the addon has no details for yet: those show what to buy, but can't go on a card.
+  Click **Budget options: on** to hide them again; the choice is kept for the character.
+
 ## 1.6.1
 
 - **What Am I Missing?** at the bottom of Options is purple now, so it stands apart from the tan **Highlight in bags**
