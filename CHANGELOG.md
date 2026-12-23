@@ -1,5 +1,16 @@
 # WoW Consumes
 
+## 1.5.0
+
+- **An icon for each custom list.** When you name a list (**Save my cards as a list** or **Make into Custom List**),
+  pick its icon from every consume's icon. The note button beside a list renames it or changes its icon. Lists you already
+  have keep showing their first consume's icon until you pick one.
+- **Blasted Lands buffs in Auctionator lists.** R.O.I.D.S., Lung Juice Cocktail, Ground Scorpok Assay, Cerebral Cortex
+  Compound and Gizzard Gum aren't sold, so the Auctionator lists (beside the cards in Options, and **Export to
+  Auctionator** in What Am I Missing?) now list the parts to hand in instead: how many each one takes, times how many
+  you need, less the parts already in your bags. Parts two buffs share are added up.
+- The orange glow on the Consumes list pulses half as fast.
+
 ## 1.4.2
 
 - A consume icon now goes away when you use something else that takes its spot, even if you didn't pick it: Juju

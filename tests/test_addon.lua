@@ -99,6 +99,7 @@ check("short row glows", (function()
         if line:IsShown() and line.short:IsShown() then return true end
     end
 end)())
+check("the glow pulses slowly: 1.6 s each way (1.5.0)", WowConsumesFrame.lines[1].fade:GetDuration() == 1.6)
 check("summary says how short", WowConsumesFrame.source:GetText():find("Short of %d+ of %d+"), WowConsumesFrame.source:GetText())
 check("ready mark", all:find("tick%.tga"))
 check("missing mark", all:find("cross%.tga"))

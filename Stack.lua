@@ -162,6 +162,47 @@ function S.Reminders(picks)
     return out
 end
 
+-- Blasted Lands buffs aren't sold: you hand in monster parts for one at a time. item -> what one hand-in takes, from
+-- the site's guides (content/consumables.json): { {id, name, qty}, ... }
+S.TURNINS = {
+    [8410] = { { 8391, "Snickerfang Jowl", 3 }, { 8392, "Blasted Boar Lung", 2 }, { 8393, "Scorpok Pincer", 1 } },
+    [8411] = { { 8392, "Blasted Boar Lung", 3 }, { 8393, "Scorpok Pincer", 2 }, { 8394, "Basilisk Brain", 1 } },
+    [8412] = { { 8393, "Scorpok Pincer", 3 }, { 8396, "Vulture Gizzard", 2 }, { 8392, "Blasted Boar Lung", 1 } },
+    [8423] = { { 8394, "Basilisk Brain", 10 }, { 8396, "Vulture Gizzard", 2 } },
+    [8424] = { { 8396, "Vulture Gizzard", 10 }, { 8391, "Snickerfang Jowl", 2 } },
+}
+
+-- What to buy for a list of { {id =, qty =}, ... }: the same, except a Blasted Lands buff becomes its parts, times
+-- how many, less the parts already in the bags. Parts two buffs share are added up into one line.
+-- count(id): how many the bags hold. Returns { {id =, qty =, name =}, ... }, in the list's order.
+function S.Shopping(entries, count)
+    local out, parts = {}, {}
+    for _, e in ipairs(entries) do
+        local turnin = S.TURNINS[e.id]
+        if turnin then
+            for _, p in ipairs(turnin) do
+                local line = parts[p[1]]
+                if not line then
+                    line = { id = p[1], qty = 0, name = p[2] }
+                    parts[p[1]] = line
+                    out[#out + 1] = line
+                end
+                line.qty = line.qty + p[3] * (e.qty or 1)
+            end
+        else
+            out[#out + 1] = { id = e.id, qty = e.qty or 1 }
+        end
+    end
+    local kept = {}
+    for _, line in ipairs(out) do
+        if parts[line.id] == line then
+            line.qty = line.qty - ((count and count(line.id)) or 0)
+        end
+        if line.qty > 0 then kept[#kept + 1] = line end
+    end
+    return kept
+end
+
 -- The picks to start with when this character has none saved
 function S.Default()
     local _, class = UnitClass("player")

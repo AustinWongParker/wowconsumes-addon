@@ -4,6 +4,7 @@ local _, ns = ...
 local C, Parse = ns.C, ns.Parse
 local UI = {}
 ns.UI = UI
+UI.PULSE = 1.6 -- seconds for the orange glow on a short row to fade out, and the same to come back
 
 local READY = "|T" .. ns.Skin.TICK .. ":14:14|t"
 local MISSING = "|T" .. ns.Skin.CROSS .. ":14:14|t"
@@ -21,12 +22,13 @@ UI.Panel, UI.Button = Panel, Button
 -- An Auctionator shopping list: "name^term^term", pasted in Auctionator's Shopping tab under Import. A term is
 -- Auctionator's advanced search, 14 fields split by ";": the exact name in quotes, then category, item levels, levels,
 -- crafted levels, prices, quality, tier, expansion and, last, how many to buy. Importing a list of the same name
--- again replaces its items. entries: { {id =, qty =}, ... }
+-- again replaces its items. entries: { {id =, qty =}, ... }. A Blasted Lands buff is listed as the parts to hand
+-- in for it, less those in the bags (Stack.Shopping).
 function ns.AuctionatorString(listName, entries)
     local terms = { listName }
-    for _, e in ipairs(entries) do
+    for _, e in ipairs(ns.Stack.Shopping(entries, C.ItemCount)) do
         local i = ns.Stack.Item(e.id)
-        local name = C.ItemInfo(e.id) or (i and i.name)
+        local name = C.ItemInfo(e.id) or (i and i.name) or e.name
         if name then
             name = name:gsub("[%^;\"]", "") -- these would break the string
             terms[#terms + 1] = '"' .. name .. '"' .. string.rep(";", 13) .. (e.qty or 1)
@@ -167,8 +169,8 @@ local function Line(f, i)
     local fade = pulse:CreateAnimation("Alpha")
     fade:SetFromAlpha(1)
     fade:SetToAlpha(0.35)
-    fade:SetDuration(0.8)
-    line.pulse = pulse
+    fade:SetDuration(UI.PULSE)
+    line.pulse, line.fade = pulse, fade
     line.short:Hide()
     line.bar:Hide()
     line:SetScript("OnEnter", function(self)

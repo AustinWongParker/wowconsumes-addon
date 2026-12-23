@@ -37,7 +37,9 @@ Type `/wc` to open **WoW Consumes Options**.
 - **Categories** (Flasks, Elixirs & Jujus, ...): click consumes to add them to the cards, and click again to take them
   out. Blue with a tick stacks; orange with a cross conflicts with another card, and the line under the cards says why.
 - **My Consumes - Custom**: save your cards as a named list, and click a list to bring it back. **Make into Custom List**
-  on the Consumes list saves one too. They're kept with the character.
+  on the Consumes list saves one too. They're kept with the character. Pick an icon for a list from every consume's
+  icon in the box where you name it (or later, with the note button beside it); to begin with it's the list's first
+  consume's.
 - **–** beside the x shrinks the window to a small bar; click the bar to bring it back.
 - Drag the tabs on the left into the order you like.
 - Click a card to take it out; the next consume you pick goes in its place. Every click on the **+** adds another empty card.
@@ -46,7 +48,8 @@ Type `/wc` to open **WoW Consumes Options**.
 - **Undo** brings back the list a boss, an import or Clear replaced.
 - **Auctionator** (beside the cards) gives your cards as an Auctionator shopping list, with how many of each to buy:
   copy it (Ctrl+C), then in Auctionator's Shopping tab click **Import** and paste it (Ctrl+V). Importing it again
-  replaces that list, so it stays the same as your cards.
+  replaces that list, so it stays the same as your cards. Blasted Lands buffs like R.O.I.D.S. aren't sold, so they're
+  listed as the parts to hand in for them, times how many you need, less the parts already in your bags.
 - **Export** gives your cards as one line to copy (Ctrl+C) and send to a friend. **Import** reads a friend's line, or one
   from wowconsumes.com's **Export for WoW Consumes** button (Ctrl+V, then Enter).
 - **Consumes list** shows the boss or imported list in full: how many you need, how many are in your bags, and other
@@ -54,7 +57,8 @@ Type `/wc` to open **WoW Consumes Options**.
   bags, makes them glow (gold for Bring, blue for Optional) and dims everything else until you close your bags. It
   also says in chat what you're short of, and how many of each to get.
 - **What Am I Missing?** on the Consumes list shows the icon of each thing you're short of and how many more to get.
-  **Export to Auctionator** there copies just those as an Auctionator shopping list.
+  **Export to Auctionator** there copies just those as an Auctionator shopping list (Blasted Lands buffs as their
+  parts).
 - Drag the arrow at the bottom right of either window to resize it.
 
 Everything is saved for each character.

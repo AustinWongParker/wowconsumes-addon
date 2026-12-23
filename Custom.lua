@@ -9,7 +9,8 @@ ns.Custom = U
 U.KIND = "Custom" -- in place of a spec in ns.db.boss, while one of these lists is on the cards
 local LONGEST = 40
 
--- Each is { name = "Raid night", list = an import string }, in the order they were saved.
+-- Each is { name = "Raid night", list = an import string, icon = a consume's icon or nil for its first consume's },
+-- in the order they were saved.
 function U.All()
     ns.db.custom = ns.db.custom or {}
     return ns.db.custom
@@ -36,8 +37,41 @@ function U.Plan(l)
     return Parse.parse(l.list)
 end
 
--- Saves what's on the cards under a name, over the list that has it already.
-function U.Save(name)
+-- The icon a list shows: the one picked for it, or else its first consume's
+function U.Icon(l)
+    if l.icon then return l.icon end
+    local plan = U.Plan(l)
+    local first = plan and ns.Stack.Item((ns.Stack.FromPlan(plan))[1] or 0)
+    return first and first.icon or "inv_misc_questionmark"
+end
+
+-- Every consume's icon, once each: the categories' in their order, then the boss lists' others
+local icons
+function U.Icons()
+    if icons then return icons end
+    icons = {}
+    local seen = {}
+    local function add(id)
+        local i = ns.Stack.Item(id)
+        if i and i.icon and not seen[i.icon] then
+            seen[i.icon] = true
+            icons[#icons + 1] = i.icon
+        end
+    end
+    for _, section in ipairs(ns.Data.sections) do
+        for _, row in ipairs(section.rows) do
+            for _, id in ipairs(row[3]) do add(id) end
+        end
+    end
+    local rest = {}
+    for id in pairs(ns.Bosses and ns.Bosses.items or {}) do rest[#rest + 1] = id end
+    table.sort(rest)
+    for _, id in ipairs(rest) do add(id) end
+    return icons
+end
+
+-- Saves what's on the cards under a name, over the list that has it already. icon: nil for its first consume's.
+function U.Save(name, icon)
     name = Clean(name)
     local p = ns.plan
     local list = Parse.build({ boss = ns.MINE, class = p.class, spec = p.spec, top = p.top, bring = p.bring,
@@ -47,7 +81,7 @@ function U.Save(name)
         l = {}
         table.insert(U.All(), l)
     end
-    l.name, l.list = name, list
+    l.name, l.list, l.icon = name, list, icon
     ns.db.boss, ns.db.from = { name, U.KIND }, name
     UI.Refresh()
     ns.Options.Changed()
@@ -61,10 +95,11 @@ function U.Load(l)
     ns.db.from = l.name
 end
 
-function U.Rename(l, name)
+function U.Rename(l, name, icon)
     if U.On() == l.name then ns.db.boss[1] = Clean(name) end
     if ns.db.from == l.name then ns.db.from = Clean(name) end
     l.name = Clean(name)
+    l.icon = icon
     UI.Refresh()
     ns.Options.Changed()
 end
@@ -81,11 +116,73 @@ end
 
 -- ------------------------------------------------------------------ the box that asks for a name
 
--- title: what it's for. name: what's in it to begin with. taken(name): why it can't be that, or nil. done(name).
-local function Ask(title, name, taken, done)
+-- The icons to pick from, in a scrolling grid under the name. The first is the list's first consume's, and keeps
+-- following it as the list changes.
+local CELL, CELL_GAP, ACROSS, ROWS_SHOWN = 30, 4, 10, 4
+
+local function ShowPicked(box)
+    for _, b in ipairs(box.cells) do
+        b.ring:SetShown(b.choice == box.icon)
+    end
+    local auto = box.list and U.Icon({ list = box.list.list }) or "inv_misc_questionmark"
+    box.cells[1].icon:SetTexture("Interface\\Icons\\" .. auto)
+    box.preview:SetTexture("Interface\\Icons\\" .. (box.icon or auto))
+end
+
+local function MakeIcons(box)
+    local label = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    label:SetPoint("TOPLEFT", 24, -112)
+    label:SetText("Icon")
+    K.Color(label, K.DIM)
+    box.preview = K.Icon(box, 20)
+    box.preview:SetPoint("LEFT", label, "RIGHT", 8, 0)
+    local scroll, child = K.Scroll(box, "WowConsumesNameIcons")
+    scroll:SetPoint("TOPLEFT", 24, -132)
+    scroll:SetSize(ACROSS * (CELL + CELL_GAP) - CELL_GAP, ROWS_SHOWN * (CELL + CELL_GAP) - CELL_GAP)
+    box.iconScroll = scroll
+    box.cells = {}
+    local choices = { false }
+    for _, icon in ipairs(U.Icons()) do choices[#choices + 1] = icon end
+    for n, choice in ipairs(choices) do
+        local b = CreateFrame("Button", nil, child)
+        b:SetSize(CELL, CELL)
+        local col, row = (n - 1) % ACROSS, math.floor((n - 1) / ACROSS)
+        b:SetPoint("TOPLEFT", col * (CELL + CELL_GAP), -row * (CELL + CELL_GAP))
+        b.choice = choice or nil
+        b.icon = K.Icon(b, CELL - 4)
+        b.icon:SetPoint("CENTER")
+        b.icon:SetTexture("Interface\\Icons\\" .. (choice or "inv_misc_questionmark"))
+        b.ring = b:CreateTexture(nil, "OVERLAY")
+        b.ring:SetAllPoints()
+        b.ring:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
+        b.ring:SetBlendMode("ADD")
+        b.ring:SetVertexColor(K.FIND[1], K.FIND[2], K.FIND[3], 1)
+        b.ring:SetTexCoord(0.2, 0.8, 0.2, 0.8)
+        b.ring:Hide()
+        K.Hover(b, 6)
+        b:SetScript("OnClick", function(self)
+            box.icon = self.choice
+            ShowPicked(box)
+        end)
+        b:SetScript("OnEnter", function(self)
+            if self.choice then return end
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText("Its first consume's icon")
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        box.cells[n] = b
+    end
+    child:SetSize(scroll:GetWidth(), math.ceil(#choices / ACROSS) * (CELL + CELL_GAP))
+end
+
+-- title: what it's for. name: what's in it to begin with. icon: the icon picked to begin with (nil: its first
+-- consume's). list: the list whose first consume that is, if there's one yet. taken(name): why it can't be that, or
+-- nil. done(name, icon).
+local function Ask(title, name, icon, list, taken, done)
     local box = U.box
     if not box then
-        box = UI.Panel("WowConsumesName", 380, 172)
+        box = UI.Panel("WowConsumesName", 400, 330)
         U.box = box
         box:SetPoint("CENTER", 0, 120)
         box:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -96,7 +193,7 @@ local function Ask(title, name, taken, done)
         box.edit:SetAutoFocus(true)
         box.edit:SetMaxLetters(LONGEST)
         box.error = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        box.error:SetPoint("TOPLEFT", 24, -90)
+        box.error:SetPoint("TOPLEFT", 24, -88)
         box.error:SetPoint("RIGHT", -24, 0)
         box.error:SetJustifyH("LEFT")
         K.Color(box.error, K.BAD)
@@ -107,6 +204,7 @@ local function Ask(title, name, taken, done)
         cancel:SetScript("OnClick", function() box:Hide() end)
         box.edit:SetScript("OnEscapePressed", function() box:Hide() end)
         box.edit:SetScript("OnEnterPressed", function() box.ok:Click() end)
+        MakeIcons(box)
         box.edit:SetScript("OnTextChanged", function(_, byUser)
             if byUser then
                 box.error:SetText("")
@@ -116,6 +214,9 @@ local function Ask(title, name, taken, done)
         end)
     end
     box.title:SetText(title)
+    box.icon, box.list = icon, list
+    ShowPicked(box)
+    box.iconScroll:ScrollTo(0)
     box.error:SetText("")
     box.ok:SetText("Save")
     box.warned = nil
@@ -130,7 +231,7 @@ local function Ask(title, name, taken, done)
             return
         end
         box:Hide()
-        done(text)
+        done(text, box.icon)
     end)
     box.edit:SetText(name)
     box:Show()
@@ -149,18 +250,21 @@ function U.AskSave()
         name = ns.db.boss[1] .. ", " .. ns.db.boss[2]
         if ns.db.boss.class then name = name .. " " .. ns.C.ClassName(ns.db.boss.class) end
     end
-    Ask("Name this list", name:sub(1, LONGEST), function(text)
+    local _, same = U.Find(name)
+    local cards = { list = Parse.build({ boss = ns.MINE, class = ns.plan.class, spec = ns.plan.spec, top = ns.plan.top,
+        bring = ns.plan.bring, optional = ns.plan.optional }) }
+    Ask("Name this list", name:sub(1, LONGEST), same and same.icon, cards, function(text)
         if U.Find(text) then return "You already have a list with this name. Replace it?", true end
-    end, function(text)
-        U.Save(text)
+    end, function(text, icon)
+        U.Save(text, icon)
         ns.Options.Show()
         ns.Options.ShowSection(ns.Options.CUSTOM)
     end)
 end
 
 function U.AskRename(l)
-    Ask("Rename this list", l.name, function(text)
+    Ask("Rename this list", l.name, l.icon, l, function(text)
         local _, other = U.Find(text)
         if other and other ~= l then return "You already have a list with this name." end
-    end, function(text) U.Rename(l, text) end)
+    end, function(text, icon) U.Rename(l, text, icon) end)
 end

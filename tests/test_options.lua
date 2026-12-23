@@ -685,6 +685,45 @@ mine.rows[1].delete._scripts.OnLeave(mine.rows[1].delete)
 mine.rows[1].delete:Click()
 mine.rows[1].delete:Click()
 check("deleted", #saved == 1 and saved[1].name == "Dungeons" and not mine.rows[2]:IsShown() and #db.picks == 3)
+
+-- 1.5.0: an icon for each list, picked in the box that names it. To begin with, its first consume's.
+local row = mine.rows[1]
+check("its first consume's icon to begin with", saved[1].icon == nil
+    and row.icon._texture == "Interface\\Icons\\" .. S.Item(13452).icon, row.icon._texture)
+row.rename:Click()
+check("every consume's icon to pick from", #box.cells == #U.Icons() + 1 and #U.Icons() > 50, #box.cells)
+local once = {}
+for _, icon in ipairs(U.Icons()) do
+    check("each icon once", not once[icon], icon)
+    once[icon] = true
+end
+check("its first consume's is picked", box.cells[1].ring:IsShown() and box.icon == nil
+    and box.cells[1].icon._texture == "Interface\\Icons\\" .. S.Item(13452).icon)
+local titans
+for _, b in ipairs(box.cells) do
+    if b.choice == "inv_potion_62" then titans = b end
+end
+titans:Click()
+check("picking one rings it", titans.ring:IsShown() and not box.cells[1].ring:IsShown()
+    and box.preview._texture == "Interface\\Icons\\inv_potion_62")
+box.ok:Click()
+check("kept with the list", saved[1].icon == "inv_potion_62" and saved[1].name == "Dungeons"
+    and row.icon._texture == "Interface\\Icons\\inv_potion_62")
+row.rename:Click()
+check("shown picked next time", titans.ring:IsShown() and box.icon == "inv_potion_62")
+box.cells[1]:Click()
+box.ok:Click()
+check("back to its first consume's", saved[1].icon == nil
+    and row.icon._texture == "Interface\\Icons\\" .. S.Item(13452).icon)
+row:Click()
+mine.save:Click()
+titans:Click()
+box.ok:Click() -- same name: asks first
+box.ok:Click()
+check("picked when saving, over the same name", saved[1].icon == "inv_potion_62" and #saved == 1)
+mine.save:Click()
+check("saving again offers the icon it has", box.icon == "inv_potion_62")
+box:Hide()
 O.Clear()
 
 -- Every consume on the site has a name, an icon, and a kind the reminder understands.

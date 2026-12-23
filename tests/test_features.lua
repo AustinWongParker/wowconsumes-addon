@@ -184,9 +184,36 @@ local copied = WowConsumesLink.edit:GetText()
 check("exports to Auctionator", WowConsumesLink:IsShown() and copied:sub(1, 23) == "WoW Consumes - Missing^", copied)
 local terms = 0
 for _ in copied:gmatch("%^") do terms = terms + 1 end
-check("one term per missing item", terms == #missing)
+local roids
+for _, e in ipairs(missing) do if e.id == 8410 then roids = e end end
+check("R.O.I.D.S. is missing", roids and roids.short == 1)
+check("one term per thing to buy: R.O.I.D.S. is its 3 parts", terms == #missing + 2, terms)
+-- 1.5.0: a Blasted Lands buff is bought as the parts to hand in for it
+check("not R.O.I.D.S. itself", not copied:find('"Item Name 8410"', 1, true), copied)
+check("its parts, times how many", copied:find('"Item Name 8391"' .. string.rep(";", 13) .. "3", 1, true)
+    and copied:find('"Item Name 8392"' .. string.rep(";", 13) .. "2", 1, true)
+    and copied:find('"Item Name 8393"' .. string.rep(";", 13) .. "1", 1, true), copied)
 check("with how many to buy", copied:find('"Item Name ' .. missing[1].id .. '"' .. string.rep(";", 13) .. missing[1].short, 1, true))
 WowConsumesLink:Hide()
+local S = ns.Stack
+local function line(list, id)
+    for _, e in ipairs(list) do if e.id == id then return e.qty end end
+end
+local shop = S.Shopping({ { id = 8410, qty = 2 }, { id = 8411, qty = 1 }, { id = 13452, qty = 5 } })
+check("two of them: twice the parts", line(shop, 8391) == 6 and line(shop, 8393) == 2 + 2)
+check("parts two buffs share are added up", line(shop, 8392) == 4 + 3 and line(shop, 8394) == 1)
+check("other items as they were", line(shop, 13452) == 5 and not line(shop, 8410) and not line(shop, 8411))
+check("in the list's order", shop[1].id == 8391 and shop[#shop].id == 13452)
+check("named even before the game knows them", shop[1].name == "Snickerfang Jowl")
+local held = { [8391] = 4, [8393] = 9 }
+shop = S.Shopping({ { id = 8410, qty = 2 } }, function(id) return held[id] or 0 end)
+check("less the parts in the bags", line(shop, 8391) == 2 and line(shop, 8392) == 4 and not line(shop, 8393))
+check("every Blasted Lands buff has its parts", (function()
+    for id, i in pairs(ns.Data.items) do
+        if i[3][1] == "blasted" and not S.TURNINS[id] then return false end
+    end
+    return true
+end)())
 -- everything in the bags
 local all = {}
 for _, e in ipairs(missing) do for _ = 1, e.qty do all[#all + 1] = e.id end end

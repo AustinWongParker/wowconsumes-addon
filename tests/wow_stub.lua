@@ -151,6 +151,8 @@ function methods:GetAttribute(k) return self._attr and self._attr[k] end
 function methods:SetCooldown(start, length) self._cooldown = { start, length } end
 function methods:SetChecked(v) self._checked = v end
 function methods:SetTexture(t) self._texture = t end
+function methods:SetDuration(d) self._duration = d end
+function methods:GetDuration() return self._duration end
 function methods:SetTextColor(...) self._color = { ... } end
 function methods:SetEnabled(v)
     local was = self:IsEnabled()
