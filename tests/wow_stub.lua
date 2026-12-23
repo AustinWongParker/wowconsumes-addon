@@ -100,6 +100,8 @@ function CreateFrame(kind, name, parent, template)
 end
 
 UIParent = new("Frame", "UIParent")
+Minimap = new("Frame", "Minimap")
+Minimap._width, Minimap._height = 140, 140
 GameTooltip = new("GameTooltip", "GameTooltip", UIParent)
 UISpecialFrames = {}
 SlashCmdList = {}

@@ -1,5 +1,11 @@
 # WoW Consumes
 
+## 1.10.0
+
+- **A minimap button** with the addon's picture. Its tooltip says **wowconsumes**: *Track what consumes you need!*
+  Click it for Options, right-click for What Am I Missing?. Drag it anywhere round the edge of the minimap; it stays
+  where you leave it. `/wc minimap` hides it (and brings it back), and `/wc reset` puts it back at the bottom left.
+
 ## 1.9.0
 
 - **What's new** at the bottom of Options, like on wowconsumes.com: the version there (**v1.9.0 · What's new**) opens a

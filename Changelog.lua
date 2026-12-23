@@ -6,6 +6,10 @@ local L = {}
 ns.Changelog = L
 
 L.releases = {
+    { "1.10.0", "2026-12-23", {
+        "A minimap button: click for Options, right-click for What Am I Missing?",
+        "Drag the minimap button round the edge; /wc minimap hides it",
+    } },
     { "1.9.0", "2026-12-23", {
         "What's new: the version at the bottom of Options opens this list",
     } },

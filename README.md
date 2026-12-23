@@ -63,6 +63,8 @@ Type `/wc` to open **WoW Consumes Options**.
   items glow (gold for Bring, blue for Optional) and dims everything else until you close your bags. It also says in
   chat what you're short of, and how many of each to get.
 - Drag the arrow at the bottom right of Options to resize it.
+- **The minimap button** (the addon's picture on the edge of the minimap): click it for Options, right-click it for
+  What Am I Missing?, and drag it round the edge to move it. `/wc minimap` hides it.
 - **What's new**: the version at the bottom of Options opens a short list of what changed in each version, newest
   first.
 
@@ -79,6 +81,7 @@ Everything is saved for each character.
 | `/wc glow` | Turn the bag highlight on or off |
 | `/wc button` | Keep the Highlight button on screen where you drag it, for bag addons it can't attach to |
 | `/wc bags` | Say which bag support is active |
+| `/wc minimap` | Show or hide the minimap button |
 | `/wc reset` | Put the windows, tabs, button and icons back to their first size and place |
 | `/wc clear` | Empty your cards |
 | `/wc icons` | Turn the icons for missing consumes on or off (`/wc icons test` shows what they look like, as if you were missing everything) |
@@ -153,7 +156,7 @@ game calls the addon out of date. It will usually still work:
 - `Parse.lua` reads the import string (no game calls). `Compat.lua` wraps the game calls that differ between
   clients. `Skin.lua` gives every window wowconsumes.com's look. `UI.lua` is What Am I Missing? and the Import box,
   `Options.lua` the picker, `Custom.lua` the player's named lists, `Stack.lua` its stacking rules, `Reminder.lua` the icons for missing consumes,
-  `Highlight.lua` the bag glow, `Changelog.lua` the short What's new list, `Budget.lua` the budget options (made by `tests/make_budget.py` from the site's own), and `Adapters/` has one file per bag addon. `Core.lua` holds events and `/wc`.
+  `Highlight.lua` the bag glow, `Changelog.lua` the short What's new list, `Minimap.lua` the minimap button, `Budget.lua` the budget options (made by `tests/make_budget.py` from the site's own), and `Adapters/` has one file per bag addon. `Core.lua` holds events and `/wc`.
 - `Data.lua` is made from wowconsumes.com's own data (the consumes, categories and stacking rules of its Which
   Consumes Stack? page). Don't edit it by hand: changes come from the website.
 - `Media/` holds the white rounded shapes the windows are drawn with, and the boss portraits.

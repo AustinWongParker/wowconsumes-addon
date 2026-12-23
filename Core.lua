@@ -176,6 +176,7 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2)
     elseif event == "PLAYER_LOGIN" then
         ns.Highlight.Start()
         ns.Reminder.Start()
+        C.Safe("minimap", ns.Minimap.Make)
         -- A list that isn't what's on the cards (they were changed in a version before 1.2.2)
         if table.concat(ns.plan and ns.Stack.FromPlan(ns.plan) or {}, ",") ~= table.concat(ns.db.picks, ",") then
             ns.db.boss = nil
@@ -212,7 +213,8 @@ local HELP = {
     "/wc export - copy your cards as a string to share",
     "/wc glow - highlight the consumables in your bags (again to stop)",
     "/wc button - show or hide a movable Highlight button, for bag addons WoW Consumes can't attach to",
-    "/wc reset - put the windows, tabs, button and icons back to their first size and place",
+    "/wc minimap - show or hide the minimap button",
+    "/wc reset - put the windows, tabs, buttons and icons back to their first size and place",
     "/wc clear - empty your cards",
     "/wc icons - turn the icons for missing consumes on or off (/wc icons test shows what they look like)",
     "/wc icons unlock - move the icons (or click the lock at their top right); /wc icons lock when done",
@@ -248,7 +250,8 @@ SlashCmdList.WOWCONSUMES = function(msg)
             or "the Highlight button shows only beside your bags.")
     elseif cmd == "reset" then
         ns.db.pos, ns.db.buttonPos, ns.db.reminderPos, ns.db.sizes, ns.db.tabs = nil, nil, nil, nil, nil
-        ns.db.miniPos = nil
+        ns.db.miniPos, ns.db.minimapAngle = nil, nil
+        ns.Minimap.Place()
         ns.Options.Reset()
         ns.Reminder.Place()
         UI.ResetMissing()
@@ -256,6 +259,8 @@ SlashCmdList.WOWCONSUMES = function(msg)
     elseif cmd == "clear" then
         ns.Options.Clear()
         Say("cards emptied. Undo in Options brings them back.")
+    elseif cmd == "minimap" then
+        ns.Minimap.Command()
     elseif cmd == "icons" or cmd == "reminder" then -- its name before 1.3.1
         ns.Reminder.Command(rest)
     elseif cmd == "bags" then

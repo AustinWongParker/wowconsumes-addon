@@ -443,6 +443,43 @@ WowConsumesCharDB.picks = picks
 P.buffs = {}
 R.Rebuild()
 
+-- ------------------------------------------------------------------ 1.10.0: the minimap button
+local mini = WowConsumesMinimapButton
+check("a button on the minimap", mini and mini:GetParent() == Minimap and mini:IsShown())
+check("the addon's picture, cut round, in the game's gold ring", mini.icon._texture == ns.Skin.LOGO)
+local _, _, _, x, y = unpack(mini._point)
+check("bottom left of the minimap to begin with", x < 0 and y < 0 and math.abs(x - y) < 0.01
+    and math.abs(math.sqrt(x * x + y * y) - 80) < 0.01, x .. "," .. y)
+local title
+GameTooltip.SetText = function(_, text) title = text end
+hover(mini)
+check("its tooltip says wowconsumes", title == "wowconsumes")
+check("then Track what consumes you need!", lines[1] == "Track what consumes you need!")
+check("and what a click does", said("Click: Options") and said("Right-click: What Am I Missing?"))
+GameTooltip.SetText = nil
+ns.Options.frame:Hide()
+mini:Click("LeftButton")
+check("a click opens Options", ns.Options.frame:IsShown())
+mini:Click("LeftButton")
+check("and again closes it", not ns.Options.frame:IsShown())
+mini:Click("RightButton")
+check("a right-click opens What Am I Missing?", UI.missing:IsShown())
+UI.missing:Hide()
+-- dragged round the edge: it follows the mouse, and the place is kept
+mini._scripts.OnDragStart(mini)
+GetCursorPosition = function() return 500 + 30, 400 + 30 end -- up and right of the minimap's middle
+mini._scripts.OnUpdate(mini)
+mini._scripts.OnDragStop(mini)
+check("dragged to the top right", WowConsumesCharDB.minimapAngle == 45 and mini._scripts.OnUpdate == nil)
+_, _, _, x, y = unpack(mini._point)
+check("on the edge there", x > 0 and y > 0 and math.abs(math.sqrt(x * x + y * y) - 80) < 0.01)
+SlashCmdList.WOWCONSUMES("reset")
+check("/wc reset puts it back", WowConsumesCharDB.minimapAngle == nil and select(4, unpack(mini._point)) < 0)
+SlashCmdList.WOWCONSUMES("minimap")
+check("/wc minimap hides it, kept per character", not mini:IsShown() and WowConsumesCharDB.minimapHide == true)
+SlashCmdList.WOWCONSUMES("minimap")
+check("and brings it back", mini:IsShown() and WowConsumesCharDB.minimapHide == nil)
+
 for _, line in ipairs(stub.printed) do
     check("no error printed", not line:find("hit an error"), line)
 end
