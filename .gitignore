@@ -1,2 +1,4 @@
 .release/
 *.zip
+CLAUDE.local.md
+.claude/
