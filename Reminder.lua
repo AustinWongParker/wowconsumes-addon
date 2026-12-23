@@ -260,6 +260,40 @@ local function Own(b)
     return b.own
 end
 
+-- The buffs that count for an icon: its own items' buffs, and any other item's buff that takes the same place (a
+-- group with room for one), since you can't have both. Juju Might counts for Winterfall Firewater's icon.
+local function Covers(b)
+    if not b.cover then
+        local spells, names, seen = {}, {}, {}
+        local function add(spell, name)
+            if spell and not seen[spell] then
+                seen[spell] = true
+                spells[#spells + 1] = spell
+            end
+            if name and not seen[name] then
+                seen[name] = true
+                names[#names + 1] = name
+            end
+        end
+        for _, spell in ipairs(b.spells or {}) do add(spell, nil) end
+        for _, name in ipairs(b.names or {}) do add(nil, name) end
+        for _, id in ipairs(b.items or {}) do
+            local i = ns.Stack.Item(id)
+            for _, g in ipairs(i and i.groups or {}) do
+                if Limited(g) and g ~= "fed" then
+                    for _, other in ipairs(R.ItemsIn(g)) do
+                        local o = ns.Stack.Item(other)
+                        if o and o.kind == "buff" then add(o.spell, o.name) end
+                    end
+                end
+            end
+        end
+        b.cover = { spells = spells, names = names }
+    end
+    return b.cover
+end
+R.Covers = Covers
+
 -- Where and when: alive, out of combat, somewhere ticked in the options
 function R.Allowed()
     if not ns.db or ns.db.reminderOff then return false end
@@ -290,13 +324,17 @@ function R.Wanted()
                 end
             end
         else
+            -- any buff that does its job, the one with the most time left (0: no end)
             local aura
-            for _, spell in ipairs(b.spells or {}) do
-                aura = aura or bySpell[spell]
+            local function consider(a)
+                if not a then return end
+                if not aura or (aura.expires ~= 0 and (a.expires == 0 or a.expires > aura.expires)) then
+                    aura = a
+                end
             end
-            for _, name in ipairs(b.names or {}) do
-                aura = aura or byName[name]
-            end
+            local cover = Covers(b)
+            for _, spell in ipairs(cover.spells) do consider(bySpell[spell]) end
+            for _, name in ipairs(cover.names) do consider(byName[name]) end
             if not aura and b.kind == "fed" and eating then
                 -- sitting and eating: Well Fed is on its way. The swipe is the time left to eat.
                 show, eat = true, true

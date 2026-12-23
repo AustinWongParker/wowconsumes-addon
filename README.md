@@ -108,6 +108,8 @@ to use the item. It only shows while you're alive and out of combat, and it all 
 
 - Picks that conflict count as one icon, and having any of them is enough: pick several foods, or Elixir of Minor
   Force and Bogling Root, and a click uses the first one you have.
+- A buff from something you didn't pick counts too, when it takes the same spot: with Juju Might on, the Winterfall
+  Firewater icon goes away (only one Attack Power bonus counts).
 - One weapon stone or oil covers both hands; pick two for main hand then off hand. The off-hand icon only shows with
   a weapon in the off hand.
 - Potions, runes and explosives give no buff to track: their icon shows only when you have none in your bags.

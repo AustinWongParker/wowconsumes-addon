@@ -1,5 +1,12 @@
 # WoW Consumes
 
+## 1.4.2
+
+- A consume icon now goes away when you use something else that takes its spot, even if you didn't pick it: Juju
+  Might hides the Winterfall Firewater icon, Elixir of Greater Strength hides Juju Power's, Elixir of the Grizzly
+  hides Elixir of the Mongoose's (they share the crit bonus). When that other buff has 5 minutes or less left, the
+  icon comes back.
+
 ## 1.4.1
 
 - **Open world** is ticked to begin with, next to **Raids**, so the consume icons show there too. Characters

@@ -1,4 +1,4 @@
--- 1.4.0's features in tests/wow_stub.lua's pretend client: the search box in Options, the global cooldown's swipe on
+-- 1.4.0 and later features in tests/wow_stub.lua's pretend client: the search box in Options, the global cooldown's swipe on
 -- the icons, "Eating..." while you eat, the "What Am I Missing?" window and its Auctionator list, the question before
 -- an icon replaces a buff, the row of alternatives above an icon, and the tooltip when there's none in the bags.
 --     lua tests/test_features.lua        (from the addon folder, Lua 5.1)
@@ -201,9 +201,14 @@ UI.frame:Hide()
 -- ------------------------------------------------------------------ 5. asking before replacing a buff
 bags({ 13452, 274274 })
 now = stub.now
+-- Grizzly takes Mongoose's crit spot, so while it has plenty of time Mongoose's icon stays away (1.4.2)
 P.buffs = { { name = "Elixir of the Grizzly", spellId = 1250986, duration = 3600, expirationTime = now + 3000 } }
 update()
 local mongoose = icon("Mongoose")
+check("Grizzly has plenty of time: it counts, so Mongoose hides", not mongoose:IsShown())
+-- Grizzly running low: Mongoose shows, and asks before replacing it
+P.buffs[1].expirationTime = now + 200
+update()
 check("Mongoose still missing", mongoose:IsShown() and mongoose.itemID == 13452)
 check("it knows Grizzly would go", #mongoose.overrides == 1 and mongoose.overrides[1].name == "Elixir of the Grizzly")
 check("so a click doesn't use it straight away", mongoose:GetAttribute("type") == nil)
@@ -312,6 +317,36 @@ check("a new character: raids and the open world", R.Places().raid and R.Places(
 WowConsumesCharDB.remindIn = { raid = true }
 check("a saved setting stays as it is", R.Places().raid and not R.Places().world)
 WowConsumesCharDB.remindIn = saved
+
+-- ------------------------------------------------------------------ 1.4.2: a buff that takes the same spot counts
+local picks = WowConsumesCharDB.picks
+WowConsumesCharDB.picks = { 12820, 12451 } -- Winterfall Firewater, Juju Power: nothing else picked
+R.Rebuild()
+bags({ 12820, 12460, 12451, 9206 })
+P.buffs = {}
+update()
+check("Firewater and Juju Power missing", icon("Firewater"):IsShown() and icon("Juju Power"):IsShown())
+P.buffs = { { name = "Juju Might", spellId = 16329, duration = 600, expirationTime = stub.now + 500 } }
+update()
+check("Juju Might used instead: Firewater's icon goes", not icon("Firewater"):IsShown())
+check("Juju Power is another spot: it stays", icon("Juju Power"):IsShown())
+P.buffs = { { name = "Juju Might", spellId = 16329, duration = 600, expirationTime = stub.now + 100 } }
+update()
+check("the other one running low: Firewater shows again", icon("Firewater"):IsShown()
+    and icon("Firewater").cooldown:IsShown())
+P.buffs = {
+    { name = "Juju Might", spellId = 16329, duration = 600, expirationTime = stub.now + 100 },
+    { name = "Elixir of Greater Strength", spellId = 11405, duration = 3600, expirationTime = stub.now + 3000 },
+}
+update()
+check("Greater Strength takes Juju Power's spot", not icon("Juju Power"):IsShown())
+check("by name too", R.Covers(icon("Firewater").buff).names[1] == "Winterfall Firewater")
+P.buffs = { { name = "Distilled Firewater", spellId = 1, duration = 3600, expirationTime = stub.now + 3000 } }
+update()
+check("an item the game gives no spell for counts by name", not icon("Firewater"):IsShown())
+WowConsumesCharDB.picks = picks
+P.buffs = {}
+R.Rebuild()
 
 for _, line in ipairs(stub.printed) do
     check("no error printed", not line:find("hit an error"), line)
