@@ -26,9 +26,10 @@ local STONE_LENGTH = 1800 -- a sharpening stone's full time, for the swipe; the 
 -- arenas aren't here, so it never shows there.
 local PLACE = { raid = "raid", party = "dungeon", scenario = "dungeon", none = "world" }
 
--- Where this character wants the reminder: raids to begin with.
+-- Where this character wants the reminder: raids and the open world to begin with. A character that has a saved
+-- setting keeps it.
 function R.Places()
-    ns.db.remindIn = ns.db.remindIn or { raid = true }
+    ns.db.remindIn = ns.db.remindIn or { raid = true, world = true }
     return ns.db.remindIn
 end
 

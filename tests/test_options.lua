@@ -244,9 +244,14 @@ check("Blasted Lands needs one in the bags", R.BUFFS[2].needItem)
 -- The settings at the bottom: where the reminder shows, and turning it off.
 P.instance = 0
 tick()
-check("not in the open world by default", not R.icons[1]:IsShown())
-check("raids are ticked to begin with", f.checks[2]:GetChecked() and not f.checks[3]:GetChecked())
+check("in the open world by default", R.icons[1]:IsShown())
+check("raids and the open world are ticked to begin with", f.checks[2]:GetChecked() and not f.checks[3]:GetChecked()
+    and f.checks[4]:GetChecked())
 local world = f.checks[4]
+world:SetChecked(false)
+world._scripts.OnClick(world)
+tick()
+check("unticked: not in the open world", not db.remindIn.world and not R.icons[1]:IsShown())
 world:SetChecked(true)
 world._scripts.OnClick(world)
 tick()

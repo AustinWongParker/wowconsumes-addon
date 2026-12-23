@@ -305,6 +305,14 @@ hover(flask)
 stub.fire("PLAYER_REGEN_DISABLED")
 check("combat hides the row", not fly:IsShown())
 
+-- ------------------------------------------------------------------ 1.4.1: the open world to begin with
+local saved = WowConsumesCharDB.remindIn
+WowConsumesCharDB.remindIn = nil
+check("a new character: raids and the open world", R.Places().raid and R.Places().world)
+WowConsumesCharDB.remindIn = { raid = true }
+check("a saved setting stays as it is", R.Places().raid and not R.Places().world)
+WowConsumesCharDB.remindIn = saved
+
 for _, line in ipairs(stub.printed) do
     check("no error printed", not line:find("hit an error"), line)
 end

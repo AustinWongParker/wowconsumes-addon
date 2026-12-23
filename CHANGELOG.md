@@ -1,5 +1,10 @@
 # WoW Consumes
 
+## 1.4.1
+
+- **Open world** is ticked to begin with, next to **Raids**, so the consume icons show there too. Characters
+  that already had the addon keep the places they had ticked.
+
 ## 1.4.0
 
 - **Search** at the top of Options, where its title was. Type part of a name (**mongoose**) or a stat

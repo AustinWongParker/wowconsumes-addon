@@ -102,7 +102,7 @@ movable one, or use `/wc glow`.
 
 ## Icons
 
-With **Consume icons** ticked at the bottom of Options, in raids, dungeons or the open world, whichever you tick there (raids to begin with), a row of icons
+With **Consume icons** ticked at the bottom of Options, in raids, dungeons or the open world, whichever you tick there (raids and the open world to begin with), a row of icons
 shows above the middle of the screen for each card whose buff is missing or has 5 minutes or less left. Click an icon
 to use the item. It only shows while you're alive and out of combat, and it all hides as soon as combat starts.
 

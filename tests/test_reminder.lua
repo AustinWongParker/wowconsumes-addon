@@ -52,6 +52,10 @@ check("stones target their slot", icon("MH Stone"):GetAttribute("target-slot") =
 check("label under the icon", icon("Juju Power").label:GetText() == "Juju Power"
     and icon("Juju Power").label._point[1] == "TOP" and icon("Juju Power").label._point[5] == -4)
 
+-- Raids and the open world to begin with. The rest of this test is for a character that unticked the open world.
+check("raids and the open world to begin with", R.Places().raid and R.Places().world)
+R.Places().world = nil
+
 -- Outside the raids nothing shows.
 update()
 check("nothing outside the raids", shown() == "", shown())
@@ -69,7 +73,7 @@ update()
 check("in dungeons once it is", shown() ~= "")
 P.kind = "none"
 update()
-check("not in the open world", shown() == "")
+check("not in the open world once unticked", shown() == "")
 R.Places().world = true
 update()
 check("the open world once ticked", shown() ~= "")
