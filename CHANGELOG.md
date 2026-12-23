@@ -1,5 +1,11 @@
 # WoW Consumes
 
+## 1.8.0
+
+- **What Am I Missing?** gives each thing you still need to get a very faint orange glow that slowly fades in and
+  out, and so does each Blasted Lands part you're still short of. Untick **Row glow** at its top right to turn it off;
+  the choice is kept for the character.
+
 ## 1.7.0
 
 - **Budget options** at the top right of each category in Options (Flasks, Elixirs & Jujus, Potions, ...). Click it

@@ -82,6 +82,12 @@ end
 -- the list in the bags and to copy what's missing as an Auctionator shopping list.
 local ROW_H, PART_H, TOP = 30, 22, 96
 UI.MISSING_PLACE = { "CENTER", 240, 60 }
+UI.GLOW, UI.PULSE = 0.07, 2.4 -- the rows' faint orange, and the seconds it takes to fade and the same to come back
+
+-- The faint orange behind what's still to get: on unless the player switched it off (Row glow, top right)
+function UI.GlowOn()
+    return not ns.db.missingGlowOff
+end
 
 function UI.MissingWindow()
     local m = UI.missing
@@ -93,8 +99,26 @@ function UI.MissingWindow()
     m:SetScript("OnDragStop", m.StopMovingOrSizing)
     m.title:SetText("What Am I Missing?")
     m.source = m:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    -- top right: Row glow, on to begin with
+    m.glowCheck = K.Check(m)
+    m.glowCheck:SetPoint("TOPRIGHT", -24, -48)
+    m.glowCheck.label = m.glowCheck:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    m.glowCheck.label:SetPoint("RIGHT", m.glowCheck, "LEFT", -6, 0)
+    m.glowCheck.label:SetText("Row glow")
+    K.Color(m.glowCheck.label, K.TEXT)
+    m.glowCheck:SetHitRectInsets(-math.ceil(m.glowCheck.label:GetStringWidth()) - 9, 0, 0, 0)
+    m.glowCheck:SetScript("OnClick", function(self)
+        ns.db.missingGlowOff = not self:GetChecked() or nil
+        UI.RefreshMissing()
+    end)
+    m.glowCheck:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText("A faint orange glow behind what you still need to get", 1, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    m.glowCheck:SetScript("OnLeave", function() GameTooltip:Hide() end)
     m.source:SetPoint("TOPLEFT", 24, -50)
-    m.source:SetPoint("RIGHT", -24, 0)
+    m.source:SetPoint("RIGHT", m.glowCheck.label, "LEFT", -12, 0)
     m.source:SetJustifyH("LEFT")
     m.source:SetWordWrap(false)
     K.Color(m.source, K.DIM)
@@ -135,6 +159,19 @@ local function MissingRow(m, n)
     r.name:SetPoint("RIGHT", r.count, "LEFT", -8, 0)
     r.name:SetJustifyH("LEFT")
     r.name:SetWordWrap(false)
+    -- the glow: a faint orange wash that slowly fades in and out
+    r.glow = r:CreateTexture(nil, "BACKGROUND")
+    r.glow:SetTexture("Interface\\Buttons\\WHITE8X8")
+    r.glow:SetPoint("TOPLEFT", -6, 1)
+    r.glow:SetPoint("BOTTOMRIGHT", 6, -1)
+    r.glow:SetVertexColor(K.BAD[1], K.BAD[2], K.BAD[3], UI.GLOW)
+    r.glow:Hide()
+    r.pulse = r.glow:CreateAnimationGroup()
+    r.pulse:SetLooping("BOUNCE")
+    r.fade = r.pulse:CreateAnimation("Alpha")
+    r.fade:SetFromAlpha(1)
+    r.fade:SetToAlpha(0.3)
+    r.fade:SetDuration(UI.PULSE)
     r:SetScript("OnEnter", function(self)
         if self.itemID then ShowItemTooltip(self, self.itemID) end
     end)
@@ -165,7 +202,10 @@ function UI.RefreshMissing()
     if not (m and m:IsShown()) then return end
     local plan = ns.plan
     local missing = plan and UI.Missing() or {}
-    for _, r in ipairs(m.rows) do r:Hide() end
+    for _, r in ipairs(m.rows) do
+        r:Hide()
+        r.pulse:Stop()
+    end
     m.source:SetText(plan and ns.Title(plan) or "")
     if not plan then
         m.summary:SetText("No list yet. Pick a boss in Options, or import a list.")
@@ -176,6 +216,16 @@ function UI.RefreshMissing()
             .. (#plan.bring == 1 and " item" or " items"))
     end
     local n, y = 0, TOP
+    local glow = UI.GlowOn()
+    m.glowCheck:SetChecked(glow)
+    local function shine(r, on)
+        r.glow:SetShown(on)
+        if on then
+            if not r.pulse:IsPlaying() then r.pulse:Play() end
+        else
+            r.pulse:Stop()
+        end
+    end
     local function place(r, height, indent)
         r:SetHeight(height - 2)
         r:ClearAllPoints()
@@ -194,6 +244,7 @@ function UI.RefreshMissing()
         r.icon:SetTexture(select(4, C.ItemInfo(e.id)) or QUESTION)
         r.name:SetText(Name(e.id))
         r.count:SetText(UI.CountText({ qty = e.qty, have = e.have }))
+        shine(r, glow)
         place(r, ROW_H, 0)
         -- a Blasted Lands buff: what to hand in for the ones still to get, a line each
         for _, p in ipairs(UI.Parts(e) or {}) do
@@ -206,6 +257,7 @@ function UI.RefreshMissing()
             s.icon:SetTexture(select(4, C.ItemInfo(p.id)) or QUESTION)
             s.name:SetText(DIM .. "•|r " .. p.qty .. " x " .. Name(p.id, p.name))
             s.count:SetText(UI.CountText(p))
+            shine(s, glow and not p.ready) -- a part you've enough of doesn't glow
             place(s, PART_H, 26)
         end
     end

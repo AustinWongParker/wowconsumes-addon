@@ -99,7 +99,8 @@ check("only what's missing: 13452 and 9206 are in the bags", #text == 1 and not 
 check("loading name", all:find("Item 99999 %(loading%)"), all)
 check("the Consumes list's right column: how many more to get", all:find("Get 1 more|r  |cffa3abb5%(0/1%)"), all)
 check("summary says how short", m.summary:GetText():find("Short of .*1.* of 3 items"), m.summary:GetText())
-check("no glow on the rows", m.rows[1].short == nil and m.rows[1].pulse == nil)
+check("a faint glow on what's missing (1.8.0)", m.rows[1].glow:IsShown() and m.rows[1].pulse:IsPlaying()
+    and m.glowCheck:GetChecked())
 check("Highlight in bags there", m.glow:GetText() == "Highlight in bags" and m.glow:IsEnabled())
 
 -- Hovering a row shows the item's tooltip.

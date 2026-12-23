@@ -227,6 +227,25 @@ all[#all + 1] = 274274
 all[#all + 1] = 13452
 bags(all)
 check("all set", #ns.Highlight.Missing() == 0 and m.summary:GetText():find("All set") and not m.export:IsEnabled())
+-- 1.8.0: a faint glow behind what's missing, which Row glow at the top right turns off
+bags({ 274274, 13452 })
+check("Row glow, top right, on to begin with", m.glowCheck._point[1] == "TOPRIGHT" and m.glowCheck:GetChecked()
+    and m.glowCheck.label:GetText() == "Row glow" and WowConsumesCharDB.missingGlowOff == nil)
+check("the missing rows glow", m.rows[roidsRow].glow:IsShown() and m.rows[roidsRow].pulse:IsPlaying())
+check("faintly", UI.GLOW <= 0.1 and m.rows[roidsRow].glow._vertex[4] == UI.GLOW)
+check("and slowly", m.rows[roidsRow].fade:GetDuration() == UI.PULSE and UI.PULSE >= 2)
+check("parts still to get glow too", m.rows[roidsRow + 1].glow:IsShown())
+check("the title line leaves room for it", m.source._point[1] == "RIGHT" and m.source._point[2] == m.glowCheck.label)
+m.glowCheck:SetChecked(false)
+m.glowCheck:Click()
+check("unticked: no glow, kept per character", WowConsumesCharDB.missingGlowOff == true
+    and not m.rows[roidsRow].glow:IsShown() and not m.rows[roidsRow].pulse:IsPlaying())
+m:Hide()
+m:Show()
+check("still off when it opens again", not m.glowCheck:GetChecked() and not m.rows[roidsRow].glow:IsShown())
+m.glowCheck:SetChecked(true)
+m.glowCheck:Click()
+check("ticked again: it glows", WowConsumesCharDB.missingGlowOff == nil and m.rows[roidsRow].glow:IsShown())
 -- parts in the bags count for the parts' lines
 bags({ 274274, 13452, 8391, 8391 })
 jowl = m.rows[roidsRow + 1]
@@ -234,6 +253,8 @@ check("parts in the bags count", jowl.count:GetText():find("Get 1 more", 1, true
     and jowl.count:GetText():find("(2/3)", 1, true), jowl.count:GetText())
 bags({ 274274, 13452, 8391, 8391, 8391 })
 check("enough of a part: Ready", m.rows[roidsRow + 1].count:GetText():find("Ready", 1, true))
+check("a part you've enough of doesn't glow", not m.rows[roidsRow + 1].glow:IsShown()
+    and m.rows[roidsRow + 2].glow:IsShown())
 m:Hide()
 ns.Options.frame:Hide()
 
