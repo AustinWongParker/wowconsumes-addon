@@ -1,5 +1,11 @@
 # WoW Consumes
 
+## 1.9.0
+
+- **What's new** at the bottom of Options, like on wowconsumes.com: the version there (**v1.9.0 · What's new**) opens a
+  short list of what changed in each version, newest first. A small tan dot beside it means there's a version you
+  haven't looked at yet.
+
 ## 1.8.0
 
 - **What Am I Missing?** gives each thing you still need to get a very faint orange glow that slowly fades in and

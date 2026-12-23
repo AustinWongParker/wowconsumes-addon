@@ -63,6 +63,8 @@ Type `/wc` to open **WoW Consumes Options**.
   items glow (gold for Bring, blue for Optional) and dims everything else until you close your bags. It also says in
   chat what you're short of, and how many of each to get.
 - Drag the arrow at the bottom right of Options to resize it.
+- **What's new**: the version at the bottom of Options opens a short list of what changed in each version, newest
+  first.
 
 Everything is saved for each character.
 
@@ -151,7 +153,7 @@ game calls the addon out of date. It will usually still work:
 - `Parse.lua` reads the import string (no game calls). `Compat.lua` wraps the game calls that differ between
   clients. `Skin.lua` gives every window wowconsumes.com's look. `UI.lua` is What Am I Missing? and the Import box,
   `Options.lua` the picker, `Custom.lua` the player's named lists, `Stack.lua` its stacking rules, `Reminder.lua` the icons for missing consumes,
-  `Highlight.lua` the bag glow, `Budget.lua` the budget options (made by `tests/make_budget.py` from the site's own), and `Adapters/` has one file per bag addon. `Core.lua` holds events and `/wc`.
+  `Highlight.lua` the bag glow, `Changelog.lua` the short What's new list, `Budget.lua` the budget options (made by `tests/make_budget.py` from the site's own), and `Adapters/` has one file per bag addon. `Core.lua` holds events and `/wc`.
 - `Data.lua` is made from wowconsumes.com's own data (the consumes, categories and stacking rules of its Which
   Consumes Stack? page). Don't edit it by hand: changes come from the website.
 - `Media/` holds the white rounded shapes the windows are drawn with, and the boss portraits.

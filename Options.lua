@@ -1110,11 +1110,32 @@ function O.Window()
     f:SetPoint("CENTER")
     K.Resizable(f, "options", MIN_WIDTH, MIN_HEIGHT, O.Layout)
 
-    f.version = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    f.version:SetPoint("BOTTOM", 0, 5)
-    f.version:SetText(C.Version())
+    -- The version at the bottom, as on wowconsumes.com: "v1.9.0 · What's new" opens the list of releases. A tan dot
+    -- beside it until this character has looked at the newest one.
+    f.news = CreateFrame("Button", nil, f)
+    f.news:SetPoint("BOTTOM", 0, 3)
+    f.news:SetHeight(16)
+    f.version = f.news:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    f.version:SetPoint("CENTER")
+    f.version:SetText("v" .. C.Version() .. "  \194\183  What's new")
     K.Color(f.version, K.DIM)
-    f.version:SetAlpha(0.7)
+    f.news:SetWidth(math.max(120, (f.version:GetStringWidth() or 0) + 8))
+    f.news:SetAlpha(0.75)
+    f.news.dot = f.news:CreateTexture(nil, "OVERLAY")
+    f.news.dot:SetSize(5, 5)
+    f.news.dot:SetPoint("LEFT", f.version, "RIGHT", 4, 4)
+    f.news.dot:SetTexture(K.MEDIA .. "fill4.tga")
+    f.news.dot:SetVertexColor(K.BAR[1], K.BAR[2], K.BAR[3], 1)
+    f.news.dot:SetShown(ns.db.seenVersion ~= C.Version())
+    f.news:SetScript("OnEnter", function(self)
+        self:SetAlpha(1)
+        K.Color(f.version, K.TEXT)
+    end)
+    f.news:SetScript("OnLeave", function(self)
+        self:SetAlpha(0.75)
+        K.Color(f.version, K.DIM)
+    end)
+    f.news:SetScript("OnClick", function() O.ToggleNews() end)
 
     f.export = UI.Button(f, "Export", 88, true, "export")
     f.export:SetPoint("TOPRIGHT", -72, -10)
@@ -1535,6 +1556,66 @@ function O.Minimize()
     m:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", at[1] or 0, at[2] or 0)
     f:Hide()
     m:Show()
+end
+
+-- ------------------------------------------------------------------ what's new
+
+local MONTHS = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" }
+local function When(date)
+    local y, m, d = (date or ""):match("^(%d+)-(%d+)-(%d+)$")
+    if not y then return "" end
+    return tonumber(d) .. " " .. MONTHS[tonumber(m)] .. " " .. y
+end
+
+-- A small window of releases, newest first: the version and its date in tan, then a line for each change.
+function O.News()
+    local n = O.news
+    if n then return n end
+    n = K.Panel("WowConsumesNews", 400, 440)
+    O.news = n
+    n.title:SetText("What's new")
+    n:SetScript("OnDragStop", n.StopMovingOrSizing)
+    local scroll, child = K.Scroll(n, "WowConsumesNewsList")
+    scroll:SetPoint("TOPLEFT", 24, -50)
+    scroll:SetPoint("BOTTOMRIGHT", -30, 18)
+    n.scroll, n.lines = scroll, {}
+    local width = 400 - 24 - 30
+    child:SetWidth(width)
+    local y = 0
+    local function line(text, font, color, indent)
+        local fs = child:CreateFontString(nil, "OVERLAY", font)
+        fs:SetPoint("TOPLEFT", indent, -y)
+        fs:SetWidth(width - indent)
+        fs:SetJustifyH("LEFT")
+        fs:SetText(text)
+        K.Color(fs, color)
+        n.lines[#n.lines + 1] = fs
+        y = y + math.max(14, (fs.GetStringHeight and fs:GetStringHeight()) or 0) + 3
+        return fs
+    end
+    for k, r in ipairs(ns.Changelog.Releases(C.Version())) do
+        if k > 1 then y = y + 8 end
+        line("v" .. r[1] .. (r[2] and ("   |cffa3abb5" .. When(r[2]) .. "|r") or ""), "GameFontNormal", K.BAR, 0)
+        for _, note in ipairs(r[3]) do
+            line("\194\183  " .. note, "GameFontHighlightSmall", K.TEXT, 8)
+        end
+    end
+    child:SetHeight(math.max(10, y))
+    return n
+end
+
+function O.ToggleNews()
+    local n = O.News()
+    if n:IsShown() then
+        n:Hide()
+        return
+    end
+    n:ClearAllPoints()
+    n:SetPoint("BOTTOM", O.frame, "BOTTOM", 0, 26)
+    n.scroll:ScrollTo(0)
+    n:Show()
+    ns.db.seenVersion = C.Version()
+    O.frame.news.dot:Hide()
 end
 
 function O.Show()
