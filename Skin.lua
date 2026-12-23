@@ -20,6 +20,7 @@ K.BAR = hex("c69b6d")      -- tan: buttons, headings, links
 K.EDGE = hex("6b737d")
 K.GOOD = hex("56b4e9")     -- blue: stacks
 K.BAD = hex("ef7d45")      -- orange: conflicts
+K.FIND = hex("ffd100")     -- gold: what the search found
 K.BUTTON_TEXT = hex("1b1204")
 K.LOGO = "Interface\\Icons\\inv_potion_04" -- Free Action Potion, the site's logo
 K.URL = "https://wowconsumes.com"
@@ -94,9 +95,9 @@ function K.Icon(parent, size)
 end
 
 -- A pill-shaped button: tan with dark text like the site's, or soft and dark if it's quiet. picture: a white picture
--- from Media to put before the text.
-function K.Button(parent, text, width, quiet, picture)
-    local b = CreateFrame("Button", nil, parent)
+-- from Media to put before the text. template and name: for a secure button, which a click can use an item from.
+function K.Button(parent, text, width, quiet, picture, template, name)
+    local b = CreateFrame("Button", name, parent, template)
     b:SetSize(width or 110, 26)
     K.Round(b, 12, quiet and K.SOFT or K.BAR, quiet and 0.09 or 1)
     b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")

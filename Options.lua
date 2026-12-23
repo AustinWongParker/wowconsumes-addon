@@ -1,6 +1,7 @@
 -- WoW Consumes: the options window. Cards along the bottom hold the consumes you bring. Above them, pick a boss to
 -- fill the cards with what the top logs bring for your class and spec, or pick consumes one by one from the categories.
 -- As on the site's "Which Consumes Stack?" page, blue with a tick stacks and orange with a cross conflicts.
+-- The search box along the top lights up, in gold, the tabs down the left holding what it finds, and the finds.
 
 local _, ns = ...
 local C, UI, S, D, K = ns.C, ns.UI, ns.Stack, ns.Data, ns.Skin
@@ -257,16 +258,9 @@ end
 -- item levels, levels, crafted levels, prices, quality, tier, expansion and, last, how many to buy. Importing it
 -- again replaces that list's items, so the list stays in step with the cards.
 function O.AuctionatorString()
-    local needs, terms = Needs(), { "WoW Consumes" }
-    for _, id in ipairs(Picks()) do
-        local i = S.Item(id)
-        local name = C.ItemInfo(id) or (i and i.name)
-        if name then
-            name = name:gsub("[%^;\"]", "") -- these would break the string
-            terms[#terms + 1] = '"' .. name .. '"' .. string.rep(";", 13) .. (needs[id] or 1)
-        end
-    end
-    return table.concat(terms, "^")
+    local needs, entries = Needs(), {}
+    for _, id in ipairs(Picks()) do entries[#entries + 1] = { id = id, qty = needs[id] or 1 } end
+    return ns.AuctionatorString("WoW Consumes", entries)
 end
 
 function O.Auctionator()
@@ -1046,11 +1040,11 @@ function O.Window()
     end)
     f.test:SetScript("OnLeave", HideTooltip)
 
-    -- The title sits halfway between the link and the buttons
-    f.title:ClearAllPoints()
-    f.title:SetPoint("LEFT", f.link, "RIGHT", 6, 0)
-    f.title:SetPoint("RIGHT", f.test, "LEFT", -6, 0)
-    f.title:SetJustifyH("CENTER")
+    -- A search box where the title was, between the link and the buttons
+    f.title:SetText("")
+    f.search = O.MakeSearch(f)
+    f.search:SetPoint("LEFT", f.link, "RIGHT", 16, 0)
+    f.search:SetPoint("RIGHT", f.test, "LEFT", -16, 0)
 
     -- The cards: a strip along the bottom. Above them, what they're for or what conflicts, and Undo and Clear.
     local strip = CreateFrame("Frame", nil, f)
@@ -1222,7 +1216,184 @@ function O.Draw()
     end
     if f.pages[0] then f.pages[0].Draw() end
     if f.pages[O.CUSTOM] then f.pages[O.CUSTOM].Draw() end
+    O.PaintSearch()
     O.Layout()
+end
+
+-- ------------------------------------------------------------------ the search box
+
+-- What a search finds: item ID -> true for each consume whose name (or whose row, like "Agility") matches, and for
+-- each category's number how many of its consumes match. A category whose own name matches counts too.
+function O.Find(text)
+    local query = (text or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+    local items, tabs = {}, {}
+    if #query < 2 then return items, tabs, "" end
+    local function has(name)
+        return name ~= nil and name:lower():find(query, 1, true) ~= nil
+    end
+    for n, section in ipairs(D.sections) do
+        local count, counted = 0, {}
+        for _, row in ipairs(section.rows) do
+            local wholeRow = has(row[1])
+            for _, id in ipairs(row[3]) do
+                local i = S.Item(id)
+                if wholeRow or has(i and i.name) or has((C.ItemInfo(id))) then
+                    items[id] = true
+                    if not counted[id] then
+                        counted[id] = true
+                        count = count + 1
+                    end
+                end
+            end
+        end
+        if count > 0 or has(section.title) then tabs[n] = count end
+    end
+    return items, tabs, query
+end
+
+-- A gold bar down the left edge and a gold outline: the search found it
+local function Found(c, on)
+    if on and not c.find then
+        c.find = c:CreateTexture(nil, "OVERLAY")
+        c.find:SetTexture("Interface\\Buttons\\WHITE8X8")
+        c.find:SetPoint("TOPLEFT", 1, -5)
+        c.find:SetPoint("BOTTOMLEFT", 1, 5)
+        c.find:SetWidth(3)
+        c.find:SetVertexColor(K.FIND[1], K.FIND[2], K.FIND[3], 1)
+    end
+    if c.find then c.find:SetShown(on) end
+    c.found = on or nil
+    if on then
+        c:SetBorder(K.FIND, true)
+    end
+end
+
+-- Lights up what the last search found. Draw runs it after the chips get their own colours back.
+function O.PaintSearch()
+    local f = O.frame
+    if not (f and f.tabs) then return end
+    local items, tabs = O.found or {}, O.foundTabs or {}
+    for n, tab in ipairs(f.tabs) do
+        local hit = tabs[n] ~= nil
+        Found(tab, hit)
+        if not hit and not tab.dragging then tab:SetBorder(nil) end
+    end
+    for id, chips in pairs(O.chips) do
+        for _, c in ipairs(chips) do
+            Found(c, items[id] == true)
+        end
+    end
+end
+
+-- The first tab, top to bottom, that holds something found
+function O.FirstFound()
+    for _, tab in ipairs(TabOrder()) do
+        if tab.page > 0 and O.foundTabs and O.foundTabs[tab.page] then return tab.page end
+    end
+end
+
+-- Scrolls the page to the first thing found on it
+function O.ScrollToFound()
+    local f = O.frame
+    local page = f and f.pages[O.section]
+    if not page then return end
+    local top
+    for id in pairs(O.found or {}) do
+        for _, c in ipairs(O.chips[id] or {}) do
+            if c:GetParent() == page then
+                local y = select(5, c:GetPoint())
+                if type(y) == "number" and (not top or -y < top) then top = -y end
+            end
+        end
+    end
+    if top then f.scroll:ScrollTo(math.max(0, top - 30)) end
+end
+
+-- Typing: light up what matches. If the page in view has none of it, go to the first tab that does.
+function O.Search(text)
+    local f = O.frame
+    if not (f and f.search and f.tabs and O.section) then return end -- the window isn't finished yet
+    O.found, O.foundTabs, O.query = O.Find(text)
+    local box = f.search
+    box.hint:SetShown((text or "") == "" and not box.focused)
+    box.clear:SetShown((text or "") ~= "")
+    if O.query ~= "" and not O.foundTabs[O.section] then
+        local first = O.FirstFound()
+        if first then
+            O.ShowSection(first)
+            O.ScrollToFound()
+            return
+        end
+    end
+    O.Draw()
+end
+
+-- Enter: go to what was found
+function O.GoToFound()
+    if not (O.query and O.query ~= "") then return end
+    if not O.foundTabs[O.section] then
+        local first = O.FirstFound()
+        if not first then return end
+        O.ShowSection(first)
+    end
+    O.ScrollToFound()
+end
+
+function O.ClearSearch()
+    local box = O.frame and O.frame.search
+    if not box then return end
+    box:SetText("")
+    O.Search("")
+end
+
+function O.MakeSearch(f)
+    local box = K.Edit(f)
+    box:SetHeight(28)
+    box:SetAutoFocus(false)
+    box:SetMaxLetters(40)
+    box:SetTextInsets(30, 28, 0, 0)
+    box.glass = box:CreateTexture(nil, "OVERLAY")
+    box.glass:SetSize(14, 14)
+    box.glass:SetPoint("LEFT", 10, 0)
+    box.glass:SetTexture("Interface\\Common\\UI-Searchbox-Icon")
+    box.glass:SetVertexColor(K.DIM[1], K.DIM[2], K.DIM[3])
+    box.hint = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    box.hint:SetPoint("LEFT", 30, 0)
+    box.hint:SetPoint("RIGHT", -28, 0)
+    box.hint:SetJustifyH("LEFT")
+    box.hint:SetWordWrap(false)
+    box.hint:SetText("Search consumes: flask, agility, Mongoose...")
+    K.Color(box.hint, K.DIM)
+    box.clear = K.Corner(box, "x", K.BAD, O.ClearSearch)
+    box.clear:SetSize(22, 22)
+    box.clear:SetPoint("RIGHT", -3, 0)
+    box.clear:Hide()
+    box:SetScript("OnTextChanged", function(self) O.Search(self:GetText()) end)
+    box:SetScript("OnEnterPressed", function(self)
+        O.GoToFound()
+        self:ClearFocus()
+    end)
+    box:SetScript("OnEscapePressed", function(self)
+        if self:GetText() ~= "" then O.ClearSearch() end
+        self:ClearFocus()
+    end)
+    box:SetScript("OnEditFocusGained", function(self)
+        self.focused = true
+        self.hint:Hide()
+    end)
+    box:SetScript("OnEditFocusLost", function(self)
+        self.focused = nil
+        self.hint:SetShown(self:GetText() == "")
+    end)
+    box:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:SetText("Search the consumes", 1, 1, 1)
+        GameTooltip:AddLine("The tabs on the left that hold a match light up in gold, and so do the matches.",
+            0.64, 0.67, 0.71, true)
+        GameTooltip:Show()
+    end)
+    box:SetScript("OnLeave", HideTooltip)
+    return box
 end
 
 -- Shrinks the window to a small bar with the site's name, where the window's corner was or where the bar was last

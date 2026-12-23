@@ -1,5 +1,22 @@
 # WoW Consumes
 
+## 1.4.0
+
+- **Search** at the top of Options, where its title was. Type part of a name (**mongoose**) or a stat
+  (**agility**): the tabs on the left holding a match light up in gold, and so do the matches. It opens the first tab
+  with a match, and Enter takes you there. Escape or the x clears it.
+- **What Am I Missing?** on the Consumes list opens a window with the icon of each thing you're short of and how many
+  more to get. **Export to Auctionator** there copies just those as a shopping list, with how many of each to buy.
+- The consume icons:
+  - Show the **global cooldown's swipe**, like an action bar, while you can't use the item yet.
+  - Say **Eating...** on the food icon while you eat, with the time left to eat. So does the food on the Consumes
+    list.
+  - **Ask first** when using one would replace a buff you have, like Elixir of the Mongoose over Elixir of the Grizzly
+    (only one crit bonus counts). Continue uses it; Cancel doesn't.
+  - Under the mouse, show the **other items in your bags that do the same job** in a row above the icon. Click one
+    to use it instead.
+  - Say **None in your bags** in the tooltip of an icon you have nothing to use for.
+
 ## 1.3.10
 
 - The latest boss lists from the top logs, for every class and spec.

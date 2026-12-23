@@ -1,0 +1,313 @@
+-- 1.4.0's features in tests/wow_stub.lua's pretend client: the search box in Options, the global cooldown's swipe on
+-- the icons, "Eating..." while you eat, the "What Am I Missing?" window and its Auctionator list, the question before
+-- an icon replaces a buff, the row of alternatives above an icon, and the tooltip when there's none in the bags.
+--     lua tests/test_features.lua        (from the addon folder, Lua 5.1)
+
+local dir = WC_DIR or (arg and arg[0] and arg[0]:match("^(.-)[^/\\]*$") .. "../") or "./"
+local stub = assert(loadfile(dir .. "tests/wow_stub.lua"))()
+local P = stub.player
+
+local passed = 0
+local function check(name, cond, detail)
+    if not cond then
+        error("FAILED: " .. name .. (detail and (": " .. tostring(detail)) or ""), 2)
+    end
+    passed = passed + 1
+end
+
+local ns = stub.load(dir, WC_TOC or "WowConsumes.toc")
+local R, O, UI = ns.Reminder, ns.Options, ns.UI
+stub.fire("ADDON_LOADED", "WowConsumes")
+stub.fire("PLAYER_LOGIN")
+
+local function icon(label)
+    for _, f in ipairs(R.icons) do
+        if f.buff and f.buff.label == label then return f end
+    end
+end
+local function update()
+    stub.fire("UNIT_AURA", "player")
+    stub.tick(0.1)
+end
+local function bags(list)
+    local slots = {}
+    for n, id in ipairs(list) do slots[n] = id end
+    stub.bags = { [0] = slots }
+    stub.fire("BAG_UPDATE_DELAYED")
+    stub.tick(0.1)
+end
+
+-- The tooltip's lines, to read them back
+local lines
+GameTooltip.SetOwner = function() lines = {} end
+GameTooltip.AddLine = function(_, text) lines[#lines + 1] = text end
+GameTooltip.SetItemByID = function(_, id) GameTooltip._item = id end
+local function said(text)
+    for _, l in ipairs(lines or {}) do
+        if l:find(text, 1, true) then return true end
+    end
+    return false
+end
+local function hover(f)
+    f._scripts.OnEnter(f)
+end
+
+P.instance = 249 -- Onyxia: the icons show
+update()
+check("icons show in the raid", icon("Flask"):IsShown() and icon("Mongoose"):IsShown())
+
+-- ------------------------------------------------------------------ 1. search
+SlashCmdList.WOWCONSUMES("")
+local f = O.frame
+local box = f.search
+check("a search box where the title was", box and f.title:GetText() == "" and box.hint:IsShown())
+local function search(text)
+    box:SetText(text)
+    box._scripts.OnTextChanged(box)
+end
+check("the bosses page first", O.section == 0)
+search("mongoose")
+check("finds the item", O.found[13452] and O.foundTabs[2] == 1, O.foundTabs[2])
+check("goes to the tab that holds it", O.section == 2)
+check("lights up that tab", f.tabs[2].found and f.tabs[2].find:IsShown())
+check("and not the others", not f.tabs[1].found and not f.tabs[3].found)
+check("lights up the item", O.chips[13452][1].found and O.chips[13452][1].find:IsShown())
+check("not the rest of the page", not O.chips[9187][1].found)
+check("a clear button", box.clear:IsShown() and not box.hint:IsShown())
+search("agility")
+check("a row's name finds its items", O.found[9187] and O.found[13452] and O.found[250328])
+check("in every tab with that row", O.foundTabs[2] and O.foundTabs[3], O.foundTabs[3])
+check("stays on a page that has finds", O.section == 2)
+search("flask")
+check("flasks", O.foundTabs[1] == 9 and O.section == 1, O.foundTabs[1])
+search("zzzz")
+check("nothing found", next(O.found) == nil and O.section == 1)
+search("a")
+check("one letter isn't a search yet", next(O.found) == nil)
+search("dumpl")
+check("food", O.found[20452] and O.section == 3)
+O.ShowSection(1)
+box._scripts.OnEnterPressed(box)
+check("Enter goes to the finds", O.section == 3)
+box.clear:Click()
+check("clear: nothing lit", next(O.found) == nil and not f.tabs[3].found and not O.chips[20452][1].found
+    and box:GetText() == "" and not box.clear:IsShown())
+search("titans")
+box._scripts.OnEscapePressed(box)
+check("Escape clears it", box:GetText() == "" and next(O.found) == nil)
+f:Hide()
+
+-- ------------------------------------------------------------------ 7. none in the bags
+bags({})
+update()
+hover(icon("Flask"))
+check("none in the bags: says so", said("None in your bags") and not said("Click to use"))
+hover(icon("Food"))
+check("several to choose from: lists them", said("None of these in your bags:"))
+check("the tooltip still shows the item", GameTooltip._item == icon("Food").buff.items[1])
+
+-- ------------------------------------------------------------------ 2. the global cooldown
+bags({ 13452, 274274 })
+local now = stub.now
+C_Container.GetItemCooldown = function() return now - 0.5, 1.5, 1 end
+stub.fire("SPELL_UPDATE_COOLDOWN")
+stub.tick(0.1)
+check("swipe while on the global cooldown", icon("Mongoose").gcd:IsShown()
+    and icon("Mongoose").gcd._cooldown[1] == now - 0.5 and icon("Mongoose").gcd._cooldown[2] == 1.5)
+check("not on an icon with nothing to use", not icon("Juju Power").gcd:IsShown())
+check("apart from the buff's own timer", not icon("Mongoose").cooldown:IsShown())
+stub.tick(2)
+check("gone once it's over", not icon("Mongoose").gcd:IsShown())
+C_Container.GetItemCooldown = function() return 0, 0, 1 end
+C_Spell = { GetSpellCooldown = function(id)
+    if id == 61304 then return { startTime = stub.now, duration = 1.5, isEnabled = true } end
+end }
+stub.fire("SPELL_UPDATE_COOLDOWN")
+stub.tick(0.1)
+check("the game's global cooldown spell too", icon("Flask").gcd:IsShown() and icon("Mongoose").gcd:IsShown())
+C_Spell = nil
+stub.fire("SPELL_UPDATE_COOLDOWN")
+stub.tick(0.1)
+check("off again", not icon("Flask").gcd:IsShown())
+
+-- ------------------------------------------------------------------ 3. eating
+now = stub.now
+bags({ 20452, 20452 })
+P.buffs = { { name = "Food", spellId = 1131, duration = 30, expirationTime = now + 25 } }
+update()
+local food = icon("Food")
+check("eating shows on the food icon", food:IsShown() and food.label:GetText() == "Eating...")
+check("with the time left to eat", food.cooldown:IsShown() and food.cooldown._cooldown[1] == now - 5
+    and food.cooldown._cooldown[2] == 30)
+check("a click doesn't start eating again", food:GetAttribute("item") == nil)
+hover(food)
+check("its tooltip", said("Eating: Well Fed comes after 10 seconds"))
+UI.Show()
+UI.Refresh() -- the game runs it as the window shows
+local saysEating = false
+for _, line in ipairs(UI.frame.lines) do
+    if line:IsShown() and line.name:GetText():find("Eating...", 1, true) then saysEating = true end
+end
+check("the Consumes list says Eating by the food", saysEating)
+P.buffs = { { name = "Food", spellId = 1131, duration = 30, expirationTime = now + 15 },
+    { name = "Well Fed", spellId = 456, duration = 900, expirationTime = now + 900 } }
+update()
+check("Well Fed: the icon goes", not food:IsShown())
+P.buffs = {}
+update()
+stub.fire("UNIT_AURA", "player")
+saysEating = false
+for _, line in ipairs(UI.frame.lines) do
+    if line:IsShown() and line.name:GetText():find("Eating...", 1, true) then saysEating = true end
+end
+check("up again: no more Eating", not saysEating and food:IsShown() and food.label:GetText() == "Food")
+
+-- ------------------------------------------------------------------ 4. what am I missing?
+bags({ 274274, 13452 })
+UI.Refresh()
+check("a What Am I Missing? button", UI.frame.missing and UI.frame.missing:GetText() == "What Am I Missing?"
+    and UI.frame.missing:IsEnabled())
+UI.frame.missing:Click()
+local m = UI.missing
+check("opens its window", m and m:IsShown() and m.title:GetText() == "What Am I Missing?")
+local missing = ns.Highlight.Missing()
+local rows = 0
+for _, r in ipairs(m.rows) do if r:IsShown() then rows = rows + 1 end end
+check("a row for each thing to get", #missing > 0 and rows == #missing, rows .. " " .. #missing)
+check("with its icon and how many", m.rows[1].qty:GetText() == "x" .. missing[1].short and m.rows[1].icon._texture ~= nil)
+check("the flask in the bags isn't missing", (function()
+    for _, e in ipairs(missing) do if e.id == 274274 then return false end end
+    return true
+end)())
+m.export:Click()
+local copied = WowConsumesLink.edit:GetText()
+check("exports to Auctionator", WowConsumesLink:IsShown() and copied:sub(1, 23) == "WoW Consumes - Missing^", copied)
+local terms = 0
+for _ in copied:gmatch("%^") do terms = terms + 1 end
+check("one term per missing item", terms == #missing)
+check("with how many to buy", copied:find('"Item Name ' .. missing[1].id .. '"' .. string.rep(";", 13) .. missing[1].short, 1, true))
+WowConsumesLink:Hide()
+-- everything in the bags
+local all = {}
+for _, e in ipairs(missing) do for _ = 1, e.qty do all[#all + 1] = e.id end end
+all[#all + 1] = 274274
+all[#all + 1] = 13452
+bags(all)
+check("all set", #ns.Highlight.Missing() == 0 and m.summary:GetText():find("All set") and not m.export:IsEnabled())
+m.close = nil
+m:Hide()
+UI.frame:Hide()
+
+-- ------------------------------------------------------------------ 5. asking before replacing a buff
+bags({ 13452, 274274 })
+now = stub.now
+P.buffs = { { name = "Elixir of the Grizzly", spellId = 1250986, duration = 3600, expirationTime = now + 3000 } }
+update()
+local mongoose = icon("Mongoose")
+check("Mongoose still missing", mongoose:IsShown() and mongoose.itemID == 13452)
+check("it knows Grizzly would go", #mongoose.overrides == 1 and mongoose.overrides[1].name == "Elixir of the Grizzly")
+check("so a click doesn't use it straight away", mongoose:GetAttribute("type") == nil)
+hover(mongoose)
+check("the tooltip says so", said("Replaces your Elixir of the Grizzly") and said("Click to use"))
+mongoose:Click()
+local ask = WowConsumesConfirm
+check("asks first", ask and ask:IsShown() and ask.text:GetText():find("Elixir of the Grizzly", 1, true)
+    and ask.text:GetText():find("crit", 1, true), ask and ask.text:GetText())
+check("Continue uses it", WowConsumesConfirmUse._template == "SecureActionButtonTemplate"
+    and WowConsumesConfirmUse:GetAttribute("type") == "item"
+    and WowConsumesConfirmUse:GetAttribute("item") == "item:13452")
+ask.cancel:Click()
+check("Cancel closes it", not ask:IsShown())
+mongoose:Click()
+WowConsumesConfirmUse:Click("LeftButton", false)
+check("Continue closes it too", not ask:IsShown())
+check("nothing to ask about for the flask", #icon("Flask").overrides == 0 and icon("Flask"):GetAttribute("type") == "item")
+mongoose:Click()
+stub.fire("PLAYER_REGEN_DISABLED")
+check("combat closes the question", not ask:IsShown())
+P.combat = false
+stub.fire("PLAYER_REGEN_ENABLED")
+P.buffs = {}
+update()
+check("no Grizzly: uses it straight away", mongoose:GetAttribute("type") == "item" and #mongoose.overrides == 0)
+mongoose:Click()
+check("no question then", not ask:IsShown())
+-- Well Fed with plenty of time: another food would replace it. Running low, eating again is the point.
+check("Well Fed, plenty left", #R.Overrides(20452, {}) == 0)
+P.buffs = { { name = "Well Fed", spellId = 456, duration = 900, expirationTime = stub.now + 800 } }
+check("Well Fed, plenty left: ask", #R.Overrides(20452, {}) == 1)
+P.buffs = { { name = "Well Fed", spellId = 456, duration = 900, expirationTime = stub.now + 100 } }
+check("running low: don't", #R.Overrides(20452, {}) == 0)
+P.buffs = {}
+check("potions replace nothing", #R.Overrides(13446, {}) == 0)
+
+-- ------------------------------------------------------------------ 6. alternatives above the icon
+bags({ 274274, 13510, 13512, 13452, 9187 })
+update()
+local flask = icon("Flask")
+hover(flask)
+local fly = R.flyout
+local function alts()
+    local out = {}
+    for _, a in ipairs(fly.buttons) do
+        if a:IsShown() then out[#out + 1] = a.itemID end
+    end
+    return table.concat(out, ",")
+end
+check("other flasks show above the icon", fly:IsShown() and alts() == "13510,13512", alts())
+check("not the one the icon uses, nor ones not in the bags", not alts():find("274274") and not alts():find("13511"))
+check("above it", fly._point[1] == "BOTTOM" and fly._point[2] == flask and fly._point[3] == "TOP")
+local a = fly.buttons[1]
+check("they're clickable", a._template == "SecureActionButtonTemplate" and a:GetAttribute("type") == "item"
+    and a:GetAttribute("item") == "item:13510")
+a._scripts.OnEnter(a)
+check("with a tooltip", GameTooltip._item == 13510 and said("Click to use"))
+hover(icon("Mongoose"))
+check("Mongoose: other Agility and crit elixirs", alts() == "9187", alts())
+a = fly.buttons[1]
+a:Click()
+check("a click closes the row", not fly:IsShown())
+hover(icon("Juju Power"))
+check("nothing else in the bags: no row", not fly:IsShown())
+hover(flask)
+fly.IsMouseOver = function() return false end
+flask.IsMouseOver = function() return false end
+stub.tick(0.2)
+check("stays a moment after the mouse leaves", fly:IsShown())
+stub.tick(0.2)
+check("then closes", not fly:IsShown())
+-- one that would replace a buff asks first, as the icon does
+P.buffs = { { name = "Flask of the Titans", spellId = 17626, duration = 7200, expirationTime = stub.now + 200 } }
+update()
+hover(flask)
+check("the Titans' buff is running low, so the icon shows", flask:IsShown())
+local supreme
+for _, b in ipairs(fly.buttons) do if b:IsShown() and b.itemID == 13512 then supreme = b end end
+check("Supreme Power would replace Titans", supreme and #supreme.overrides == 1 and supreme:GetAttribute("type") == nil)
+supreme:Click()
+check("so it asks", WowConsumesConfirm:IsShown() and WowConsumesConfirmUse:GetAttribute("item") == "item:13512")
+WowConsumesConfirm.cancel:Click()
+-- off hand: no oils
+local oh = { kind = "weapon", slot = 17, items = { 12404 } }
+bags({ 12404, 18262, 20749 })
+local list = table.concat(R.Alternatives(oh, 12404), ",")
+check("off hand: stones, not oils", list == "18262", list)
+check("main hand: oils too", table.concat(R.Alternatives({ kind = "weapon", slot = 16, items = { 12404 } }, 12404), ",")
+    == "18262,20749")
+-- the test and combat
+R.Test(true)
+hover(flask)
+check("not while testing", not fly:IsShown() and said("Test: clicking uses nothing"))
+R.Test(false)
+P.buffs = {}
+update()
+hover(flask)
+stub.fire("PLAYER_REGEN_DISABLED")
+check("combat hides the row", not fly:IsShown())
+
+for _, line in ipairs(stub.printed) do
+    check("no error printed", not line:find("hit an error"), line)
+end
+
+print("test_features.lua: " .. passed .. " checks passed")
+return passed

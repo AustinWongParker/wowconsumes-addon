@@ -43,7 +43,7 @@ end
 
 SlashCmdList.WOWCONSUMES("")
 local f = O.frame
-check("window opens", f and f:IsShown() and f.title:GetText() == "Options")
+check("window opens, with a search box where the title was", f and f:IsShown() and f.title:GetText() == "" and f.search ~= nil)
 check("site name and logo on top", f.link.text:GetText() == "wowconsumes.com" and f.logo._texture == ns.Skin.LOGO)
 f.link:Click()
 check("the link gives the address to copy", WowConsumesLink:IsShown()

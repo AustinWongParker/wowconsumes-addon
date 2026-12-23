@@ -5,6 +5,10 @@
 --
 -- The icons are secure buttons, so the game lets a click use an item. Those may not be shown, hidden, moved or
 -- re-pointed in combat, so all of that happens out of combat, and everything hides as combat starts.
+--
+-- Also: a swipe while the global cooldown (or the item's own) means it can't be used yet; "Eating..." on the food
+-- icon while you eat; a question first when using it would replace a buff you have; and, under the mouse, a row
+-- above the icon of the other items in your bags that do the same job.
 
 local _, ns = ...
 local C = ns.C
@@ -103,6 +107,158 @@ local function FirstInBags(items)
     end
 end
 
+-- The tooltip's colours: the skin's blue, orange and grey
+local GOOD, BAD, DIM = ns.Skin.GOOD, ns.Skin.BAD, ns.Skin.DIM
+
+local function ItemName(id)
+    local i = ns.Stack.Item(id)
+    return C.ItemInfo(id) or (i and i.name) or ("Item " .. id)
+end
+
+-- ------------------------------------------------------------------ what replaces what
+
+-- A stacking group with room for one buff, so using a second one replaces the first. Not weapon coatings: each hand
+-- takes its own, and the icons already go by hand.
+local function Limited(g)
+    local rule = ns.Data.groups[g]
+    return rule ~= nil and rule[1] == 1 and g ~= "weapon"
+end
+
+-- group -> every item the addon knows in it: the categories' items in their order, then the boss lists' others
+local byGroup
+function R.ItemsIn(g)
+    if not byGroup then
+        byGroup = {}
+        local seen = {}
+        local function add(id)
+            if seen[id] then return end
+            seen[id] = true
+            local i = ns.Stack.Item(id)
+            for _, group in ipairs(i and i.groups or {}) do
+                byGroup[group] = byGroup[group] or {}
+                table.insert(byGroup[group], id)
+            end
+        end
+        for _, section in ipairs(ns.Data.sections) do
+            for _, row in ipairs(section.rows) do
+                for _, id in ipairs(row[3]) do add(id) end
+            end
+        end
+        local rest = {}
+        for id in pairs(ns.Bosses and ns.Bosses.items or {}) do rest[#rest + 1] = id end
+        table.sort(rest)
+        for _, id in ipairs(rest) do add(id) end
+    end
+    return byGroup[g] or {}
+end
+
+-- The buff the game gives while you sit and eat. Well Fed comes after 10 seconds of it.
+local EATING = { "Food", "Food & Drink" }
+function R.Eating(byName)
+    if not byName then
+        local _
+        _, byName = R.Buffs()
+    end
+    for _, name in ipairs(EATING) do
+        if byName[name] then return byName[name] end
+    end
+end
+
+-- What using item id would take off you: the buffs you have now from other items that share a group with room for
+-- one. own: the icon's own items, whose buff it's there to put back when it runs low, so they don't count.
+-- Returns { {name =, why =}, ... }, why in the site's words.
+function R.Overrides(id, own)
+    local item = ns.Stack.Item(id)
+    if not item or (item.kind ~= "buff" and item.kind ~= "fed") then return {} end
+    own = own or {}
+    local bySpell, byName = R.Buffs()
+    local now = GetTime()
+    local out, seen = {}, {}
+    for _, g in ipairs(item.groups) do
+        if Limited(g) then
+            local why = ns.Data.groups[g][2]
+            if g == "fed" then
+                -- Every food's buff is called Well Fed, so it can't say whose it is: only ask while it has
+                -- plenty of time left. Running low, eating again is the point.
+                local fed = byName["Well Fed"]
+                if fed and not seen["Well Fed"] and (fed.expires == 0 or fed.expires - now > SOON) then
+                    seen["Well Fed"] = true
+                    out[#out + 1] = { name = "Well Fed", why = why }
+                end
+            else
+                for _, other in ipairs(R.ItemsIn(g)) do
+                    local o = ns.Stack.Item(other)
+                    if other ~= id and not own[other] and o and o.kind == "buff" and not seen[o.name]
+                        and not (o.spell and o.spell == item.spell) then
+                        if (o.spell and bySpell[o.spell]) or byName[o.name] then
+                            seen[o.name] = true
+                            out[#out + 1] = { name = o.name, why = why }
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return out
+end
+
+-- The other items in the bags that do an icon's job: its own other choices, then anything that would replace its
+-- buff. current: the one a click on the icon uses, left out.
+local MOST_ALTERNATIVES = 8
+function R.Alternatives(b, current)
+    local out, seen = {}, {}
+    if current then seen[current] = true end
+    local function add(id)
+        if seen[id] or #out >= MOST_ALTERNATIVES then return end
+        seen[id] = true
+        local i = ns.Stack.Item(id)
+        if not i or Count(id) == 0 then return end
+        if b.slot == 17 and i.name:find("Oil") then return end -- oils only go on a main hand
+        out[#out + 1] = id
+    end
+    for _, id in ipairs(b.items) do add(id) end
+    for _, id in ipairs(b.items) do
+        local i = ns.Stack.Item(id)
+        for _, g in ipairs(i and i.groups or {}) do
+            if Limited(g) or (b.slot and g == "weapon") then
+                for _, other in ipairs(R.ItemsIn(g)) do add(other) end
+            end
+        end
+    end
+    return out
+end
+
+-- When an item can next be used: its own cooldown or the global cooldown, whichever ends later.
+-- Returns start, length, or nothing if it's ready.
+local GCD_SPELL = 61304 -- the game's stand-in spell for the global cooldown
+function R.Cooldown(id)
+    local start, length, ends = nil, nil, 0
+    local function consider(s, l, enabled)
+        if Secret(s) or Secret(l) or Secret(enabled) then return end
+        if enabled == false or enabled == 0 then return end
+        if s and l and s > 0 and l > 0 and s + l > ends then
+            start, length, ends = s, l, s + l
+        end
+    end
+    local itemCooldown = (C_Container and C_Container.GetItemCooldown) or _G.GetItemCooldown
+    if itemCooldown and id then consider(itemCooldown(id)) end
+    if C_Spell and C_Spell.GetSpellCooldown then
+        local cd = C_Spell.GetSpellCooldown(GCD_SPELL)
+        if type(cd) == "table" then consider(cd.startTime, cd.duration, cd.isEnabled) end
+    elseif _G.GetSpellCooldown then
+        consider(GetSpellCooldown(GCD_SPELL))
+    end
+    if start and ends > GetTime() then return start, length end
+end
+
+local function Own(b)
+    if not b.own then
+        b.own = {}
+        for _, id in ipairs(b.items) do b.own[id] = true end
+    end
+    return b.own
+end
+
 -- Where and when: alive, out of combat, somewhere ticked in the options
 function R.Allowed()
     if not ns.db or ns.db.reminderOff then return false end
@@ -117,9 +273,10 @@ end
 function R.Wanted()
     local now = GetTime()
     local bySpell, byName = R.Buffs()
+    local eating = R.Eating(byName)
     local out = {}
     for i, b in ipairs(R.BUFFS) do
-        local show, start, length = false, nil, nil
+        local show, start, length, eat = false, nil, nil, nil
         if b.kind == "carry" then
             show = FirstInBags(b.items) == nil -- nothing to track: just remind to bring some
         elseif b.slot then
@@ -139,7 +296,13 @@ function R.Wanted()
             for _, name in ipairs(b.names or {}) do
                 aura = aura or byName[name]
             end
-            if not aura then
+            if not aura and b.kind == "fed" and eating then
+                -- sitting and eating: Well Fed is on its way. The swipe is the time left to eat.
+                show, eat = true, true
+                if eating.expires > 0 and eating.duration > 0 then
+                    start, length = eating.expires - eating.duration, eating.duration
+                end
+            elseif not aura then
                 show = true
             elseif aura.expires > 0 and aura.expires - now <= SOON then
                 show, start, length = true, aura.expires - aura.duration, aura.duration
@@ -148,7 +311,7 @@ function R.Wanted()
                 show = false
             end
         end
-        out[i] = { show = show, start = start, length = length }
+        out[i] = { show = show, start = start, length = length, eating = eat }
     end
     return out
 end
@@ -167,16 +330,210 @@ local function Edge(f, a, b, c, d, horizontal)
     if horizontal then t:SetHeight(BORDER) else t:SetWidth(BORDER) end
 end
 
+local function TooltipItem(id)
+    if GameTooltip.SetItemByID then
+        GameTooltip:SetItemByID(id)
+    else
+        GameTooltip:SetHyperlink("item:" .. id)
+    end
+end
+
+local function OverrideLines(overrides)
+    for _, o in ipairs(overrides or {}) do
+        GameTooltip:AddLine("Replaces your " .. o.name, BAD[1], BAD[2], BAD[3], true)
+    end
+end
+
+-- The item a click uses and "Click to use"; or why there's nothing to use: none in the bags, or eating already.
 local function ShowTooltip(self)
+    local b = self.buff
+    if not b then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    local id = self.itemID or b.items[1]
+    if id then TooltipItem(id) end
+    if R.testing then
+        GameTooltip:AddLine("Test: clicking uses nothing", DIM[1], DIM[2], DIM[3])
+    elseif self.eating then
+        GameTooltip:AddLine("Eating: Well Fed comes after 10 seconds", GOOD[1], GOOD[2], GOOD[3], true)
+    elseif not self.itemID then
+        if #b.items > 1 then
+            GameTooltip:AddLine("None of these in your bags:", BAD[1], BAD[2], BAD[3])
+            for _, other in ipairs(b.items) do
+                GameTooltip:AddLine("   " .. ItemName(other), DIM[1], DIM[2], DIM[3])
+            end
+        else
+            GameTooltip:AddLine("None in your bags", BAD[1], BAD[2], BAD[3])
+        end
+    else
+        OverrideLines(self.overrides)
+        GameTooltip:AddLine("Click to use", 0, 1, 0)
+    end
+    GameTooltip:Show()
+    R.ShowAlternatives(self)
+end
+
+-- ------------------------------------------------------------------ "this will replace a buff": the question
+
+-- A window asking first. Its Continue is a secure button set to the item, so continuing uses it.
+local confirm
+function R.Confirm(id, slot, overrides)
+    if InCombat() or not id then return end
+    local K = ns.Skin
+    if not confirm then
+        confirm = K.Panel("WowConsumesConfirm", 400, 180)
+        confirm:SetPoint("CENTER", 0, 140)
+        confirm:SetFrameStrata("DIALOG")
+        confirm:SetScript("OnDragStop", confirm.StopMovingOrSizing)
+        confirm.title:SetText("Replace a buff?")
+        confirm.text = confirm:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        confirm.text:SetPoint("TOPLEFT", 24, -52)
+        confirm.text:SetPoint("RIGHT", -24, 0)
+        confirm.text:SetJustifyH("LEFT")
+        K.Color(confirm.text, K.TEXT)
+        confirm.use = K.Button(confirm, "Continue", 120, false, nil, "SecureActionButtonTemplate",
+            "WowConsumesConfirmUse")
+        confirm.use:SetPoint("BOTTOMRIGHT", confirm, "BOTTOM", -4, 16)
+        confirm.use:RegisterForClicks("AnyUp", "AnyDown")
+        confirm.use:SetAttribute("type", "item")
+        confirm.use:SetAttribute("unit", "player")
+        -- the item is used on the press or the release, as the game is set; close on the release
+        confirm.use:HookScript("OnClick", function(_, _, down)
+            if not down then confirm:Hide() end
+        end)
+        confirm.cancel = K.Button(confirm, "Cancel", 120, true)
+        confirm.cancel:SetPoint("BOTTOMLEFT", confirm, "BOTTOM", 4, 16)
+        confirm.cancel:SetScript("OnClick", function() confirm:Hide() end)
+        R.confirm = confirm
+    end
+    local names, whys, seen = {}, {}, {}
+    for _, o in ipairs(overrides) do
+        names[#names + 1] = o.name
+        if not seen[o.why] then
+            seen[o.why] = true
+            whys[#whys + 1] = o.why:sub(1, 1):upper() .. o.why:sub(2) .. "."
+        end
+    end
+    local last = table.remove(names)
+    local list = #names > 0 and (table.concat(names, ", ") .. " and " .. last) or last
+    confirm.text:SetText("Using " .. ItemName(id) .. " will replace your " .. list .. ".\n\n"
+        .. table.concat(whys, " "))
+    confirm.use:SetAttribute("item", "item:" .. id)
+    confirm.use:SetAttribute("target-slot", slot)
+    confirm.itemID = id
+    confirm:Show()
+end
+
+-- ------------------------------------------------------------------ the row of alternatives
+
+local ALT_SIZE, ALT_GAP, ALT_PAD = 36, 4, 5
+local flyout
+
+local function AltTooltip(self)
     if not self.itemID then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    if GameTooltip.SetItemByID then
-        GameTooltip:SetItemByID(self.itemID)
-    else
-        GameTooltip:SetHyperlink("item:" .. self.itemID)
-    end
+    TooltipItem(self.itemID)
+    OverrideLines(self.overrides)
     GameTooltip:AddLine("Click to use", 0, 1, 0)
     GameTooltip:Show()
+end
+
+local function AltButton(n)
+    local a = CreateFrame("Button", "WowConsumesAlternative" .. n, flyout, "SecureActionButtonTemplate")
+    a:SetSize(ALT_SIZE, ALT_SIZE)
+    a:RegisterForClicks("AnyUp", "AnyDown")
+    a:SetAttribute("type", "item")
+    a:SetAttribute("unit", "player")
+    a.icon = a:CreateTexture(nil, "ARTWORK")
+    a.icon:SetAllPoints()
+    local edge = ZOOM / 4
+    a.icon:SetTexCoord(edge, 1 - edge, edge, 1 - edge)
+    a.count = a:CreateFontString(nil, "OVERLAY")
+    a.count:SetFont(FONT, FONT_SIZE, "OUTLINE")
+    a.count:SetPoint("BOTTOMRIGHT", -2, 2)
+    a.gcd = CreateFrame("Cooldown", nil, a, "CooldownFrameTemplate")
+    a.gcd:SetAllPoints()
+    a.gcd:Hide()
+    a:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    a:SetScript("OnEnter", AltTooltip)
+    a:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    a:HookScript("OnClick", function(self, _, down)
+        if self.overrides and #self.overrides > 0 then
+            R.Confirm(self.itemID, self.slot, self.overrides)
+        end
+        if not down then R.HideAlternatives() end
+    end)
+    flyout.buttons[n] = a
+    return a
+end
+
+local function MakeFlyout()
+    flyout = CreateFrame("Frame", "WowConsumesAlternatives", holder)
+    flyout:SetFrameLevel(holder:GetFrameLevel() + 20)
+    flyout:EnableMouse(true) -- the gaps between its buttons count as over it, so it stays open
+    ns.Skin.Round(flyout, 8, ns.Skin.PANEL, 0.92, ns.Skin.LINE)
+    flyout.buttons = {}
+    flyout:Hide()
+    -- It closes a moment after the mouse leaves both it and its icon.
+    flyout:SetScript("OnUpdate", function(self, dt)
+        if not self:IsShown() then return end
+        local over = (self.IsMouseOver and self:IsMouseOver())
+            or (self.owner and self.owner.IsMouseOver and self.owner:IsMouseOver())
+        if over then
+            self.away = 0
+        else
+            self.away = (self.away or 0) + (dt or 0)
+            if self.away > 0.3 then R.HideAlternatives() end
+        end
+    end)
+    R.flyout = flyout
+end
+
+function R.HideAlternatives()
+    if flyout and not InCombat() then
+        flyout:Hide()
+        flyout.owner = nil
+    end
+end
+
+-- Under the mouse, above an icon: the other items in the bags that would do (or replace) its buff, to click instead.
+function R.ShowAlternatives(icon)
+    if InCombat() or R.testing or R.unlocked or not (icon and icon.buff) then return end
+    local alts = R.Alternatives(icon.buff, icon.itemID)
+    if #alts == 0 then
+        R.HideAlternatives()
+        return
+    end
+    if not flyout then MakeFlyout() end
+    for k, id in ipairs(alts) do
+        local a = flyout.buttons[k] or AltButton(k)
+        local i = ns.Stack.Item(id)
+        a.itemID, a.slot = id, icon.buff.slot
+        a.icon:SetTexture("Interface\\Icons\\" .. (i and i.icon or "inv_misc_questionmark"))
+        a.count:SetText(Count(id) > 1 and Count(id) or "")
+        a.overrides = R.Overrides(id, {})
+        a:SetAttribute("type", #a.overrides == 0 and "item" or nil) -- asks first, from the question's own button
+        a:SetAttribute("item", "item:" .. id)
+        a:SetAttribute("target-slot", icon.buff.slot)
+        local cs, cl = R.Cooldown(id)
+        if cs then
+            a.gcd:SetCooldown(cs, cl)
+            a.gcd:Show()
+        else
+            a.gcd:Hide()
+        end
+        a:ClearAllPoints()
+        a:SetPoint("LEFT", flyout, "LEFT", ALT_PAD + (k - 1) * (ALT_SIZE + ALT_GAP), 0)
+        a:Show()
+    end
+    for k = #alts + 1, #flyout.buttons do
+        flyout.buttons[k].itemID = nil
+        flyout.buttons[k]:Hide()
+    end
+    flyout:SetSize(#alts * ALT_SIZE + (#alts - 1) * ALT_GAP + ALT_PAD * 2, ALT_SIZE + ALT_PAD * 2)
+    flyout:ClearAllPoints()
+    flyout:SetPoint("BOTTOM", icon, "TOP", 0, 6)
+    flyout.owner, flyout.away = icon, 0
+    flyout:Show()
 end
 
 local function MakeIcon(i)
@@ -209,6 +566,15 @@ local function MakeIcon(i)
         f.cooldown:SetHideCountdownNumbers(false)
     end
 
+    -- The global cooldown's swipe, like an action bar's: it can't be used until it's done.
+    f.gcd = CreateFrame("Cooldown", nil, f, "CooldownFrameTemplate")
+    f.gcd:SetAllPoints()
+    f.gcd:SetDrawEdge(true)
+    if f.gcd.SetHideCountdownNumbers then
+        f.gcd:SetHideCountdownNumbers(true)
+    end
+    f.gcd:Hide()
+
     f.label = border:CreateFontString(nil, "OVERLAY")
     f.label:SetFont(FONT, FONT_SIZE, "OUTLINE")
     f.label:SetTextColor(1, 1, 1, 1)
@@ -219,6 +585,12 @@ local function MakeIcon(i)
 
     f:SetScript("OnEnter", ShowTooltip)
     f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    -- Using it would replace a buff you have: its "type" is off (see R.Update), so the click asks instead.
+    f:HookScript("OnClick", function(self)
+        if self.itemID and self.overrides and #self.overrides > 0 and not R.testing then
+            R.Confirm(self.itemID, self.buff.slot, self.overrides)
+        end
+    end)
     return f
 end
 
@@ -373,6 +745,7 @@ function R.HideAll()
     for _, f in ipairs(R.icons) do
         f:Hide()
     end
+    R.HideAlternatives()
     R.shown = 0
     ShowLock()
 end
@@ -391,9 +764,21 @@ function R.Update()
         local test = R.testing and w and (f.buff.slot ~= 17 or R.OffhandWeapon())
         if w and (w.show or R.unlocked or test) then
             row[#row + 1] = f
-            local id = not R.testing and FirstInBags(f.buff.items) or nil
-            f.itemID = id
+            local id = not R.testing and not w.eating and FirstInBags(f.buff.items) or nil
+            f.itemID, f.eating = id, w.eating
+            f.overrides = id and R.Overrides(id, Own(f.buff)) or {}
             f:SetAttribute("item", id and ("item:" .. id) or nil)
+            -- When it would replace a buff, a click asks first (the question's own button uses it).
+            f:SetAttribute("type", #f.overrides == 0 and "item" or nil)
+            f.label:SetText(w.eating and "Eating..." or f.buff.label)
+            local cs, cl
+            if id then cs, cl = R.Cooldown(id) end
+            if cs then
+                f.gcd:SetCooldown(cs, cl)
+                f.gcd:Show()
+            else
+                f.gcd:Hide()
+            end
             if w.start and w.length and w.length > 0 and not R.testing then
                 f.cooldown:SetCooldown(w.start, w.length)
                 f.cooldown:Show()
@@ -402,10 +787,11 @@ function R.Update()
             end
             f:Show()
         else
-            f.itemID = nil
+            f.itemID, f.eating, f.overrides = nil, nil, nil
             f:Hide()
         end
     end
+    if flyout and flyout.owner and not flyout.owner:IsShown() then R.HideAlternatives() end
     local width = #row * SIZE + math.max(0, #row - 1) * GAP
     holder:SetWidth(math.max(SIZE, width))
     for n, f in ipairs(row) do
@@ -431,6 +817,8 @@ events:SetScript("OnEvent", function(_, event, unit)
         for _, f in ipairs(R.icons) do
             f:Hide()
         end
+        if flyout then flyout:Hide() end
+        if confirm then confirm:Hide() end
         R.shown = 0
         if R.lock then
             R.lock:Hide()
@@ -460,7 +848,8 @@ function R.Start()
     R.Make()
     for _, e in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD",
         "ZONE_CHANGED_NEW_AREA", "UNIT_AURA", "UNIT_INVENTORY_CHANGED", "BAG_UPDATE_DELAYED",
-        "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST" }) do
+        "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "SPELL_UPDATE_COOLDOWN", "BAG_UPDATE_COOLDOWN",
+        "ACTIONBAR_UPDATE_COOLDOWN" }) do
         pcall(events.RegisterEvent, events, e)
     end
     if not ns.db.picks then

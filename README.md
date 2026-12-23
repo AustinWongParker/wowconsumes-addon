@@ -28,6 +28,9 @@ the site, and the wowconsumes.com at the top of each one gives you the address t
 
 Type `/wc` to open **WoW Consumes Options**.
 
+- **Search** at the top: type part of a consume's name (**mongoose**) or a stat (**agility**), and the tabs down the
+  left that hold a match light up in gold, and so do the matches. It opens the first tab with one; Enter takes you
+  there, and Escape or the x clears it.
 - **Bosses**: click one or more bosses (or **Select all bosses** in a raid), and the cards at the bottom fill with what the top logs on wowconsumes.com bring for your
   class and spec. The addon reads your spec from your talents; click another one to see its lists, or a class icon above them for any other class. A dimmed boss has no
   list for that spec in this version. The lists come with the addon and are refreshed with each release.
@@ -50,6 +53,8 @@ Type `/wc` to open **WoW Consumes Options**.
   items that do the same job ("or ..."). **Highlight in bags** there or in Options, or the potion button beside your
   bags, makes them glow (gold for Bring, blue for Optional) and dims everything else until you close your bags. It
   also says in chat what you're short of, and how many of each to get.
+- **What Am I Missing?** on the Consumes list shows the icon of each thing you're short of and how many more to get.
+  **Export to Auctionator** there copies just those as an Auctionator shopping list.
 - Drag the arrow at the bottom right of either window to resize it.
 
 Everything is saved for each character.
@@ -107,6 +112,13 @@ to use the item. It only shows while you're alive and out of combat, and it all 
   a weapon in the off hand.
 - Potions, runes and explosives give no buff to track: their icon shows only when you have none in your bags.
 - Blasted Lands buffs (R.O.I.D.S. and the rest) only show while you have one in your bags.
+- A swipe goes over an icon during the global cooldown, like on an action bar, while it can't be used yet.
+- While you sit and eat, the food icon says **Eating...** until Well Fed comes.
+- If using it would replace a buff you have (Elixir of the Mongoose over Elixir of the Grizzly: only one crit bonus
+  counts), a click asks first. **Continue** uses it, **Cancel** doesn't.
+- Under the mouse, the other items in your bags that do the same job show in a row above the icon. Click one to use
+  it instead.
+- An icon you have nothing to use for says **None in your bags** in its tooltip.
 - A Warrior starts with a Fury Warrior starter list (flask, Mongoose, Firewater, Jujus, Rumsey, Force or Root,
   Chili, Strength or Attack Power food, and sharpening stones). Other classes start with an empty list.
 

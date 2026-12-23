@@ -158,6 +158,7 @@ local events = CreateFrame("Frame")
 events:RegisterEvent("ADDON_LOADED")
 events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("BAG_UPDATE_DELAYED")
+pcall(events.RegisterEvent, events, "UNIT_AURA")
 pcall(events.RegisterEvent, events, "GET_ITEM_INFO_RECEIVED")
 pcall(events.RegisterEvent, events, "ITEM_DATA_LOAD_RESULT")
 
@@ -184,6 +185,15 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2)
     elseif event == "BAG_UPDATE_DELAYED" then
         UI.Refresh()
         ns.Highlight.Changed()
+    elseif event == "UNIT_AURA" then
+        -- Sitting down to eat, or getting up: the Consumes list says "Eating..." by the food
+        if arg1 == "player" and ns.db then
+            local eating = ns.Reminder.Eating() ~= nil
+            if eating ~= (ns.eating or false) then
+                ns.eating = eating
+                UI.Refresh()
+            end
+        end
     elseif event == "GET_ITEM_INFO_RECEIVED" or event == "ITEM_DATA_LOAD_RESULT" then
         local done = ns.waiting and ns.waiting[arg1]
         if done then
