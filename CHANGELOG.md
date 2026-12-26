@@ -1,5 +1,9 @@
 # WoW Consumes
 
+## 1.10.1
+
+- The latest boss lists from the top logs, for every class and spec.
+
 ## 1.10.0
 
 - **A minimap button** with the addon's picture. Its tooltip says **wowconsumes**: *Track what consumes you need!*
