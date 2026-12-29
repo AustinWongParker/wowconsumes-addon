@@ -1,5 +1,9 @@
 # WoW Consumes
 
+## 1.10.2
+
+- The latest boss lists from the top logs, for every class and spec.
+
 ## 1.10.1
 
 - The latest boss lists from the top logs, for every class and spec.
