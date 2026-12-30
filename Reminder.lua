@@ -8,7 +8,7 @@
 --
 -- Also: a swipe while the global cooldown (or the item's own) means it can't be used yet; "Eating..." on the food
 -- icon while you eat; a question first when using it would replace a buff you have; and, under the mouse, a row
--- above the icon of the other items in your bags that do the same job.
+-- above the icon of the other items in your bags that do the same job. A right-click opens a menu (Menu.lua).
 
 local _, ns = ...
 local C = ns.C
@@ -383,6 +383,10 @@ local function OverrideLines(overrides)
     end
 end
 
+local function MenuLine()
+    GameTooltip:AddLine("Right-click for the menu", DIM[1], DIM[2], DIM[3])
+end
+
 -- The item a click uses and "Click to use"; or why there's nothing to use: none in the bags, or eating already.
 local function ShowTooltip(self)
     local b = self.buff
@@ -407,6 +411,7 @@ local function ShowTooltip(self)
         OverrideLines(self.overrides)
         GameTooltip:AddLine("Click to use", 0, 1, 0)
     end
+    MenuLine()
     GameTooltip:Show()
     R.ShowAlternatives(self)
 end
@@ -467,6 +472,15 @@ end
 local ALT_SIZE, ALT_GAP, ALT_PAD = 36, 4, 5
 local flyout
 
+-- A right-click on an icon opens the menu and never uses the item: an empty "type" for that button does nothing, with
+-- or without Shift, Ctrl or Alt.
+local function RightClick(b)
+    b:SetAttribute("*type2", "")
+    b:HookScript("OnClick", function(_, mouse, down)
+        if mouse == "RightButton" and not down then ns.Menu.Open() end
+    end)
+end
+
 local function AltTooltip(self)
     if not self.itemID then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -495,7 +509,9 @@ local function AltButton(n)
     a:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
     a:SetScript("OnEnter", AltTooltip)
     a:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    a:HookScript("OnClick", function(self, _, down)
+    RightClick(a)
+    a:HookScript("OnClick", function(self, mouse, down)
+        if mouse == "RightButton" then return end
         if self.overrides and #self.overrides > 0 then
             R.Confirm(self.itemID, self.slot, self.overrides)
         end
@@ -625,8 +641,9 @@ local function MakeIcon(i)
     f:SetScript("OnEnter", ShowTooltip)
     f:SetScript("OnLeave", function() GameTooltip:Hide() end)
     -- Using it would replace a buff you have: its "type" is off (see R.Update), so the click asks instead.
-    f:HookScript("OnClick", function(self)
-        if self.itemID and self.overrides and #self.overrides > 0 and not R.testing then
+    RightClick(f)
+    f:HookScript("OnClick", function(self, mouse)
+        if mouse ~= "RightButton" and self.itemID and self.overrides and #self.overrides > 0 and not R.testing then
             R.Confirm(self.itemID, self.buff.slot, self.overrides)
         end
     end)
@@ -735,6 +752,9 @@ function R.Make()
         if not InCombat() then holder:StartMoving() end
     end)
     mover:SetScript("OnDragStop", SavePlace)
+    mover:SetScript("OnMouseUp", function(_, mouse)
+        if mouse == "RightButton" then ns.Menu.Open() end
+    end)
     mover.bg = mover:CreateTexture(nil, "BACKGROUND")
     mover.bg:SetAllPoints()
     mover.bg:SetColorTexture(0.1, 0.8, 0.1, 0.3)
@@ -858,6 +878,7 @@ events:SetScript("OnEvent", function(_, event, unit)
         end
         if flyout then flyout:Hide() end
         if confirm then confirm:Hide() end
+        ns.Menu.Close()
         R.shown = 0
         if R.lock then
             R.lock:Hide()

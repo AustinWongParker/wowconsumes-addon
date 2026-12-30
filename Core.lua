@@ -220,6 +220,7 @@ end)
 local HELP = {
     "/wc - open WoW Consumes Options: pick a boss or your own consumes, and import or export a list",
     "/wc list - show or hide What Am I Missing?: what you're short of from your list, and how many more to get",
+    "/wc bosses - pick a boss, and the icons and your list change to what it takes (or right-click an icon)",
     "/wc import - paste a list from wowconsumes.com or a friend (or /wc import <string>)",
     "/wc export - copy your cards as a string to share",
     "/wc glow - highlight the consumables in your bags (again to stop)",
@@ -241,6 +242,8 @@ SlashCmdList.WOWCONSUMES = function(msg)
         ns.Options.Toggle()
     elseif cmd == "list" or cmd == "missing" then
         UI.ToggleMissing()
+    elseif cmd == "bosses" or cmd == "boss" then
+        ns.Menu.ToggleBosses()
     elseif cmd == "import" then
         if rest ~= "" then
             local ok, err = ns.Import(rest)
@@ -266,6 +269,7 @@ SlashCmdList.WOWCONSUMES = function(msg)
         ns.Options.Reset()
         ns.Reminder.Place()
         UI.ResetMissing()
+        ns.Menu.Reset()
         ns.Highlight.Changed()
     elseif cmd == "clear" then
         ns.Options.Clear()

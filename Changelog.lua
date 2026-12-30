@@ -6,6 +6,10 @@ local L = {}
 ns.Changelog = L
 
 L.releases = {
+    { "1.12.0", "2026-12-30", {
+        "Right-click a consume icon for a menu: Open Options, Move Consumes or Change bosses",
+        "Change bosses: click a boss to switch to its consumes; in a raid it opens on that raid's bosses",
+    } },
     { "1.11.0", "2026-12-29", {
         "Raid length and Expected wipes, above the cards: they work out how many of each to bring",
     } },

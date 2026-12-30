@@ -597,9 +597,10 @@ function O.SetClass(token)
     O.Layout()
 end
 
--- The specs the site has lists for, for the class shown, in A to Z order
-function O.Specs()
-    local class, seen, out = O.Class(), {}, {}
+-- The specs the site has lists for, for the class shown (or this one), in A to Z order
+function O.Specs(class)
+    class = class or O.Class()
+    local seen, out = {}, {}
     for _, entry in ipairs(ns.Bosses) do
         for spec in pairs(entry[3][class] or {}) do
             if not seen[spec] then
@@ -652,6 +653,37 @@ local function Choose(chosen)
     ns.Use(plan, { label, spec, set = set, class = O.class }, base)
 end
 
+-- For Change bosses (Menu.lua), which is always for the player's own class, whatever class Options shows.
+-- The spec: the one clicked in Options, the one the cards are for, or the one the talents say.
+function O.OwnSpec()
+    if O.spec and not O.class then return O.spec end
+    local on = ns.db.boss
+    if on and on.set and not on.class then return on[2] end
+    return C.Spec()
+end
+
+-- Which bosses the cards are for, as { name = true }, if they're the player's own class's and this spec's
+function O.OnCards(spec)
+    local on, out = ns.db.boss, {}
+    if on and on.set and on[2] == spec and not on.class then
+        for _, name in ipairs(on.set) do out[name] = true end
+    end
+    return out
+end
+
+-- Puts just these bosses on the cards. Returns false, and changes nothing, if there's no list for any of them.
+function O.Only(entries, spec)
+    local chosen, any = {}, false
+    for _, entry in ipairs(entries) do
+        if ns.BossPlan(entry, spec, (C.Class())) then chosen[entry[2]], any = true, true end
+    end
+    if not any then return false end
+    O.class, O.spec = nil, spec
+    Choose(chosen)
+    if O.frame then O.Layout() end -- another class may have been showing
+    return true
+end
+
 -- Clicking a boss adds it to the ones on the cards, or takes it off.
 function O.Boss(entry)
     if not HasList(entry) then return end
@@ -679,8 +711,8 @@ function O.Raid(entries)
 end
 
 local function BossTooltip(self)
-    local spec = O.Spec()
-    local plan = spec and ns.BossPlan(self.entry, spec, O.Class())
+    local spec, class = self.spec or O.Spec(), self.spec and C.Class() or O.Class()
+    local plan = spec and ns.BossPlan(self.entry, spec, class)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText(self.entry[2])
     if plan then
@@ -696,6 +728,9 @@ local function BossTooltip(self)
     end
     GameTooltip:Show()
 end
+
+-- Change bosses (Menu.lua) uses the same rows
+O.MakeRow, O.Mark, O.Grid, O.BossTooltip = MakeRow, Mark, Grid, BossTooltip
 
 -- A class: its icon, with its name in the tooltip
 local function MakeClass(parent, token, n)

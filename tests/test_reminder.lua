@@ -98,12 +98,13 @@ check("Force/Root falls back to the root", icon("Force/Root"):GetAttribute("item
 check("none in the bags: nothing to use", icon("Flask"):GetAttribute("item") == nil and icon("Flask"):IsShown())
 check("ROIDS shows once it's in the bags", icon("ROIDS"):IsShown())
 
--- Hover shows the item and "Click to use".
-local added
-GameTooltip.AddLine = function(_, text) added = text end
+-- Hover shows the item, "Click to use" and the right-click menu.
+local added = {}
+GameTooltip.AddLine = function(_, text) added[#added + 1] = text end
 GameTooltip.SetItemByID = function(_, id) GameTooltip._item = id end
 icon("Mongoose")._scripts.OnEnter(icon("Mongoose"))
-check("tooltip", GameTooltip._item == 13452 and added == "Click to use")
+check("tooltip", GameTooltip._item == 13452 and added[#added - 1] == "Click to use"
+    and added[#added] == "Right-click for the menu")
 
 -- Buffs: one with plenty of time hides its icon; one with 5 minutes or less shows with a swipe;
 -- Force/Root takes either buff; Chili and Food go by name; a buff without an end never shows.

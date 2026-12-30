@@ -1,5 +1,16 @@
 # WoW Consumes
 
+## 1.12.0
+
+- **Right-click a consume icon** for a small menu: **Open Options**, **Move Consumes** and **Change bosses**. While you're
+  moving the icons, right-click them again for **Lock Consumes**. A right-click no longer uses the item; a left-click
+  still does.
+- **Change bosses** is a small window to switch to a boss's consumes in one click. In a raid it opens on that raid's
+  bosses, each with its picture; anywhere else it asks which raid first. **All bosses** takes the whole raid. The boss
+  you click takes the place of what was on your cards, and Undo in Options brings that back.
+- It's for your own class and the spec you last picked, or your talents' one; the **Spec** button there changes it.
+- `/wc bosses` opens it too, for when no icons are showing.
+
 ## 1.11.0
 
 - **Raid length** and **Expected wipes**, two dropdowns above the cards in Options. Pick your bosses, say how long you'll

@@ -81,6 +81,7 @@ Everything is saved for each character.
 |---|---|
 | `/wc` (or `/wowconsumes`) | Open WoW Consumes Options |
 | `/wc list` | Show or hide What Am I Missing? (`/wc missing` too) |
+| `/wc bosses` | Open Change bosses: click a boss to switch to its consumes |
 | `/wc import` | Open the Import box (`/wc import <string>` imports straight away) |
 | `/wc export` | Copy your cards as a string to share |
 | `/wc glow` | Turn the bag highlight on or off |
@@ -137,11 +138,16 @@ to use the item. It only shows while you're alive and out of combat, and it all 
   counts), a click asks first. **Continue** uses it, **Cancel** doesn't.
 - Under the mouse, the other items in your bags that do the same job show in a row above the icon. Click one to use
   it instead.
+- Right-click an icon for a menu: **Open Options**, **Move Consumes** (or **Lock Consumes** while you're moving them) and
+  **Change bosses**.
+- **Change bosses** switches the icons and your cards to a boss's consumes in one click. In a raid it opens on that raid's
+  bosses; anywhere else you pick the raid first. **All bosses** takes the whole raid, **Other raids** goes back to the
+  raids, and **Spec** picks another spec of your class. Undo in Options brings back what you had.
 - An icon you have nothing to use for says **None in your bags** in its tooltip.
 - A Warrior starts with a Fury Warrior starter list (flask, Mongoose, Firewater, Jujus, Rumsey, Force or Root,
   Chili, Strength or Attack Power food, and sharpening stones). Other classes start with an empty list.
 
-To move them, click **Move icons** in Options, or the lock at the top right of the row (or type `/wc icons unlock`). Every icon then shows
+To move them, right-click one and pick **Move Consumes**, click **Move icons** in Options, or the lock at the top right of the row (or type `/wc icons unlock`). Every icon then shows
 under a green layer: drag it where you like and click the lock again. It remembers the place per character, and
 `/wc reset` puts it back.
 
@@ -160,7 +166,7 @@ game calls the addon out of date. It will usually still work:
 
 - `Parse.lua` reads the import string (no game calls). `Compat.lua` wraps the game calls that differ between
   clients. `Skin.lua` gives every window wowconsumes.com's look. `UI.lua` is What Am I Missing? and the Import box,
-  `Options.lua` the picker, `Custom.lua` the player's named lists, `Stack.lua` its stacking rules, `Raid.lua` the amounts for the raid's length and wipes, `Reminder.lua` the icons for missing consumes,
+  `Options.lua` the picker, `Custom.lua` the player's named lists, `Stack.lua` its stacking rules, `Raid.lua` the amounts for the raid's length and wipes, `Reminder.lua` the icons for missing consumes, `Menu.lua` their right-click menu and Change bosses,
   `Highlight.lua` the bag glow, `Changelog.lua` the short What's new list, `Minimap.lua` the minimap button, `Budget.lua` the budget options (made by `tests/make_budget.py` from the site's own), and `Adapters/` has one file per bag addon. `Core.lua` holds events and `/wc`.
 - `Data.lua` is made from wowconsumes.com's own data (the consumes, categories and stacking rules of its Which
   Consumes Stack? page). Don't edit it by hand: changes come from the website.
