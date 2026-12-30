@@ -10,7 +10,7 @@ ns.Options = O
 
 local WIDTH, HEIGHT, MIN_WIDTH, MIN_HEIGHT = 980, 720, 760, 480 -- 760: room for the checks and buttons along the bottom
 local CARD_W, CARD_H, CARD_GAP = 84, 88, 8
-local STRIP = 50                          -- the strip the cards are in, not counting the cards themselves
+local STRIP = 84                          -- the strip the cards are in, not counting the cards themselves
 local ROW, GAP, TAB = 30, 6, 32           -- the rows of consumes and bosses, and the categories
 local TOP, SIDE, NAV, FOOT = 52, 22, 250, 54 -- the title, the sides, the left column, the settings below
 local READY, MISSING = K.TICK, K.CROSS
@@ -110,21 +110,24 @@ function O.Place(id, n)
     O.Changed()
 end
 
--- Swaps the whole list, keeping the old one for Undo. boss: {boss, spec} if it's a boss's list.
-function O.Replace(picks, boss)
+-- Swaps the whole list, keeping the old one for Undo. boss: {boss, spec} if it's a boss's list, and base: what its
+-- bosses take (Raid.lua).
+function O.Replace(picks, boss, base)
     -- The same list again (a double click) keeps what Undo already has.
     if (#Picks() > 0 or ns.plan) and table.concat(picks, ",") ~= table.concat(Picks(), ",") then
-        O.undo = { picks = ns.db.picks, slots = ns.db.slots, boss = ns.db.boss, plan = ns.plan }
+        O.undo = { picks = ns.db.picks, slots = ns.db.slots, boss = ns.db.boss, base = ns.db.base,
+            plan = ns.plan }
     end
     ns.db.picks, ns.db.slots, ns.db.boss, O.empty = picks, nil, boss, 1
-    ns.db.from = nil
+    ns.db.from, ns.db.base = nil, base
 end
 
 function O.Undo()
     local u = O.undo
     if not u then return end
     ns.db.picks, ns.db.slots, ns.db.boss, O.undo = u.picks, u.slots, u.boss, nil
-    ns.SetPlan(u.plan)
+    ns.db.base = u.base
+    ns.SetPlan(ns.Raid.Count(u.plan, u.base)) -- the raid's length or wipes may have changed since
     O.Changed()
 end
 
@@ -147,7 +150,7 @@ function O.Export()
     K.ShowCopy(ns.Export(), "Press Ctrl+C, then send it to a friend")
 end
 
-local function ItemTooltip(self, extra, color)
+local function ItemTooltip(self, extra, color, more)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     if GameTooltip.SetItemByID then
         GameTooltip:SetItemByID(self.itemID)
@@ -157,6 +160,7 @@ local function ItemTooltip(self, extra, color)
     if extra then
         GameTooltip:AddLine(extra, color[1], color[2], color[3], true)
     end
+    if more then GameTooltip:AddLine(more, K.DIM[1], K.DIM[2], K.DIM[3], true) end
     GameTooltip:Show()
 end
 
@@ -231,7 +235,7 @@ local function MakeCard(parent)
         self.over = true
         Paint(self)
         if self.itemID then
-            ItemTooltip(self, self.why or "Click to remove", self.why and BAD or GOOD)
+            ItemTooltip(self, self.why or "Click to remove", self.why and BAD or GOOD, ns.Raid.Why(self.itemID))
         end
     end)
     b:SetScript("OnLeave", function(self)
@@ -242,7 +246,7 @@ local function MakeCard(parent)
     return b
 end
 
--- item ID -> how many one pull needs, from the list the cards came from
+-- item ID -> how many to bring, from the list the cards came from
 local function Needs()
     local out = {}
     if ns.plan then
@@ -644,7 +648,8 @@ local function Choose(chosen)
     end
     local spec = O.Spec()
     local label = #entries == 1 and set[1] or #entries .. " bosses"
-    ns.Use(ns.BossesPlan(entries, spec, label, O.Class()), { label, spec, set = set, class = O.class })
+    local plan, base = ns.BossesPlan(entries, spec, label, O.Class())
+    ns.Use(plan, { label, spec, set = set, class = O.class }, base)
 end
 
 -- Clicking a boss adds it to the ones on the cards, or takes it off.
@@ -1097,6 +1102,64 @@ local function MakeTab(parent, n, title, icon)
     return tab
 end
 
+-- The raid, above the cards: how long it is and how many wipes to expect, each with N/A to leave it out. The amounts
+-- of a boss list on the cards follow them (Raid.lua).
+local function Hours(n)
+    return { n, n .. (n == 1 and " hour" or " hours") }
+end
+O.HOURS = { { nil, "N/A" }, Hours(1), Hours(1.5), Hours(2), Hours(2.5), Hours(3), Hours(3.5), Hours(4), Hours(5),
+    Hours(6), Hours(8) }
+O.WIPES = { { nil, "N/A" } }
+for _, n in ipairs({ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20 }) do
+    O.WIPES[#O.WIPES + 1] = { n, n .. (n == 1 and " wipe" or " wipes") }
+end
+
+local function MakeRaid(strip)
+    local function pick(text, after, width, choices, get, set, tip)
+        local label = strip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        if after then
+            label:SetPoint("LEFT", after, "RIGHT", 18, 0)
+        else
+            label:SetPoint("TOPLEFT", 12, -47)
+        end
+        label:SetText(text)
+        K.Color(label, K.BAR)
+        local b = K.Dropdown(strip, width, choices, get, set)
+        b:SetPoint("LEFT", label, "RIGHT", 8, 0)
+        b:SetScript("OnEnter", function(self)
+            if self.cover:IsShown() then return end
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText(text, 1, 1, 1)
+            GameTooltip:AddLine(tip, K.DIM[1], K.DIM[2], K.DIM[3], true)
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", HideTooltip)
+        return b
+    end
+    local raid = {}
+    raid.hours = pick("Raid length", nil, 96, O.HOURS, function() return ns.db.raidHours end,
+        function(n) ns.Raid.Set(n, ns.db.raidWipes) end,
+        "How long you'll be raiding. A flask lasts 2 hours, so 3 hours takes 2 of them, not one for every boss. "
+        .. "N/A: count one for every boss.")
+    raid.wipes = pick("Expected wipes", raid.hours, 96, O.WIPES, function() return ns.db.raidWipes end,
+        function(n) ns.Raid.Set(ns.db.raidHours, n) end,
+        "How many times you think the raid will wipe. Each wipe takes another of everything you lose when you die, "
+        .. "and another pull's potions. Flasks stay on. N/A: don't count wipes.")
+    raid.note = strip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    raid.note:SetPoint("LEFT", raid.wipes, "RIGHT", 16, 0)
+    raid.note:SetPoint("RIGHT", strip, "RIGHT", -12, 0)
+    raid.note:SetJustifyH("LEFT")
+    raid.note:SetWordWrap(false)
+    K.Color(raid.note, K.DIM)
+    function raid.Draw()
+        raid.hours:Refresh()
+        raid.wipes:Refresh()
+        local what = ns.Raid.Summary()
+        raid.note:SetText(what and "Amounts for " .. what or "Pick bosses to use these")
+    end
+    return raid
+end
+
 function O.Window()
     if O.frame then return O.frame end
     local screen = UIParent:GetHeight()
@@ -1178,9 +1241,10 @@ function O.Window()
     K.Round(strip, 12, K.SOFT, 0.03)
     f.strip = strip
     f.cards, f.tray = K.Scroll(strip, "WowConsumesCardsScroll")
-    f.cards:SetPoint("TOPLEFT", 10, -40)
+    f.cards:SetPoint("TOPLEFT", 10, -74)
     f.cards:SetPoint("BOTTOMRIGHT", -14, 10)
     f.boxes = {}
+    f.raid = MakeRaid(strip)
     f.clear = UI.Button(strip, "Clear", 64, true)
     f.clear:SetPoint("TOPRIGHT", -10, -7)
     f.clear:SetScript("OnClick", O.Clear)
@@ -1310,6 +1374,7 @@ function O.Draw()
     f.test:SetEnabled(count > 0)
     f.test:SetText(ns.Reminder.testing and "End test" or "Test")
     f.undo:SetShown(O.undo ~= nil)
+    f.raid.Draw()
 
     local at = {}
     for n, id in ipairs(picks) do at[id] = n end

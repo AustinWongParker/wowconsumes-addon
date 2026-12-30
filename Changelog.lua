@@ -6,6 +6,15 @@ local L = {}
 ns.Changelog = L
 
 L.releases = {
+    { "1.11.0", "2026-12-29", {
+        "Raid length and Expected wipes, above the cards: they work out how many of each to bring",
+    } },
+    { "1.10.2", "2026-12-29", {
+        "The latest boss lists",
+    } },
+    { "1.10.1", "2026-12-26", {
+        "The latest boss lists",
+    } },
     { "1.10.0", "2026-12-23", {
         "A minimap button: click for Options, right-click for What Am I Missing?",
         "Drag the minimap button round the edge; /wc minimap hides it",

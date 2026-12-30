@@ -9,7 +9,8 @@ ns.Custom = U
 U.KIND = "Custom" -- in place of a spec in ns.db.boss, while one of these lists is on the cards
 local LONGEST = 40
 
--- Each is { name = "Raid night", list = an import string, icon = a consume's icon or nil for its first consume's },
+-- Each is { name = "Raid night", list = an import string, icon = a consume's icon or nil for its first consume's,
+-- base = if it came from bosses, what they take before the raid's length and wipes (Raid.lua) },
 -- in the order they were saved.
 function U.All()
     ns.db.custom = ns.db.custom or {}
@@ -81,7 +82,7 @@ function U.Save(name, icon)
         l = {}
         table.insert(U.All(), l)
     end
-    l.name, l.list, l.icon = name, list, icon
+    l.name, l.list, l.icon, l.base = name, list, icon, ns.db.base
     ns.db.boss, ns.db.from = { name, U.KIND }, name
     UI.Refresh()
     ns.Options.Changed()
@@ -91,7 +92,7 @@ end
 function U.Load(l)
     local plan = U.Plan(l)
     if not plan then return end
-    ns.Use(plan, { l.name, U.KIND })
+    ns.Use(plan, { l.name, U.KIND }, l.base)
     ns.db.from = l.name
 end
 

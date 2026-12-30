@@ -1,5 +1,16 @@
 # WoW Consumes
 
+## 1.11.0
+
+- **Raid length** and **Expected wipes**, two dropdowns above the cards in Options. Pick your bosses, say how long you'll
+  be raiding and how often you think you'll wipe, and every amount is worked out again. With 8 bosses in 3 hours, that's
+  2 flasks instead of 8, since a flask lasts 2 hours and stays on when you die, and 3 one-hour elixirs. Expect 3 wipes
+  and it's 6 elixirs, plus potions for 3 more pulls.
+- Both start on **N/A**, which counts one set for every boss, as before. You can set just one of them.
+- A list never asks for more than one set for every pull (each boss and each wipe).
+- What Am I Missing?, Highlight in bags and the Auctionator list all use the new amounts. A card's tooltip says how long
+  the consume lasts and whether a wipe takes it.
+
 ## 1.10.2
 
 - The latest boss lists from the top logs, for every class and spec.

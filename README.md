@@ -34,6 +34,11 @@ Type `/wc` to open **WoW Consumes Options**.
 - **Bosses**: click one or more bosses (or **Select all bosses** in a raid), and the cards at the bottom fill with what the top logs on wowconsumes.com bring for your
   class and spec. The addon reads your spec from your talents; click another one to see its lists, or a class icon above them for any other class. A dimmed boss has no
   list for that spec in this version. The lists come with the addon and are refreshed with each release.
+- **Raid length** and **Expected wipes** (above the cards): how long you'll be raiding and how many times you think you'll
+  wipe. The amounts for your bosses follow them: a flask lasts 2 hours and stays on when you die, so 3 hours takes 2
+  however many bosses there are, while a one-hour elixir takes 3, and one more for each wipe. Potions are counted for every
+  pull, wipes too. It's never more than one set for every pull. **N/A** leaves either one out; with both on N/A it's one
+  set for every boss.
 - **Categories** (Flasks, Elixirs & Jujus, ...): click consumes to add them to the cards, and click again to take them
   out. Blue with a tick stacks; orange with a cross conflicts with another card, and the line under the cards says why.
   **Budget options** at the top right of a category shows, under each consume that has one, a cheaper, weaker
@@ -155,7 +160,7 @@ game calls the addon out of date. It will usually still work:
 
 - `Parse.lua` reads the import string (no game calls). `Compat.lua` wraps the game calls that differ between
   clients. `Skin.lua` gives every window wowconsumes.com's look. `UI.lua` is What Am I Missing? and the Import box,
-  `Options.lua` the picker, `Custom.lua` the player's named lists, `Stack.lua` its stacking rules, `Reminder.lua` the icons for missing consumes,
+  `Options.lua` the picker, `Custom.lua` the player's named lists, `Stack.lua` its stacking rules, `Raid.lua` the amounts for the raid's length and wipes, `Reminder.lua` the icons for missing consumes,
   `Highlight.lua` the bag glow, `Changelog.lua` the short What's new list, `Minimap.lua` the minimap button, `Budget.lua` the budget options (made by `tests/make_budget.py` from the site's own), and `Adapters/` has one file per bag addon. `Core.lua` holds events and `/wc`.
 - `Data.lua` is made from wowconsumes.com's own data (the consumes, categories and stacking rules of its Which
   Consumes Stack? page). Don't edit it by hand: changes come from the website.
@@ -163,9 +168,11 @@ game calls the addon out of date. It will usually still work:
 - `Bosses.lua` is made from the site's What consumes to bring lists, for every boss, class and spec. Don't edit it by
   hand either.
 - Tests run outside the game with Lua 5.1, from this folder: `lua5.1 tests/test_parse.lua`, then `test_addon.lua`,
-  `test_reminder.lua` and `test_options.lua`. `tests/wow_stub.lua` is a pretend game client and
+  `test_reminder.lua`, `test_options.lua` and `test_raid.lua`. `tests/wow_stub.lua` is a pretend game client and
   `tests/fake_bags.lua` makes pretend buttons shaped like each bag addon's, so they catch Lua errors but not how
   things look in game. GitHub runs them on every push.
+- `python tests/preview.py` shows the Options window at http://localhost:8765, run by the addon's own code in the pretend
+  client, to click through without the game. The fonts differ from the game's.
 - A new bag addon needs one file in `Adapters/` (see the comment at the top of `Highlight.lua`), a line in both
   TOC files, its name in `## Notes` and in the list above, and a pretend version in `tests/fake_bags.lua`.
 - Releases: tag a version (`git tag 1.0.1` and `git push --tags`). GitHub builds the zip with

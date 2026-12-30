@@ -514,7 +514,7 @@ check("a click on the arrow isn't a resize", db.sizes == nil)
 -- Nothing else moves when the cards change: a card keeps its place, and the parts below stay put.
 local function spot(b) return b._point[2] .. "," .. b._point[3] end
 O.Clear()
-check("one row to begin with", f.strip:GetHeight() == 50 + 88)
+check("one row to begin with", f.strip:GetHeight() == 84 + 88)
 local navTop, scrollTop = -52, -52
 for name, frame in pairs({ nav = f.nav, scroll = f.scroll }) do
     local SetPoint = frame.SetPoint
@@ -534,7 +534,7 @@ for n, id in ipairs(items) do
 end
 check("the cards are in different places", spots[1] ~= spots[2] and spots[1] ~= spots[8])
 check("the lists above don't move", f.nav:GetPoint() and navTop == -52 and scrollTop == -52)
-check("two rows at most", f.strip:GetHeight() == 50 + 2 * 96 - 8 and f.per >= 8, f.strip:GetHeight())
+check("two rows at most", f.strip:GetHeight() == 84 + 2 * 96 - 8 and f.per >= 8, f.strip:GetHeight())
 check("scrolled to the newest card", f.cards:GetVerticalScroll() > 0)
 f.boxes[3]:Click()
 check("the gap is the empty card", cards() == #items)

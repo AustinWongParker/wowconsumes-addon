@@ -168,6 +168,77 @@ function K.Check(parent)
     return c
 end
 
+-- A button that opens a list to choose one from. choices: { {value, label}, ... }; a nil value is fine for N/A.
+-- get() gives the value now, set(value) takes the one clicked. The list opens upwards, and a click anywhere else
+-- closes it. b:Refresh() shows the value again after it changed.
+local PICK = 22 -- how tall each choice is
+function K.Dropdown(parent, width, choices, get, set)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(width, 26)
+    K.Round(b, 8, K.SOFT, 0.09, K.EDGE)
+    K.Hover(b, 8)
+    b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    b.text:SetPoint("LEFT", 10, 0)
+    b.text:SetPoint("RIGHT", -22, 0)
+    b.text:SetJustifyH("LEFT")
+    b.text:SetWordWrap(false)
+    b.arrow = b:CreateTexture(nil, "OVERLAY")
+    b.arrow:SetSize(12, 12)
+    b.arrow:SetPoint("RIGHT", -7, 0)
+    b.arrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
+    if b.arrow.SetRotation then b.arrow:SetRotation(-math.pi / 2) end -- it points right: turn it down
+    b.arrow:SetVertexColor(K.BAR[1], K.BAR[2], K.BAR[3], 1)
+
+    -- Covers the screen while the list is open, to catch a click outside it
+    local cover = CreateFrame("Button", nil, b)
+    cover:SetAllPoints(UIParent)
+    cover:SetFrameStrata("FULLSCREEN_DIALOG")
+    cover:RegisterForClicks("AnyUp")
+    cover:SetScript("OnClick", function(self) self:Hide() end)
+    cover:SetScript("OnHide", function(self) self:Hide() end) -- the window closed: don't come back with it
+    cover:Hide()
+    b.cover = cover
+    local list = CreateFrame("Frame", nil, cover)
+    list:SetSize(width, #choices * PICK + 8)
+    list:SetPoint("BOTTOMLEFT", b, "TOPLEFT", 0, 4)
+    list:SetClampedToScreen(true)
+    list:EnableMouse(true)
+    K.Round(list, 8, K.PANEL, 1, K.BAR)
+    b.rows = {}
+    for n, choice in ipairs(choices) do
+        local r = CreateFrame("Button", nil, list)
+        r:SetSize(width - 8, PICK)
+        r:SetPoint("TOPLEFT", 4, -4 - (n - 1) * PICK)
+        K.Round(r, 4, K.BAR, 0)
+        K.Hover(r, 4)
+        r.text = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        r.text:SetPoint("LEFT", 7, 0)
+        r.text:SetText(choice[2])
+        r:SetScript("OnClick", function()
+            cover:Hide()
+            set(choice[1])
+        end)
+        b.rows[n] = r
+    end
+    function b:Refresh()
+        local now = get()
+        for n, choice in ipairs(choices) do
+            local on = choice[1] == now
+            if on then self.text:SetText(choice[2]) end
+            self.rows[n]:SetFill(K.BAR, on and 0.3 or 0)
+            K.Color(self.rows[n].text, on and K.BAR or K.TEXT)
+        end
+        K.Color(self.text, now == nil and K.DIM or K.TEXT)
+        self:SetBorder(now == nil and K.EDGE or K.BAR)
+    end
+    b:SetScript("OnClick", function()
+        GameTooltip:Hide()
+        cover:SetShown(not cover:IsShown())
+    end)
+    b:Refresh()
+    return b
+end
+
 -- A box holding text to copy: the site's address, or an exported list.
 function K.ShowCopy(text, help)
     local box = _G.WowConsumesLink

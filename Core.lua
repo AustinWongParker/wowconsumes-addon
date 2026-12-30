@@ -32,11 +32,12 @@ function ns.SetPlan(plan)
 end
 
 -- Puts a plan on the cards as well. boss: {boss, spec} if it's one of the addon's own lists.
+-- base: if it's from bosses, what they take before the raid's length and wipes (Raid.lua).
 -- Returns how many of its consumes have no card because the addon doesn't know them.
-function ns.Use(plan, boss)
+function ns.Use(plan, boss, base)
     local picks, unknown = ns.Stack.FromPlan(plan)
-    ns.Options.Replace(picks, boss) -- before the plan changes, so Undo can bring the old one back
-    ns.SetPlan(plan)
+    ns.Options.Replace(picks, boss, base) -- before the plan changes, so Undo can bring the old one back
+    ns.SetPlan(ns.Raid.Count(plan, base))
     ns.Options.Changed()
     return unknown
 end
@@ -49,6 +50,7 @@ ns.MINE, ns.SHARED = "Your list", "Shared list"
 function ns.FromCards()
     local picks, known, picked = ns.db.picks or {}, {}, {}
     if #picks == 0 then
+        ns.db.base = nil
         ns.SetPlan(nil)
         return
     end
@@ -65,8 +67,8 @@ function ns.FromCards()
         end
     end
     local _, class = C.Class()
-    ns.SetPlan(Parse.parse(Parse.build({ boss = ns.MINE, class = class, spec = C.Spec() or "Any", top = 10,
-        bring = bring })))
+    ns.SetPlan(ns.Raid.Count(Parse.parse(Parse.build({ boss = ns.MINE, class = class, spec = C.Spec() or "Any",
+        top = 10, bring = bring })), ns.db.base))
 end
 
 -- What a list is for, in words
@@ -101,9 +103,14 @@ function ns.BossPlan(entry, spec, token)
 end
 
 -- One list for several bosses (entries from Bosses.lua). Where two bosses take the same consume, or one that would do
--- for the other, it's in there once, with the amounts added up. label: what to call it.
+-- for the other, it's in there once, with the amounts added up. label: what to call it. The second value is for
+-- Raid.lua, to work the amounts out for the raid's length and wipes.
 function ns.BossesPlan(entries, spec, label, token)
-    if #entries == 1 then return ns.BossPlan(entries[1], spec, token) end
+    if #entries == 1 then
+        local plan = ns.BossPlan(entries[1], spec, token)
+        return plan, plan and ns.Raid.Base(plan, { plan })
+    end
+    local each = {}
     local out = { boss = label, spec = spec, top = 0, bring = {}, optional = {} }
     local function same(group, alts)
         for _, a in ipairs(group) do
@@ -137,6 +144,7 @@ function ns.BossesPlan(entries, spec, label, token)
     for _, entry in ipairs(entries) do
         local plan = ns.BossPlan(entry, spec, token)
         if plan then
+            each[#each + 1] = plan
             out.class, out.top = plan.class, math.max(out.top, plan.top)
             add(out.bring, plan.bring)
             add(out.optional, plan.optional)
@@ -151,7 +159,9 @@ function ns.BossesPlan(entries, spec, label, token)
             end
         end
     end
-    return out.class and Parse.parse(Parse.build(out)) or nil
+    if not out.class then return nil end
+    local plan = Parse.parse(Parse.build(out))
+    return plan, ns.Raid.Base(plan, each)
 end
 
 local events = CreateFrame("Frame")
@@ -182,6 +192,7 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2)
             ns.db.boss = nil
             ns.FromCards()
         end
+        C.Safe("raid", ns.Raid.Upgrade)
         C.Safe("options", ns.Options.Register)
     elseif event == "BAG_UPDATE_DELAYED" then
         UI.Refresh()
