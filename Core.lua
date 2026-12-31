@@ -272,8 +272,7 @@ SlashCmdList.WOWCONSUMES = function(msg)
         ns.Menu.Reset()
         ns.Highlight.Changed()
     elseif cmd == "clear" then
-        ns.Options.Clear()
-        Say("cards emptied. Undo in Options brings them back.")
+        ns.Menu.Clear()
     elseif cmd == "minimap" then
         ns.Minimap.Command()
     elseif cmd == "icons" or cmd == "reminder" then -- its name before 1.3.1

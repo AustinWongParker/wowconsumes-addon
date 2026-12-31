@@ -138,8 +138,8 @@ to use the item. It only shows while you're alive and out of combat, and it all 
   counts), a click asks first. **Continue** uses it, **Cancel** doesn't.
 - Under the mouse, the other items in your bags that do the same job show in a row above the icon. Click one to use
   it instead.
-- Right-click an icon for a menu: **Open Options**, **Move Consumes** (or **Lock Consumes** while you're moving them) and
-  **Change bosses**.
+- Right-click an icon for a menu: **Open Options**, **Move Consumes** (or **Lock Consumes** while you're moving them),
+  **Change bosses** and **Clear**, which empties your cards (Undo in Options brings them back).
 - **Change bosses** switches the icons and your cards to a boss's consumes in one click. In a raid it opens on that raid's
   bosses; anywhere else you pick the raid first. **All bosses** takes the whole raid, **Other raids** goes back to the
   raids, and **Spec** picks another spec of your class. Undo in Options brings back what you had.

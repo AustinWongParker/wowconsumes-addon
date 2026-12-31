@@ -47,8 +47,9 @@ icon._scripts.OnClick(icon, "RightButton", true)
 check("not on the press", M.menu == nil)
 icon:Click("RightButton")
 check("a right-click opens it", M.menu:IsShown())
-check("three choices", #M.menu.rows == 3 and M.menu.rows[1].text:GetText() == "Open Options"
-    and M.menu.rows[2].text:GetText() == "Move Consumes" and M.menu.rows[3].text:GetText() == "Change bosses")
+check("four choices", #M.menu.rows == 4 and M.menu.rows[1].text:GetText() == "Open Options"
+    and M.menu.rows[2].text:GetText() == "Move Consumes" and M.menu.rows[3].text:GetText() == "Change bosses"
+    and M.menu.rows[4].text:GetText() == "Clear")
 check("at the mouse", M.menu.list._point[4] == 300 and M.menu.list._point[5] == 200)
 M.menu:Click()
 check("a click outside closes it", not M.menu:IsShown())
@@ -168,6 +169,20 @@ check("in combat the icons wait", R.dirty and db.boss[1] == "Umbrinoth")
 P.combat = false
 stub.fire("PLAYER_REGEN_ENABLED")
 check("and follow after", not R.dirty)
+
+-- ------------------------------------------------------------------ Clear
+local picks, boss = table.concat(db.picks, ","), db.boss[1]
+icon:Click("RightButton")
+check("Clear waits for its click", M.menu:IsShown() and table.concat(db.picks, ",") == picks and picks ~= "")
+M.menu.rows[4]:Click()
+stub.tick(1)
+check("Clear empties the cards", #db.picks == 0 and db.boss == nil and ns.plan == nil and not M.menu:IsShown())
+check("and the icons go", #R.BUFFS == 0 and not icon:IsShown())
+check("chat says how to go on", stub.printed[#stub.printed]:find("Undo in Options", 1, true)
+    and stub.printed[#stub.printed]:find("/wc bosses", 1, true))
+O.Undo()
+stub.tick(1)
+check("Undo brings them back", table.concat(db.picks, ",") == picks and db.boss[1] == boss and #R.BUFFS > 0)
 
 for _, line in ipairs(stub.printed) do
     check("no error printed", not line:find("hit an error"), line)

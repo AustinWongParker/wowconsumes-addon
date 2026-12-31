@@ -1,5 +1,10 @@
 # WoW Consumes
 
+## 1.13.0
+
+- **Clear** in the consume icons' right-click menu empties your cards, so the icons go away until you pick again. Undo in
+  Options brings them back, and `/wc bosses` picks a boss.
+
 ## 1.12.0
 
 - **Right-click a consume icon** for a small menu: **Open Options**, **Move Consumes** and **Change bosses**. While you're

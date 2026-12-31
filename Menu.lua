@@ -1,5 +1,5 @@
--- WoW Consumes: the menu a right-click on the consume icons opens (Open Options, Move Consumes, Change bosses), and the
--- Change bosses window: one click puts a boss's consumes on the icons. In a raid it opens on that raid's bosses;
+-- WoW Consumes: the menu a right-click on the consume icons opens (Open Options, Move Consumes, Change bosses, Clear), and
+-- the Change bosses window: one click puts a boss's consumes on the icons. In a raid it opens on that raid's bosses;
 -- anywhere else it asks which raid first.
 
 local _, ns = ...
@@ -27,6 +27,7 @@ M.ITEMS = {
         end
     end },
     { "Change bosses", function() M.ShowBosses() end },
+    { "Clear", function() M.Clear() end },
 }
 
 -- A see-through button over the whole screen, to catch a click outside the list; Escape closes it too.
@@ -82,6 +83,12 @@ end
 
 function M.Close()
     if menu then menu:Hide() end
+end
+
+-- Empties the cards, so the icons go too (/wc clear). With no icon left to right-click, chat says how to get going again.
+function M.Clear()
+    O.Clear()
+    ns.Say("cards emptied. Undo in Options brings them back, or /wc bosses picks a boss.")
 end
 
 -- ------------------------------------------------------------------ which raid

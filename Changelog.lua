@@ -6,6 +6,9 @@ local L = {}
 ns.Changelog = L
 
 L.releases = {
+    { "1.13.0", "2026-12-30", {
+        "Clear in the icons' right-click menu empties your cards; Undo in Options brings them back",
+    } },
     { "1.12.0", "2026-12-30", {
         "Right-click a consume icon for a menu: Open Options, Move Consumes or Change bosses",
         "Change bosses: click a boss to switch to its consumes; in a raid it opens on that raid's bosses",
