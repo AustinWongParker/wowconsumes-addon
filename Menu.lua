@@ -1,5 +1,5 @@
 -- WoW Consumes: the menu a right-click on the consume icons opens (Open Options, Move Consumes, Change bosses, Clear, and
--- how the icons look: Show type and Spacing), and the Change bosses window: one click puts a boss's consumes on the icons. In a raid it opens on that raid's bosses;
+-- how the icons look and when they come: Show type, Show at and Spacing), and the Change bosses window: one click puts a boss's consumes on the icons. In a raid it opens on that raid's bosses;
 -- anywhere else it asks which raid first.
 
 local _, ns = ...
@@ -40,7 +40,7 @@ local function MakeMenu()
     menu:SetScript("OnClick", function(self) self:Hide() end)
     menu:Hide()
     local list = CreateFrame("Frame", nil, menu)
-    list:SetSize(WIDE, (#M.ITEMS + 1) * ROW + 9 + SPACING + PAD * 2)
+    list:SetSize(WIDE, (#M.ITEMS + 2) * ROW + 9 + SPACING + PAD * 2)
     list:SetClampedToScreen(true)
     list:EnableMouse(true)
     K.Round(list, 8, K.PANEL, 1, K.BAR)
@@ -66,7 +66,7 @@ local function MakeMenu()
         end)
         menu.rows[n] = r
     end
-    -- Under a line: how the icons look. The menu stays open for these, so the icons can be seen changing.
+    -- Under a line: how the icons look and when they come. The menu stays open for these, so the icons can be seen changing.
     local y = PAD + #M.ITEMS * ROW + 4
     local line = list:CreateTexture(nil, "ARTWORK")
     line:SetPoint("TOPLEFT", PAD + 6, -y)
@@ -98,6 +98,51 @@ local function MakeMenu()
     t:SetScript("OnLeave", function() GameTooltip:Hide() end)
     menu.types = t
     y = y + ROW
+    -- How long a buff has left when its icon comes up: a box to type the minutes in, used as they're typed.
+    local e = CreateFrame("Frame", nil, list)
+    e:SetSize(WIDE - PAD * 2, ROW)
+    e:SetPoint("TOPLEFT", PAD, -y)
+    e:EnableMouse(true)
+    e.text = e:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    e.text:SetPoint("LEFT", 8, 0)
+    e.text:SetText("Show at")
+    K.Color(e.text, K.TEXT)
+    e.unit = e:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    e.unit:SetPoint("RIGHT", -8, 0)
+    e.unit:SetText("min left")
+    K.Color(e.unit, K.TEXT)
+    local box = K.Edit(e)
+    box:SetSize(36, 20)
+    box:SetPoint("RIGHT", e.unit, "LEFT", -6, 0)
+    box:SetTextInsets(4, 4, 0, 0)
+    box:SetJustifyH("CENTER")
+    box:SetAutoFocus(false) -- or it would take the keys you move with
+    box:SetNumeric(true)
+    box:SetMaxLetters(2)
+    box:SetScript("OnTextChanged", function(self)
+        local minutes = tonumber(self:GetText()) -- nothing while it's empty: keep what was set
+        if minutes then ns.Reminder.SetEarly(minutes) end
+    end)
+    box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    box:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+    box:SetScript("OnEditFocusLost", function(self)
+        self:HighlightText(0, 0)
+        M.Refresh() -- says what's in use, if it was left empty or over the most
+    end)
+    local function tip()
+        GameTooltip:SetOwner(e, "ANCHOR_RIGHT")
+        GameTooltip:SetText("An icon comes up when its buff has this many minutes left, 0 to " .. ns.Reminder.MOST_EARLY
+            .. ". With 0, only once the buff is gone.", 1, 1, 1, 1, true)
+        GameTooltip:Show()
+    end
+    for _, f in ipairs({ e, box }) do
+        f:SetScript("OnEnter", tip)
+        f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end
+    e:SetScript("OnMouseDown", function() box:SetFocus() end) -- the whole row is the box
+    menu.early, menu.earlyRow = box, e
+    y = y + ROW
     menu.gapText = list:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     menu.gapText:SetPoint("TOPLEFT", PAD + 8, -y - 5)
     menu.gapText:SetText("Spacing")
@@ -114,9 +159,10 @@ local function MakeMenu()
     M.menu = menu
 end
 
--- The tick and the slider as they're set now
+-- The tick, the minutes and the slider as they're set now
 function M.Refresh()
     menu.types.check:SetChecked(ns.db.iconTypes == true)
+    menu.early:SetText(tostring(ns.Reminder.Early()))
     local gap = ns.Reminder.Gap()
     menu.gapNow:SetText(gap .. " px")
     menu.gap:SetValue(gap)

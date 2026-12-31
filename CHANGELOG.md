@@ -1,5 +1,11 @@
 # WoW Consumes
 
+## 1.17.0
+
+- **Choose when the icons come up.** Right-click an icon and type the minutes next to **Show at**: an icon shows when its
+  buff has that long left. It's 5 to begin with, and anything from 0 (only once the buff is gone) to 60 works. It's saved
+  per character, and `/wc reset` puts it back to 5.
+
 ## 1.16.11
 
 - **Fixed the "reminder part hit an error" message** (Auras cannot be accessed when secret). The game sometimes hides

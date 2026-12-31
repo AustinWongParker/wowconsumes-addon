@@ -122,7 +122,7 @@ movable one, or use `/wc glow`.
 ## Icons
 
 With **Consume icons** ticked at the bottom of Options, in raids, dungeons or the open world, whichever you tick there (raids and the open world to begin with), a row of icons
-shows above the middle of the screen for each card whose buff is missing or has 5 minutes or less left. Click an icon
+shows above the middle of the screen for each card whose buff is missing or has 5 minutes or less left (right-click an icon to change that). Click an icon
 to use the item. It only shows while you're alive and out of combat, and it all hides as soon as combat starts.
 
 - Picks that conflict count as one icon, and having any of them is enough: pick several foods, or Elixir of Minor
@@ -143,8 +143,8 @@ to use the item. It only shows while you're alive and out of combat, and it all 
   it instead.
 - Right-click an icon for a menu: **Open Options**, **Move Consumes** (or **Lock Consumes** while you're moving them),
   **Change bosses** and **Clear**, which empties your cards (Undo in Options brings them back).
-  Under those, **Show type** says what each consume is above its icon (Flask, Elixir, Potion...), and **Spacing** sets how
-  far apart the icons are, from 0 to 100 pixels.
+  Under those, **Show type** says what each consume is above its icon (Flask, Elixir, Potion...), **Show at** is how many
+  minutes a buff has left when its icon comes up (type 0 to 60; 0 is only once it's gone), and **Spacing** sets how far apart the icons are, from 0 to 100 pixels.
 - **Change bosses** switches the icons and your cards to a boss's consumes in one click. In a raid it opens on that raid's
   bosses; anywhere else you pick the raid first. **All bosses** takes the whole raid, **Other raids** goes back to the
   raids, and **Spec** picks another spec of your class. Undo in Options brings back what you had.

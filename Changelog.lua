@@ -6,6 +6,9 @@ local L = {}
 ns.Changelog = L
 
 L.releases = {
+    { "1.17.0", "2026-12-31", {
+        "Right-click an icon to choose how many minutes before a buff runs out its icon comes up",
+    } },
     { "1.16.11", "2026-12-31", {
         "Fixed the reminder's error when the game hides your buffs from addons",
     } },

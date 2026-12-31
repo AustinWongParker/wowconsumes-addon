@@ -15,7 +15,8 @@ local C = ns.C
 local R = {}
 ns.Reminder = R
 
-local SOON = 300 -- seconds left at which an icon shows again
+local EARLY = 5 -- minutes left at which an icon shows again, unless the menu's box says otherwise
+R.MOST_EARLY = 60
 local SIZE, GAP, ABOVE = 44, 4, 220
 R.MOST_GAP = 100 -- the widest GAP the menu's slider gives
 local ZOOM = 0.1
@@ -224,7 +225,7 @@ function R.Overrides(id, own)
                 -- Every food's buff is called Well Fed, so it can't say whose it is: only ask while it has
                 -- plenty of time left. Running low, eating again is the point.
                 local fed = byName["Well Fed"]
-                if fed and not seen["Well Fed"] and (fed.expires == 0 or fed.expires - now > SOON) then
+                if fed and not seen["Well Fed"] and (fed.expires == 0 or fed.expires - now > R.Early() * 60) then
                     seen["Well Fed"] = true
                     out[#out + 1] = { name = "Well Fed", why = why }
                 end
@@ -348,7 +349,7 @@ end
 
 -- For each buff: show it?, and if it's running low, when it started and how long it lasts (for the swipe).
 function R.Wanted()
-    local now = GetTime()
+    local now, soon = GetTime(), R.Early() * 60
     local bySpell, byName, hidden = R.Buffs()
     local eating = R.Eating(byName)
     local fedAt = R.FedAt(eating)
@@ -362,7 +363,7 @@ function R.Wanted()
                 local left, full = R.Enchant(b.slot)
                 if not left then
                     show = true
-                elseif left <= SOON then
+                elseif left <= soon then
                     show, start, length = true, now + left - full, full
                 end
             end
@@ -386,7 +387,7 @@ function R.Wanted()
                 if fedAt > now then start, length = fedAt - TO_EAT, TO_EAT end
             elseif not aura then
                 show = true
-            elseif aura.expires > 0 and aura.expires - now <= SOON then
+            elseif aura.expires > 0 and aura.expires - now <= soon then
                 show, start, length = true, aura.expires - aura.duration, aura.duration
             end
             if b.needItem and not FirstInBags(b.items) then
@@ -800,6 +801,18 @@ function R.SetGap(gap)
     gap = math.max(0, math.min(R.MOST_GAP, gap))
     if gap == R.Gap() then return end
     ns.db.iconGap = gap
+    R.Update()
+end
+
+-- How many minutes a buff has left when its icon shows again: the box in the right-click menu. 0: only once it's gone.
+function R.Early()
+    return ns.db.showAt or EARLY
+end
+
+function R.SetEarly(minutes)
+    minutes = math.max(0, math.min(R.MOST_EARLY, math.floor(minutes)))
+    if minutes == R.Early() then return end
+    ns.db.showAt = minutes
     R.Update()
 end
 

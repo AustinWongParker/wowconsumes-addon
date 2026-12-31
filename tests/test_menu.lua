@@ -133,9 +133,51 @@ UIParent._width = 37
 M.Close()
 icon:Click("RightButton")
 check("kept", M.menu.gapNow:GetText() == "100 px" and M.menu.gap:GetValue() == 100)
+
+-- Show at: how many minutes a buff has left when its icon comes up
+local box, flask = M.menu.early, shown[1]
+local function left(minutes)
+    P.buffs = { { name = "x", spellId = flask.buff.spells[1], duration = 7200, expirationTime = stub.now + minutes * 60 } }
+    R.Update()
+    return flask:IsShown()
+end
+local function typed(text) -- as the game does: the text, then its script
+    box:SetText(text)
+    box._scripts.OnTextChanged(box, true)
+end
+check("5 minutes to begin with", box:GetText() == "5" and db.showAt == nil and left(5) and not left(5.1))
+typed("15")
+check("15: earlier", db.showAt == 15 and left(15) and not left(15.1) and M.menu:IsShown())
+left(12)
+typed("10")
+check("used as it's typed", not flask:IsShown())
+typed("")
+check("empty: keeps what was set", db.showAt == 10)
+box._scripts.OnEditFocusLost(box)
+check("and says so when you leave it", box:GetText() == "10")
+typed("99")
+box._scripts.OnEditFocusLost(box)
+check("no more than 60", db.showAt == 60 and box:GetText() == "60")
+typed("0")
+check("0: only once it's gone", db.showAt == 0 and not left(0.1))
+P.buffs = {}
+R.Update()
+check("gone: it shows", flask:IsShown())
+-- weapon stones go by it too
+local stone
+for i, b in ipairs(R.BUFFS) do if b.slot == 16 then stone = i end end
+P.enchant[16] = 8 * 60
+check("a stone with 8 minutes, at 0", stone and not R.Wanted()[stone].show)
+typed("8")
+check("and at 8", R.Wanted()[stone].show)
+P.enchant[16] = nil
+M.Close()
+icon:Click("RightButton")
+check("kept the next time", box:GetText() == "8")
 M.Close()
 SlashCmdList.WOWCONSUMES("reset")
 check("/wc reset: back to 4", db.iconGap == nil and apart() == 4)
+check("/wc reset: back to 5 minutes", db.showAt == nil and R.Early() == 5)
 
 -- ------------------------------------------------------------------ which raid
 check("not in a raid", M.Here() == nil)

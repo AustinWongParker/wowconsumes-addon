@@ -264,7 +264,7 @@ SlashCmdList.WOWCONSUMES = function(msg)
             or "the Highlight button shows only beside your bags.")
     elseif cmd == "reset" then
         ns.db.pos, ns.db.buttonPos, ns.db.reminderPos, ns.db.sizes, ns.db.tabs = nil, nil, nil, nil, nil
-        ns.db.miniPos, ns.db.minimapAngle, ns.db.iconGap = nil, nil, nil
+        ns.db.miniPos, ns.db.minimapAngle, ns.db.iconGap, ns.db.showAt = nil, nil, nil, nil
         ns.Minimap.Place()
         ns.Options.Reset()
         ns.Reminder.Place()
