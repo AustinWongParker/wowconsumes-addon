@@ -1,5 +1,9 @@
 # WoW Consumes
 
+## 1.16.9
+
+- **The search box** in Options is a little bigger again: halfway between the last two sizes.
+
 ## 1.16.8
 
 - **The search box** in Options is smaller still, in the middle of the top.

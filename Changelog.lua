@@ -6,6 +6,9 @@ local L = {}
 ns.Changelog = L
 
 L.releases = {
+    { "1.16.9", "2026-12-30", {
+        "The search box in Options is a little bigger again",
+    } },
     { "1.16.8", "2026-12-30", {
         "A smaller search box in the middle of the top of Options",
     } },
