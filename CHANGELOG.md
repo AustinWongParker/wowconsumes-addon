@@ -3,6 +3,7 @@
 ## 1.16.9
 
 - **The search box** in Options is a little bigger again: halfway between the last two sizes.
+- **The Test button is gone** from the top of Options. `/wc icons test` still shows what the icons look like.
 
 ## 1.16.8
 

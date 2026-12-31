@@ -266,12 +266,13 @@ show:SetChecked(true)
 show._scripts.OnClick(show)
 check("reminder on", not db.reminderOff)
 
--- Test: Options steps aside, the reminder shows everything on the cards, and End test brings Options back.
+-- Test (/wc icons test): the reminder shows everything on the cards until End test.
 f:Show()
-f.test:Click()
-check("the test", R.testing and not f:IsShown() and R.shown == #R.BUFFS and R.done:IsShown())
+check("no Test button", f.test == nil)
+SlashCmdList.WOWCONSUMES("icons test")
+check("the test", R.testing and R.shown == #R.BUFFS and R.done:IsShown())
 R.done:Click()
-check("back to the options", not R.testing and f:IsShown() and not R.done:IsShown())
+check("the test ends", not R.testing and not R.done:IsShown())
 
 -- Changes in combat wait until it ends (secure buttons can't change in combat).
 P.combat = true
@@ -773,8 +774,8 @@ do -- lined up: middles of what's side by side, and the search box in the middle
         O.Layout()
         x, wide = f.search._point[2], f.search:GetWidth()
         check("search clear of the link and the buttons at " .. w, wide >= 190 and wide <= 200 and x >= 48 + f.link:GetWidth()
-            and x + wide <= w - 334, x .. " " .. wide)
-        if w >= 980 then check("small, in the middle at " .. w, wide == 200 and math.abs(x + wide / 2 - w / 2) <= 1, x) end
+            and x + wide <= w - 254, x .. " " .. wide)
+        if w >= 850 then check("small, in the middle at " .. w, wide == 200 and math.abs(x + wide / 2 - w / 2) <= 1, x) end
     end
     f:SetWidth(size)
     O.Layout()

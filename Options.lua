@@ -1053,7 +1053,7 @@ function O.Layout()
     if not (f and f.pages and O.section) then return end
     -- The search box: in the middle, or as near as the link and the buttons leave room for in a narrow window
     local wide = f:GetWidth()
-    local from, to = 48 + f.link:GetWidth() + 12, wide - 334 - 12 -- 334: Test, Import, Export and the corner's two
+    local from, to = 48 + f.link:GetWidth() + 12, wide - 254 - 12 -- 254: Import, Export and the corner's two
     local box = math.min(SEARCH, to - from)
     f.search:SetWidth(box)
     f.search:SetPoint("TOPLEFT", math.floor(math.max(from, math.min(to - box, (wide - box) / 2))), -10)
@@ -1321,25 +1321,6 @@ function O.Window()
     f.import = UI.Button(f, "Import", 88, true, "import")
     f.import:SetPoint("RIGHT", f.export, "LEFT", -6, 0)
     f.import:SetScript("OnClick", function() UI.ImportBox() end)
-    -- Out of the way while testing, back when it ends
-    f.test = UI.Button(f, "Test", 74, true)
-    f.test:SetPoint("RIGHT", f.import, "LEFT", -6, 0)
-    f.test:SetScript("OnClick", function()
-        if ns.Reminder.testing then
-            ns.Reminder.Test(false)
-            O.Draw()
-        else
-            ns.Reminder.SetLocked(true)
-            if ns.Reminder.Test(true, O.Show) then f:Hide() end
-        end
-    end)
-    f.test:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText("See the icons as if you were missing all of these before a pull", 1, 1, 1, 1, true)
-        GameTooltip:Show()
-    end)
-    f.test:SetScript("OnLeave", HideTooltip)
-
     -- A small search box in the middle of the top (O.Layout puts it there)
     f.title:SetText("")
     f.search = O.MakeSearch(f)
@@ -1483,8 +1464,6 @@ function O.Draw()
     f.clear:SetEnabled(count > 0)
     f.auction:SetEnabled(count > 0)
     f.export:SetEnabled(count > 0)
-    f.test:SetEnabled(count > 0)
-    f.test:SetText(ns.Reminder.testing and "End test" or "Test")
     f.undo:SetShown(O.undo ~= nil)
     f.raid.Draw()
 

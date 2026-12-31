@@ -762,8 +762,8 @@ function R.SetLocked(locked)
 end
 
 -- The test: an icon for every card, as if all of it were missing before a pull, wherever you are. Clicking the icons
--- uses nothing. It ends with its button, the one in the options, or combat. over: what to do once it ends.
-function R.Test(on, over)
+-- uses nothing. /wc icons test starts it; its button, the command again or combat ends it.
+function R.Test(on)
     if on and InCombat() then
         ns.Say("the icons can't be tested in combat.")
         return
@@ -772,7 +772,7 @@ function R.Test(on, over)
         ns.Say("add some consumes to your cards first.")
         return
     end
-    R.testing, R.over = on or nil, on and over or nil
+    R.testing = on or nil
     R.Update()
     return R.testing
 end
@@ -876,9 +876,7 @@ function R.Make()
     local done = ns.Skin.Button(holder, "End test", 90)
     done:SetPoint("TOP", holder, "BOTTOM", 0, -24)
     done:SetScript("OnClick", function()
-        local over = R.over
         R.Test(false)
-        if over then over() end
     end)
     done:Hide()
     R.done = done
@@ -996,7 +994,7 @@ events:SetScript("OnEvent", function(_, event, unit)
             R.mover:Hide()
             R.done:Hide()
         end
-        R.testing, R.over = nil, nil
+        R.testing = nil
     elseif event == "PLAYER_REGEN_ENABLED" and R.dirty then
         C.Safe("reminder", R.Rebuild)
     elseif event == "UNIT_AURA" or event == "UNIT_INVENTORY_CHANGED" then
