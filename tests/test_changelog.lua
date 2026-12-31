@@ -95,7 +95,7 @@ local texts = {}
 for _, fs in ipairs(n.lines) do texts[#texts + 1] = fs:GetText() end
 check("newest first: this version's line", texts[1]:find("^v9%.8%.7") and texts[2]:find("The latest boss lists", 1, true),
     texts[1])
-check("then each release with its date", texts[3]:find("^v" .. newest:gsub("%.", "%%.")) and texts[3]:find("30 Dec 2026", 1, true),
+check("then each release with its date", texts[3]:find("^v" .. newest:gsub("%.", "%%.")) and texts[3]:find("31 Dec 2026", 1, true),
     texts[3])
 local last = texts[#texts - 1]
 check("down to the first", last:find("^v1%.0%.0") and last:find("20 Dec 2026", 1, true), last)

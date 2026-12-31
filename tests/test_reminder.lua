@@ -279,6 +279,31 @@ update()
 check("secret buff ignored", icon("Mongoose"):IsShown())
 issecretvalue = nil
 
+do -- the game hides buffs from addons, out of combat too: no error, and no buff said to be missing
+    local read = C_UnitAuras.GetAuraDataByIndex
+    P.buffs = {}
+    update()
+    check("missing while they can be read", icon("Flask"):IsShown() and icon("Mongoose"):IsShown())
+    local function hidden(how)
+        update()
+        check(how .. ": no buff said to be missing", not icon("Flask"):IsShown() and not icon("Mongoose"):IsShown(), shown())
+        check(how .. ": stones still checked", icon("OH Stone"):IsShown(), shown())
+        check(how .. ": nobody eating", R.Eating() == nil)
+        R.SetLocked(false)
+        check(how .. ": a click uses no buff", icon("Flask"):IsShown() and not icon("Flask"):GetAttribute("item"))
+        R.SetLocked(true)
+    end
+    C_UnitAuras.GetAuraDataByIndex = function() error("GetAuraDataByIndex(): Auras cannot be accessed when secret") end
+    hidden("refused")
+    C_Secrets = { ShouldAurasBeSecret = function() return true end }
+    hidden("the game says so")
+    C_Secrets.ShouldAurasBeSecret = function() return false end
+    C_UnitAuras.GetAuraDataByIndex = read
+    stub.tick(1.1)
+    check("back by itself once they can be read", icon("Flask"):IsShown() and icon("Mongoose"):IsShown(), shown())
+    C_Secrets = nil
+end
+
 for _, line in ipairs(stub.printed) do
     check("no error printed", not line:find("hit an error"), line)
 end

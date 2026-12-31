@@ -6,6 +6,9 @@ local L = {}
 ns.Changelog = L
 
 L.releases = {
+    { "1.16.11", "2026-12-31", {
+        "Fixed the reminder's error when the game hides your buffs from addons",
+    } },
     { "1.16.10", "2026-12-30", {
         "Auctionator's hammer on the Auctionator button",
     } },

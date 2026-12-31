@@ -1,5 +1,11 @@
 # WoW Consumes
 
+## 1.16.11
+
+- **Fixed the "reminder part hit an error" message** (Auras cannot be accessed when secret). The game sometimes hides
+  your buffs from addons, also out of combat. The icons for buffs now wait until they can be read again, instead of
+  stopping with an error.
+
 ## 1.16.10
 
 - **The Auctionator button** in Options has Auctionator's hammer before its name (one of the game's own hammers if you

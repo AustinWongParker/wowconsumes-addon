@@ -53,8 +53,19 @@ end
 
 -- ------------------------------------------------------------------ what's on the player
 
--- Every buff on the player: spellID -> aura and name -> aura, each {expires, duration}.
+-- The game can hide buffs from addons, also out of combat (while a boss is still being fought). Reading them then is an
+-- error, so ask first; and in case it doesn't say, an error means the same.
+local function BuffsHidden()
+    local ask = C_Secrets and C_Secrets.ShouldAurasBeSecret
+    if not ask then return false end
+    local ok, hidden = pcall(ask)
+    return ok and not Secret(hidden) and hidden == true
+end
+
+-- Every buff on the player: spellID -> aura and name -> aura, each {expires, duration}. While the game hides them:
+-- two empty tables and true, as nobody can say what's missing.
 function R.Buffs()
+    if BuffsHidden() then return {}, {}, true end
     local bySpell, byName = {}, {}
     local function add(name, spell, duration, expires)
         if Secret(name) or Secret(spell) or Secret(expires) then
@@ -66,7 +77,8 @@ function R.Buffs()
     end
     for i = 1, 255 do
         if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
-            local a = C_UnitAuras.GetAuraDataByIndex("player", i, "HELPFUL")
+            local ok, a = pcall(C_UnitAuras.GetAuraDataByIndex, "player", i, "HELPFUL")
+            if not ok then return {}, {}, true end
             if not a then break end
             add(a.name, a.spellId, a.duration, a.expirationTime)
         elseif UnitAura then
@@ -337,12 +349,12 @@ end
 -- For each buff: show it?, and if it's running low, when it started and how long it lasts (for the swipe).
 function R.Wanted()
     local now = GetTime()
-    local bySpell, byName = R.Buffs()
+    local bySpell, byName, hidden = R.Buffs()
     local eating = R.Eating(byName)
     local fedAt = R.FedAt(eating)
     local out = {}
     for i, b in ipairs(R.BUFFS) do
-        local show, start, length, eat = false, nil, nil, nil
+        local show, start, length, eat, unknown = false, nil, nil, nil, nil
         if b.kind == "carry" then
             show = FirstInBags(b.items) == nil -- nothing to track: just remind to bring some
         elseif b.slot then
@@ -354,6 +366,8 @@ function R.Wanted()
                     show, start, length = true, now + left - full, full
                 end
             end
+        elseif hidden then
+            unknown = true -- it may well be on: don't say it's missing
         else
             -- any buff that does its job, the one with the most time left (0: no end)
             local aura
@@ -379,7 +393,7 @@ function R.Wanted()
                 show = false
             end
         end
-        out[i] = { show = show, start = start, length = length, eating = eat }
+        out[i] = { show = show, start = start, length = length, eating = eat, unknown = unknown }
     end
     return out
 end
@@ -921,7 +935,7 @@ function R.Update()
         local test = R.testing and w and (f.buff.slot ~= 17 or R.OffhandWeapon())
         if w and (w.show or R.unlocked or test) then
             row[#row + 1] = f
-            local id = not R.testing and not w.eating and FirstInBags(f.buff.items) or nil
+            local id = not R.testing and not w.eating and not w.unknown and FirstInBags(f.buff.items) or nil
             f.itemID, f.eating = id, w.eating
             f.overrides = id and R.Overrides(id, Own(f.buff)) or {}
             f:SetAttribute("item", id and ("item:" .. id) or nil)
