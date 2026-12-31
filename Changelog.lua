@@ -6,6 +6,9 @@ local L = {}
 ns.Changelog = L
 
 L.releases = {
+    { "1.16.3", "2026-12-30", {
+        "Section headings in Options are larger, on a tan band",
+    } },
     { "1.16.2", "2026-12-30", {
         "An X on every Clear button, and a copper coin on Budget options",
     } },

@@ -333,11 +333,27 @@ local function Grid(list, y, width, least)
     return y + math.ceil(#list / cols) * (ROW + GAP)
 end
 
+-- A section's name: larger tan text on a faint tan band across the page, with a solid bar down its left end.
+-- h.Place(y, width) puts it y down and returns where the section's rows start.
+local HEAD, UNDER, BETWEEN = 26, 6, 18 -- the band, the room under it, and the room before the next section's
 local function Heading(parent, text)
-    local h = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    h:SetJustifyH("LEFT")
-    h:SetText(text)
-    K.Color(h, K.BAR)
+    local h = CreateFrame("Frame", nil, parent)
+    h:SetHeight(HEAD)
+    K.Round(h, 4, K.BAR, 0.18)
+    h.bar = h:CreateTexture(nil, "ARTWORK")
+    h.bar:SetPoint("TOPLEFT")
+    h.bar:SetPoint("BOTTOMLEFT")
+    h.bar:SetWidth(4)
+    h.bar:SetColorTexture(K.BAR[1], K.BAR[2], K.BAR[3], 1)
+    h.text = h:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    h.text:SetPoint("LEFT", 14, 0)
+    h.text:SetText(text)
+    K.Color(h.text, K.BAR)
+    function h.Place(y, width)
+        h:SetPoint("TOPLEFT", 0, -y)
+        h:SetWidth(width)
+        return y + HEAD + UNDER
+    end
     return h
 end
 
@@ -576,10 +592,9 @@ local function MakeSection(parent, section)
             page.budget.tint = nil
             page.budget:GetScript("OnEnable")(page.budget)
         end
-        local y = 32 -- under the Budget options button
+        local y = 36 -- under the Budget options button
         for _, row in ipairs(rows) do
-            row.head:SetPoint("TOPLEFT", 0, -y)
-            y = BudgetGrid(row.chips, y + 22, width) + 12
+            y = BudgetGrid(row.chips, row.head.Place(y, width), width) + BETWEEN
         end
         page:SetSize(width, y)
     end
@@ -806,6 +821,7 @@ local function MakeBosses(parent)
         table.insert(page.bosses, b)
     end
     page.clear = UI.Button(page, "Clear bosses", 124, true, "cross")
+    page.clear:SetFrameLevel(page:GetFrameLevel() + 5) -- over the heading it sits on
     page.clear:SetScript("OnClick", function() Choose({}) end)
     page.all = {}
     for _, raid in ipairs(raids) do
@@ -822,10 +838,9 @@ local function MakeBosses(parent)
         -- All in one row, unless that would cut their names off
         local least = math.max(140, math.floor(width / math.max(1, #page.specs)) - GAP)
         local y = Grid(page.specs, ROW + GAP + 4, width, least) + 12
-        page.clear:SetPoint("TOPRIGHT", 0, 6 - y) -- on the first raid's heading line
+        page.clear:SetPoint("TOPRIGHT", 0, -y) -- on the first raid's heading
         for _, raid in ipairs(raids) do
-            raid.head:SetPoint("TOPLEFT", 0, -y)
-            y = Grid(raid.list, y + 22, width, 185) + 12
+            y = Grid(raid.list, raid.head.Place(y, width), width, 185) + BETWEEN
         end
         page:SetSize(width, y)
     end
@@ -996,8 +1011,7 @@ local function MakeFound(parent)
         local y = names:IsShown() and names:GetHeight() or 0 -- under the names dropped down, not behind them
         for n, list in ipairs(shown) do
             if #list > 0 then
-                heads[n]:SetPoint("TOPLEFT", 0, -y)
-                y = Grid(list, y + 22, width, 185) + 12
+                y = Grid(list, heads[n].Place(y, width), width, 185) + BETWEEN
             end
         end
         page:SetSize(width, math.max(y, 40))

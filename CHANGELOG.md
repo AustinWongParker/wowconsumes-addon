@@ -1,5 +1,10 @@
 # WoW Consumes
 
+## 1.16.3
+
+- **Section headings in Options stand out.** Strength, Agility, Attack Power and the rest, the raids' names, and the
+  categories in a search are larger, on a tan band across the page, with more room between the sections.
+
 ## 1.16.2
 
 - **Every Clear button has an X** before the word: Clear in the consume icons' right-click menu, and Clear and Clear

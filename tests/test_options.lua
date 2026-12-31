@@ -746,6 +746,19 @@ local function chipOn(pageFrame, id, budget)
     end
 end
 local mongoose = chipOn(elixirs, 13452)
+do -- Strength, Agility...: each on a band across the page, its rows under it, in order
+    local want, last, n = {}, -62, 0
+    for _, row in ipairs(ns.Data.sections[2].rows) do want[row[1]] = true end
+    for _, h in ipairs(stub.frames) do
+        if h.Place and h._parent == elixirs then
+            n = n + 1
+            check("a heading for " .. h.text:GetText(), want[h.text:GetText()] and h:GetWidth() == elixirs:GetWidth())
+            check("below the one before, with its rows between", -h._point[3] >= last + 32 + 30, h._point[3])
+            last = -h._point[3]
+        end
+    end
+    check("one for every section", n == #ns.Data.sections[2].rows, n)
+end
 check("with a copper coin before it, as big as the text", elixirs.budget.picture._texture == "Interface\\MoneyFrame\\UI-CopperIcon"
     and elixirs.budget.picture:GetWidth() == 12 and elixirs.budget.picture._point[2] == elixirs.budget.label)
 check("a Budget options button, top right", elixirs.budget and elixirs.budget:GetText() == "Budget options"

@@ -104,7 +104,7 @@ for _, c in ipairs(O.chips[13452]) do
 end
 check("the find is under the names, not behind them", -lone._point[3] >= box.list:GetHeight(), lone._point[3])
 O.DoneTyping()
-check("and moves up when they go", #hints() == 0 and -lone._point[3] == 22, lone._point[3])
+check("and moves up when they go", #hints() == 0 and -lone._point[3] == 32, lone._point[3])
 search("agility")
 check("a row's name finds its items", O.found[9187] and O.found[13452] and O.found[250328])
 check("in every tab with that row", O.foundTabs[2] and O.foundTabs[3], O.foundTabs[3])
