@@ -1,5 +1,9 @@
 # WoW Consumes
 
+## 1.16.1
+
+- **The cog** above the consume icons is smaller: the same size as the lock beside it.
+
 ## 1.16.0
 
 - **The lock** at the top right of the consume icons is 50% bigger, so it's easier to click.

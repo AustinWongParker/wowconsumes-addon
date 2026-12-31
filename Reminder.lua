@@ -845,16 +845,17 @@ function R.Make()
     lock:Hide()
     R.lock = lock
 
-    -- A cog on the lock's left opens Options
+    -- A cog on the lock's left opens Options. It's as big as the lock looks: the game's picture is a button 19 of its
+    -- 32 pixels wide with nothing round it, so 18 of the lock's 30, starting 5.6 in from its left.
     local K = ns.Skin
     local cog = CreateFrame("Button", "WowConsumesReminderCog", holder)
-    cog:SetSize(26, 26)
-    cog:SetPoint("RIGHT", lock, "LEFT", -2, 0)
+    cog:SetSize(18, 18)
+    cog:SetPoint("RIGHT", lock, "LEFT", 2, 0)
     cog:SetFrameLevel(holder:GetFrameLevel() + 12)
     K.Round(cog, 4, K.PANEL, 0.9, K.EDGE)
     K.Hover(cog, 4)
     cog.icon = cog:CreateTexture(nil, "ARTWORK")
-    cog.icon:SetSize(18, 18)
+    cog.icon:SetSize(13, 13)
     cog.icon:SetPoint("CENTER")
     cog.icon:SetTexture(K.MEDIA .. "cog.tga")
     cog.icon:SetVertexColor(K.BAR[1], K.BAR[2], K.BAR[3], 1)

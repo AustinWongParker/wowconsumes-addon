@@ -6,6 +6,9 @@ local L = {}
 ns.Changelog = L
 
 L.releases = {
+    { "1.16.1", "2026-12-30", {
+        "The cog above the consume icons is the same size as the lock",
+    } },
     { "1.16.0", "2026-12-30", {
         "A bigger lock above the consume icons, and a cog beside it that opens Options",
         "Icons of consumes you have none of are faded",

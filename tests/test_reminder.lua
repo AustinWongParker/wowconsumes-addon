@@ -229,6 +229,8 @@ check("lock at the top right", R.lock._point[1] == "BOTTOMRIGHT" and R.lock._poi
 check("30 by 30", R.lock:GetWidth() == 30 and R.lock:GetHeight() == 30)
 check("a cog on its left", R.cog:IsShown() and R.cog._point[1] == "RIGHT" and R.cog._point[2] == R.lock
     and R.cog._point[3] == "LEFT")
+check("as big as the lock looks (19 of its picture's 32)", math.abs(R.cog:GetWidth() - R.lock:GetWidth() * 19 / 32) < 1
+    and R.cog:GetHeight() == R.cog:GetWidth())
 do
     local file = io.open(dir .. "Media/cog.tga", "rb")
     check("with its picture", file ~= nil and R.cog.icon._texture == ns.Skin.MEDIA .. "cog.tga")
