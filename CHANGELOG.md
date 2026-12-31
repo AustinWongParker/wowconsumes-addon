@@ -1,5 +1,10 @@
 # WoW Consumes
 
+## 1.16.5
+
+- **Section titles in Options** are larger text over a pen-stroke underline instead of a tan band, with more room before
+  the choices below, so they no longer look like something to pick.
+
 ## 1.16.4
 
 - **Section headings in Options** are only as wide as the first column, so they don't cut the page up.

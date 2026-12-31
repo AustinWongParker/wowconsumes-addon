@@ -6,6 +6,9 @@ local L = {}
 ns.Changelog = L
 
 L.releases = {
+    { "1.16.5", "2026-12-30", {
+        "Section titles in Options have a fancy underline instead of a band, and more room under them",
+    } },
     { "1.16.4", "2026-12-30", {
         "Section headings in Options no longer go all the way across",
     } },

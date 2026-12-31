@@ -333,26 +333,24 @@ local function Grid(list, y, width, least)
     return y + math.ceil(#list / cols) * (ROW + GAP)
 end
 
--- A section's name: larger tan text on a faint tan band as wide as the first column, with a solid bar down its left end.
--- h.Place(y, width) puts it y down and returns where the section's rows start.
-local HEAD, UNDER, BETWEEN = 26, 6, 18 -- the band, the room under it, and the room before the next section's
+-- A section's name: larger tan text over a pen-stroke flourish, a little longer than the name.
+-- h.Place(y) puts it y down and returns where the section's rows start.
+local HEAD, UNDER, BETWEEN = 36, 10, 16 -- the name and its flourish, the room under them, and before the next section's
 local function Heading(parent, text)
     local h = CreateFrame("Frame", nil, parent)
-    h:SetHeight(HEAD)
-    K.Round(h, 4, K.BAR, 0.18)
-    h.bar = h:CreateTexture(nil, "ARTWORK")
-    h.bar:SetPoint("TOPLEFT")
-    h.bar:SetPoint("BOTTOMLEFT")
-    h.bar:SetWidth(4)
-    h.bar:SetColorTexture(K.BAR[1], K.BAR[2], K.BAR[3], 1)
     h.text = h:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    h.text:SetPoint("LEFT", 14, 0)
+    h.text:SetPoint("TOPLEFT", 4, -1)
     h.text:SetText(text)
     K.Color(h.text, K.BAR)
-    function h.Place(y, width)
+    h:SetSize(math.max(130, math.ceil(h.text:GetStringWidth() or 0) + 40), HEAD) -- its curl goes past the name's end
+    h.line = h:CreateTexture(nil, "ARTWORK")
+    h.line:SetTexture(K.MEDIA .. "flourish.tga")
+    h.line:SetVertexColor(K.BAR[1], K.BAR[2], K.BAR[3], 0.9)
+    h.line:SetPoint("BOTTOMLEFT")
+    h.line:SetPoint("BOTTOMRIGHT")
+    h.line:SetHeight(20)
+    function h.Place(y)
         h:SetPoint("TOPLEFT", 0, -y)
-        local _, column = Columns(width, 185)
-        h:SetWidth(math.max(column, math.ceil(h.text:GetStringWidth() or 0) + 28)) -- wider only for a long name
         return y + HEAD + UNDER
     end
     return h
@@ -595,7 +593,7 @@ local function MakeSection(parent, section)
         end
         local y = 36 -- under the Budget options button
         for _, row in ipairs(rows) do
-            y = BudgetGrid(row.chips, row.head.Place(y, width), width) + BETWEEN
+            y = BudgetGrid(row.chips, row.head.Place(y), width) + BETWEEN
         end
         page:SetSize(width, y)
     end
@@ -822,7 +820,7 @@ local function MakeBosses(parent)
         table.insert(page.bosses, b)
     end
     page.clear = UI.Button(page, "Clear bosses", 124, true, "cross")
-    page.clear:SetFrameLevel(page:GetFrameLevel() + 5) -- over the heading it sits on
+    page.clear:SetFrameLevel(page:GetFrameLevel() + 5) -- over the heading beside it
     page.clear:SetScript("OnClick", function() Choose({}) end)
     page.all = {}
     for _, raid in ipairs(raids) do
@@ -841,7 +839,7 @@ local function MakeBosses(parent)
         local y = Grid(page.specs, ROW + GAP + 4, width, least) + 12
         page.clear:SetPoint("TOPRIGHT", 0, -y) -- on the first raid's heading
         for _, raid in ipairs(raids) do
-            y = Grid(raid.list, raid.head.Place(y, width), width, 185) + BETWEEN
+            y = Grid(raid.list, raid.head.Place(y), width, 185) + BETWEEN
         end
         page:SetSize(width, y)
     end
@@ -1012,7 +1010,7 @@ local function MakeFound(parent)
         local y = names:IsShown() and names:GetHeight() or 0 -- under the names dropped down, not behind them
         for n, list in ipairs(shown) do
             if #list > 0 then
-                y = Grid(list, heads[n].Place(y, width), width, 185) + BETWEEN
+                y = Grid(list, heads[n].Place(y), width, 185) + BETWEEN
             end
         end
         page:SetSize(width, math.max(y, 40))
