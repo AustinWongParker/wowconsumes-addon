@@ -184,6 +184,8 @@ game calls the addon out of date. It will usually still work:
   things look in game. GitHub runs them on every push.
 - `python tests/preview.py` shows the Options window at http://localhost:8765, run by the addon's own code in the pretend
   client, to click through without the game. The fonts differ from the game's.
+- `python gallery/make_gallery.py` makes the CurseForge gallery images the same way, so run it again after a change
+  to how the windows look, then upload them by hand on CurseForge.
 - A new bag addon needs one file in `Adapters/` (see the comment at the top of `Highlight.lua`), a line in both
   TOC files, its name in `## Notes` and in the list above, and a pretend version in `tests/fake_bags.lua`.
 - Releases: tag a version (`git tag 1.0.1` and `git push --tags`). GitHub builds the zip with

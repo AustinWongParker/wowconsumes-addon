@@ -60,6 +60,10 @@ function more:SetWordWrap(v) self._nowrap = not v end
 function more:SetJustifyH(v) self._jh = v end
 function more:SetJustifyV(v) self._jv = v end
 function more:SetFontObject(v) self._font = v end
+function more:SetFont(_, _, flags) self._font = flags == "OUTLINE" and "NumberIcon" or "" end -- the text on the consume icons
+function more:SetNormalTexture(t) self._normal = t end
+function more:SetThumbTexture(t) self:GetThumbTexture()._texture = t end
+function more:SetMinMaxValues(low, high) self._low, self._high = low, high end
 function more:SetRotation(r) self._turn = r end
 function more:SetColorTexture(r, g, b, a) self._texture, self._vertex = "WHITE8X8", { r, g, b, a } end
 function more:SetCheckedTexture(t) self._tick = t end
@@ -165,23 +169,28 @@ local function under(o)
     end
 end
 
+-- ICONS (a global): draw the consume icons and their menu too, as gallery/make_gallery.py does
 function DUMP()
     local out = {}
     for n, o in ipairs(stub.frames) do
+        if o._kind == "Slider" and o._thumb and o._high and o._high > o._low then -- where its thumb is
+            local along = ((o._value or 0) - o._low) / (o._high - o._low)
+            o._thumb._pts = { LEFT = { o, "LEFT", along * (o._width - o._thumb._width), 0 } }
+        end
         if DRAWN[o._kind] and o ~= UIParent and o ~= Minimap and under(o) and o._parent ~= Minimap
                 and o._layer ~= "HIGHLIGHT" and o:IsVisible() then
             local pts = {}
             for p, a in pairs(o._pts or {}) do pts[#pts + 1] = { p, ID(a[1]), a[2], a[3], a[4] } end
             local strata, s = nil, o
             while s and not strata do strata, s = s._strata, s._parent end
-            if strata and strata ~= "LOW" and strata ~= "MEDIUM" and strata ~= "HIGH" then -- not the icons over the game
+            if ICONS or strata and strata ~= "LOW" and strata ~= "MEDIUM" and strata ~= "HIGH" then -- not the icons over the game
             local alpha, up, root = 1, o, o
             while root._parent and root._parent ~= UIParent do root = root._parent end
             while up do alpha, up = alpha * (up._alpha or 1), up._parent end
             out[#out + 1] = { id = ID(o), parent = ID(o._parent), n = n, kind = o._kind, pts = pts, w = o._w or -1, h = o._h or -1,
                 strata = strata or "MEDIUM", level = (o._layer and o._parent or o):GetFrameLevel(), layer = o._layer or "",
-                alpha = alpha, root = root._raised or 0, text = o._kind == "FontString" and (o._text or "") or "", font = o._font or "",
-                color = o._color or ((o._font or ""):find("^GameFontNormal") and { 1, 0.82, 0, 1 } or { 1, 1, 1, 1 }), tex = tostring(o._texture or ""), vertex = o._vertex or { 1, 1, 1, 1 },
+                alpha = alpha, root = root._raised or 0, text = (o._kind == "FontString" or o._kind == "EditBox") and tostring(o._text or "") or "", font = o._font or "",
+                color = o._color or ((o._font or ""):find("^GameFontNormal") and { 1, 0.82, 0, 1 } or { 1, 1, 1, 1 }), tex = tostring(o._texture or o._normal or ""), vertex = o._vertex or { 1, 1, 1, 1 },
                 turn = o._turn or 0, jh = o._jh or "CENTER", jv = o._jv or "MIDDLE", nowrap = o._nowrap or false,
                 child = ID(o._child), scroll = o._scroll or 0, off = o._disabled or false,
                 tick = o._checked and o._tick or "", mouse = o._scripts.OnClick ~= nil or o._scripts.OnEnter ~= nil }
@@ -224,7 +233,7 @@ body { margin: 0; background: radial-gradient(ellipse at 60% 30%, #35414a, #1217
 <div id="note">Preview: the addon's own code, outside the game. Fonts differ from WoW's. <a href="/reset">Start again</a></div>
 <script>
 const FONT = { GameFontHighlightSmall: 10, GameFontNormalSmall: 10, GameFontNormal: 12, GameFontHighlight: 12, GameFontNormalLarge: 16,
-  GameFontHighlightLarge: 16, GameFontNormalHuge: 20, NumberFontNormal: 14, ChatFontNormal: 14 };
+  GameFontHighlightLarge: 16, GameFontNormalHuge: 20, NumberFontNormal: 14, NumberIcon: 11, ChatFontNormal: 14 };
 const STRATA = ["BACKGROUND", "LOW", "MEDIUM", "HIGH", "DIALOG", "FULLSCREEN", "FULLSCREEN_DIALOG", "TOOLTIP"];
 const LAYER = { "": 0, BACKGROUND: 1, BORDER: 2, ARTWORK: 3, OVERLAY: 4 };
 const ui = document.getElementById("ui"), pen = document.createElement("canvas").getContext("2d");
@@ -306,6 +315,9 @@ function draw() {
       } else if (x.includes("Searchbox")) {
         html.push(`<div style="${at}pointer-events:none"><svg viewBox="0 0 14 14"><circle cx="6" cy="6" r="4" fill="none" stroke="#a3abb5"
           stroke-width="1.6"/><path d="M9 9l4 4" stroke="#a3abb5" stroke-width="1.8"/></svg></div>`);
+      } else if (x.includes("CopperIcon")) {
+        html.push(`<div style="${at}pointer-events:none"><svg viewBox="0 0 14 14" width="100%" height="100%" style="display:block"><circle cx="7" cy="7"
+          r="6" fill="#b5623a" stroke="#6e341b"/><circle cx="6" cy="5.6" r="2.6" fill="#dd9468"/></svg></div>`);
       } else if (/Interface\/Icons\//i.test(x)) {
         html.push(`<img style="${at}border-radius:4px;pointer-events:none" src="https://wow.zamimg.com/images/wow/icons/large/${x.split("/").pop().toLowerCase()}.jpg">`);
       } else if (x.includes("/Media/")) {
@@ -318,6 +330,11 @@ function draw() {
       const cover = r - l >= W;
       html.push(`<div class="b ${f.off ? "off" : ""} ${cover ? "cover" : ""}" data-id="${f.id}" style="${at}opacity:1"></div>`);
     }
+    if (f.kind == "EditBox" && f.text) html.push(`<div class="t nw" style="${at}font-size:${size(f)}px;padding:0 4px;align-items:center;` +
+      `justify-content:${{ LEFT: "flex-start", CENTER: "center" }[f.jh]}"><span>${words(f.text)}</span></div>`);
+    if (f.tex.includes("LockButton")) html.push(`<div style="${at}pointer-events:none"><svg viewBox="0 0 30 30"><rect x="6" y="6" width="18" height="18"
+      rx="3" fill="#1e2125" stroke="#6b737d"/><path d="M12 14v-2a3 3 0 0 1 6 0v2" fill="none" stroke="#ffd100" stroke-width="1.6"/>
+      <rect x="10.5" y="14" width="9" height="7" rx="1" fill="#ffd100"/></svg></div>`); // the game's own picture isn't here
     if (f.tick) html.push(`<img style="${at}pointer-events:none" src="/media/tick.tga">`);
     if (f.kind == "ScrollFrame" && f.child) {
       const c = rect(f.child), high = b - t, all = c.b - c.t;
@@ -363,7 +380,7 @@ fit(); go("/do");
 lock = threading.Lock()
 
 
-FONTS = {"GameFontHighlightSmall": 10, "GameFontNormalSmall": 10, "GameFontNormalLarge": 16, "GameFontHighlightLarge": 16}
+FONTS = {"GameFontHighlightSmall": 10, "GameFontNormalSmall": 10, "GameFontNormalLarge": 16, "GameFontHighlightLarge": 16, "NumberIcon": 11}
 
 
 def width(text, font):
