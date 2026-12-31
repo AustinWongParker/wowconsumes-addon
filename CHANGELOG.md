@@ -1,5 +1,13 @@
 # WoW Consumes
 
+## 1.18.0
+
+- **What Am I Missing? has a new look**, the same as Options: its name is a heading with a line under it, each thing to
+  get has its own rounded row with a faint orange outline, and the parts for a Blasted Lands buff sit under it in
+  smaller rows. **Row glow** turns the outline off along with the glow.
+- **Highlight in bags** there is tan and **Export to Auctionator** has Auctionator's hammer, as in Options.
+- **A long list scrolls** when it's taller than your screen, so the buttons under it are always in reach.
+
 ## 1.17.0
 
 - **Choose when the icons come up.** Right-click an icon and type the minutes next to **Show at**: an icon shows when its

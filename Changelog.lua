@@ -6,6 +6,10 @@ local L = {}
 ns.Changelog = L
 
 L.releases = {
+    { "1.18.0", "2026-12-31", {
+        "What Am I Missing? has a new look to match Options, with a rounded row for each thing to get",
+        "What Am I Missing?: a long list scrolls instead of running off the screen",
+    } },
     { "1.17.0", "2026-12-31", {
         "Right-click an icon to choose how many minutes before a buff runs out its icon comes up",
     } },

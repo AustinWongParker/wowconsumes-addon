@@ -61,6 +61,7 @@ function more:SetJustifyH(v) self._jh = v end
 function more:SetJustifyV(v) self._jv = v end
 function more:SetFontObject(v) self._font = v end
 function more:SetFont(_, _, flags) self._font = flags == "OUTLINE" and "NumberIcon" or "" end -- the text on the consume icons
+function more:SetShadowOffset(x, y) self._flat = x == 0 and y == 0 end
 function more:SetNormalTexture(t) self._normal = t end
 function more:SetThumbTexture(t) self:GetThumbTexture()._texture = t end
 function more:SetMinMaxValues(low, high) self._low, self._high = low, high end
@@ -191,7 +192,7 @@ function DUMP()
                 strata = strata or "MEDIUM", level = (o._layer and o._parent or o):GetFrameLevel(), layer = o._layer or "",
                 alpha = alpha, root = root._raised or 0, text = (o._kind == "FontString" or o._kind == "EditBox") and tostring(o._text or "") or "", font = o._font or "",
                 color = o._color or ((o._font or ""):find("^GameFontNormal") and { 1, 0.82, 0, 1 } or { 1, 1, 1, 1 }), tex = tostring(o._texture or o._normal or ""), vertex = o._vertex or { 1, 1, 1, 1 },
-                turn = o._turn or 0, jh = o._jh or "CENTER", jv = o._jv or "MIDDLE", nowrap = o._nowrap or false,
+                turn = o._turn or 0, jh = o._jh or "CENTER", jv = o._jv or "MIDDLE", nowrap = o._nowrap or false, flat = o._flat or false,
                 child = ID(o._child), scroll = o._scroll or 0, off = o._disabled or false,
                 tick = o._checked and o._tick or "", mouse = o._scripts.OnClick ~= nil or o._scripts.OnEnter ~= nil }
             end
@@ -299,7 +300,7 @@ function draw() {
     if (f.kind == "FontString") {
       if (!f.text) continue;
       const js = { LEFT: "flex-start", RIGHT: "flex-end", CENTER: "center" }[f.jh];
-      html.push(`<div class="t ${f.nowrap ? "nw" : ""}" style="${at}font-size:${size(f)}px;color:${css(f.color)};${f.font.startsWith("Number") ? "text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000,0 0 3px #000;" : ""}justify-content:${js};` +
+      html.push(`<div class="t ${f.nowrap ? "nw" : ""}" style="${at}font-size:${size(f)}px;color:${css(f.color)};${f.flat && !f.font.startsWith("Number") ? "text-shadow:none;" : ""}${f.font.startsWith("Number") ? "text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000,0 0 3px #000;" : ""}justify-content:${js};` +
         `align-items:center;text-align:${f.jh.toLowerCase()}${f.h > 0 || f.pts.length > 1 ? ";overflow:hidden" : ""}"><span>${words(f.text)}</span></div>`);
     } else if (f.kind == "Texture") {
       const x = f.tex.replace(/\\/g, "/"), shape = x.match(/(fill|ring|thick)(\d+)\.tga$/);

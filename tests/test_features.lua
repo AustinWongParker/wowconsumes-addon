@@ -290,7 +290,8 @@ local jowl = m.rows[roidsRow + 1]
 check("each part says how many and what", jowl.itemID == 8391
     and jowl.name:GetText():find("3 x |cffffffffItem Name 8391", 1, true), jowl.name:GetText())
 check("and how many more to get", jowl.count:GetText():find("Get 3 more", 1, true), jowl.count:GetText())
-check("set in under the item, smaller", jowl.icon._point[2] == 10 and m.rows[roidsRow].icon._point[2] == 0)
+check("set in under the item, smaller", jowl._point[4] == 30 and m.rows[roidsRow]._point[4] == 0
+    and jowl:GetHeight() < m.rows[roidsRow]:GetHeight())
 check("the flask in the bags isn't missing", (function()
     for _, e in ipairs(missing) do if e.id == 274274 then return false end end
     return true
@@ -345,13 +346,31 @@ check("the missing rows glow", m.rows[roidsRow].glow:IsShown() and m.rows[roidsR
 check("faintly", UI.GLOW <= 0.1 and m.rows[roidsRow].glow._vertex[4] == UI.GLOW)
 check("and slowly", m.rows[roidsRow].fade:GetDuration() == UI.PULSE and UI.PULSE >= 2)
 check("parts still to get glow too", m.rows[roidsRow + 1].glow:IsShown())
-check("the title line leaves room for it", m.source._point[1] == "RIGHT" and m.source._point[2] == m.glowCheck.label)
+-- 1.18.0: the look of Options: its name as a heading, a rounded row each with an orange outline, Options' buttons
+check("its name is a heading, clear of Row glow", m.title == m.head.text and m.head.line ~= nil
+    and m.head:GetWidth() + m.glowCheck.label:GetStringWidth() + 90 < m:GetWidth())
+local function outlined(r) return r.ring:IsShown() and math.abs(r.ring._vertex[1] - ns.Skin.BAD[1]) < 0.01 end
+check("what's missing has an orange outline, its parts don't", outlined(m.rows[roidsRow])
+    and not m.rows[roidsRow + 1].ring:IsShown())
+check("Export has Auctionator's hammer, as in Options",
+    m.export.picture._texture == ns.Options.frame.auction.picture._texture)
+do -- a long list on a small screen: the window stops at the screen's height and its rows scroll
+    local all, was = m:GetHeight(), UIParent.GetHeight
+    check("as tall as its rows", all >= 128 + m.body:GetHeight() + 56)
+    UIParent.GetHeight = function() return 420 end
+    UI.Refresh()
+    check("never taller than the screen", m:GetHeight() == math.min(all, 380) and m.rows[1]._parent == m.body)
+    UIParent.GetHeight = was
+    UI.Refresh()
+    check("and back", m:GetHeight() == all)
+end
 m.glowCheck:SetChecked(false)
 m.glowCheck:Click()
 check("unticked: no glow, kept per character", WowConsumesCharDB.missingGlowOff == true
     and not m.rows[roidsRow].glow:IsShown() and not m.rows[roidsRow].pulse:IsPlaying())
 m:Hide()
 m:Show()
+check("no outline then either", not m.rows[roidsRow].ring:IsShown())
 check("still off when it opens again", not m.glowCheck:GetChecked() and not m.rows[roidsRow].glow:IsShown())
 m.glowCheck:SetChecked(true)
 m.glowCheck:Click()
@@ -516,10 +535,8 @@ list:SetEnabled(true)
 check("and purple again", same(list.bg._vertex, K.TRIAD_PURPLE))
 list:Click()
 local mw = UI.missing
-check("its window's title stops before the x", mw.title._point and mw.title._point[1] == "RIGHT"
-    and mw.title._point[2] == mw.close)
 check("the x sits above the window", mw.close:GetFrameLevel() > mw:GetFrameLevel())
-check("wide enough for its title", mw:GetWidth() >= 460)
+check("wide enough for its title and Row glow", mw:GetWidth() >= 460)
 mw:Hide()
 ns.Options.frame:Hide()
 

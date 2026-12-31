@@ -61,6 +61,8 @@ local function Shape(f, layer, kind, radius)
     return t
 end
 
+K.Shape = Shape
+
 -- Gives a frame a rounded background and outline. f:SetFill(colour, alpha) and f:SetBorder(colour or nil, thick)
 -- change them; nil means no outline.
 function K.Round(f, radius, fill, alpha, border)
@@ -79,6 +81,23 @@ function K.Round(f, radius, fill, alpha, border)
     end
     f:SetFill(fill, alpha)
     f:SetBorder(border)
+end
+
+-- A section's name: larger tan text over a thin straight line, as wide as the name
+K.HEAD = 24
+function K.Heading(parent, text)
+    local h = CreateFrame("Frame", nil, parent)
+    h.text = h:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    h.text:SetPoint("TOPLEFT", 0, -1)
+    h.text:SetText(text)
+    K.Color(h.text, K.BAR)
+    h:SetSize(math.max(20, math.ceil(h.text:GetStringWidth() or 0)), K.HEAD)
+    h.line = h:CreateTexture(nil, "ARTWORK")
+    h.line:SetColorTexture(K.BAR[1], K.BAR[2], K.BAR[3], 0.7)
+    h.line:SetPoint("BOTTOMLEFT")
+    h.line:SetPoint("BOTTOMRIGHT")
+    h.line:SetHeight(1)
+    return h
 end
 
 -- A soft glow under the mouse

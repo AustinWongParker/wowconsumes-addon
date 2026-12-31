@@ -80,9 +80,10 @@ end
 -- The addon's list window (it took the Consumes list's place in 1.6.0): what you're short of from the list's Bring
 -- part, each with how many more to get; under a Blasted Lands buff, the parts to hand in for it. Buttons to highlight
 -- the list in the bags and to copy what's missing as an Auctionator shopping list.
-local ROW_H, PART_H, TOP = 30, 22, 96
+local ROW_H, PART_H, GAP, TOP, FOOT = 30, 24, 4, 128, 56 -- FOOT: the buttons along the bottom
 UI.MISSING_PLACE = { "CENTER", 240, 60 }
 UI.GLOW, UI.PULSE = 0.07, 2.4 -- the rows' faint orange, and the seconds it takes to fade and the same to come back
+UI.OUTLINE = { K.BAD[1], K.BAD[2], K.BAD[3], 0.45 } -- and its outline, which stays still
 
 -- The faint orange behind what's still to get: on unless the player switched it off (Row glow, top right)
 function UI.GlowOn()
@@ -92,16 +93,20 @@ end
 function UI.MissingWindow()
     local m = UI.missing
     if m then return m end
-    m = Panel("WowConsumesMissing", 460, 260) -- wide enough for its title beside wowconsumes.com and the x
+    m = Panel("WowConsumesMissing", 460, 260)
     UI.missing = m
     m:SetPoint(UI.MISSING_PLACE[1], UI.MISSING_PLACE[2], UI.MISSING_PLACE[3])
     m:SetFrameStrata("DIALOG")
     m:SetScript("OnDragStop", m.StopMovingOrSizing)
-    m.title:SetText("What Am I Missing?")
+    -- Its name is a heading like the sections' in Options, under the top bar
+    m.title:SetText("")
+    m.head = K.Heading(m, "What Am I Missing?")
+    m.head:SetPoint("TOPLEFT", 24, -48)
+    m.title = m.head.text
     m.source = m:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     -- top right: Row glow, on to begin with
     m.glowCheck = K.Check(m)
-    m.glowCheck:SetPoint("TOPRIGHT", -24, -48)
+    m.glowCheck:SetPoint("TOPRIGHT", -24, -50)
     m.glowCheck.label = m.glowCheck:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     m.glowCheck.label:SetPoint("RIGHT", m.glowCheck, "LEFT", -6, 0)
     m.glowCheck.label:SetText("Row glow")
@@ -117,22 +122,28 @@ function UI.MissingWindow()
         GameTooltip:Show()
     end)
     m.glowCheck:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    m.source:SetPoint("TOPLEFT", 24, -50)
-    m.source:SetPoint("RIGHT", m.glowCheck.label, "LEFT", -12, 0)
+    m.source:SetPoint("TOPLEFT", 24, -82)
+    m.source:SetPoint("RIGHT", -24, 0)
     m.source:SetJustifyH("LEFT")
     m.source:SetWordWrap(false)
     K.Color(m.source, K.DIM)
     m.summary = m:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    m.summary:SetPoint("TOPLEFT", 24, -72)
+    m.summary:SetPoint("TOPLEFT", 24, -102)
     m.summary:SetPoint("RIGHT", -24, 0)
     m.summary:SetJustifyH("LEFT")
     K.Color(m.summary, K.TEXT)
+    -- The rows scroll when there are more than the screen has room for
+    m.scroll, m.body = K.Scroll(m, "WowConsumesMissingScroll")
+    m.scroll:SetPoint("TOPLEFT", 24, -TOP)
+    m.scroll:SetPoint("BOTTOMRIGHT", -24, FOOT + 14)
     m.rows = {}
-    m.glow = Button(m, "Highlight in bags", 148, true)
-    m.glow:SetPoint("BOTTOMLEFT", 18, 16)
+    m.glow = Button(m, "Highlight in bags", 148)
+    m.glow:SetPoint("BOTTOMLEFT", 24, 16)
     m.glow:SetScript("OnClick", function() ns.Highlight.Toggle() end)
-    m.export = Button(m, "Export to Auctionator", 190)
-    m.export:SetPoint("BOTTOMRIGHT", -18, 16)
+    m.export = Button(m, "Export to Auctionator", 190, true, "cross")
+    m.export.picture:SetTexture(C.AuctionatorIcon()) -- as on Options' Auctionator button
+    m.export.picture:SetSize(20, 20)
+    m.export:SetPoint("BOTTOMRIGHT", -24, 16)
     m.export:SetScript("OnClick", function() UI.ExportMissing() end)
     m.export:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -149,10 +160,12 @@ end
 local function MissingRow(m, n)
     local r = m.rows[n]
     if r then return r end
-    r = CreateFrame("Button", nil, m)
+    r = CreateFrame("Button", nil, m.body)
+    K.Round(r, 8, K.SOFT, 0.05)
+    K.Hover(r, 8)
     r.icon = K.Icon(r, 26)
     r.count = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    r.count:SetPoint("RIGHT", 0, 0)
+    r.count:SetPoint("RIGHT", -10, 0)
     r.count:SetJustifyH("RIGHT")
     r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     r.name:SetPoint("LEFT", r.icon, "RIGHT", 8, 0)
@@ -160,10 +173,7 @@ local function MissingRow(m, n)
     r.name:SetJustifyH("LEFT")
     r.name:SetWordWrap(false)
     -- the glow: a faint orange wash that slowly fades in and out
-    r.glow = r:CreateTexture(nil, "BACKGROUND")
-    r.glow:SetTexture("Interface\\Buttons\\WHITE8X8")
-    r.glow:SetPoint("TOPLEFT", -6, 1)
-    r.glow:SetPoint("BOTTOMRIGHT", 6, -1)
+    r.glow = K.Shape(r, "BORDER", "fill", 8)
     r.glow:SetVertexColor(K.BAD[1], K.BAD[2], K.BAD[3], UI.GLOW)
     r.glow:Hide()
     r.pulse = r.glow:CreateAnimationGroup()
@@ -215,11 +225,13 @@ function UI.RefreshMissing()
         m.summary:SetText("Short of " .. BAD .. #missing .. "|r of " .. #plan.bring
             .. (#plan.bring == 1 and " item" or " items"))
     end
-    local n, y = 0, TOP
+    local n, y = 0, 0
+    local wide = m:GetWidth() - 48
     local glow = UI.GlowOn()
     m.glowCheck:SetChecked(glow)
     local function shine(r, on)
         r.glow:SetShown(on)
+        r:SetBorder(on and not r.part and UI.OUTLINE or nil) -- the parts' rows go without, so the items stand out
         if on then
             if not r.pulse:IsPlaying() then r.pulse:Play() end
         else
@@ -227,20 +239,19 @@ function UI.RefreshMissing()
         end
     end
     local function place(r, height, indent)
-        r:SetHeight(height - 2)
+        r:SetSize(wide - indent, height)
         r:ClearAllPoints()
-        r:SetPoint("TOPLEFT", m, "TOPLEFT", 24 + indent, -y)
-        r:SetPoint("TOPRIGHT", m, "TOPRIGHT", -24, -y)
+        r:SetPoint("TOPLEFT", m.body, "TOPLEFT", indent, -y)
         r:Show()
-        y = y + height
+        y = y + height + GAP
     end
     for _, e in ipairs(missing) do
         n = n + 1
         local r = MissingRow(m, n)
         r.itemID, r.part = e.id, nil
-        r.icon:SetSize(26, 26)
+        r.icon:SetSize(22, 22)
         r.icon:ClearAllPoints()
-        r.icon:SetPoint("LEFT", 0, 0)
+        r.icon:SetPoint("LEFT", 5, 0)
         r.icon:SetTexture(select(4, C.ItemInfo(e.id)) or QUESTION)
         r.name:SetText(Name(e.id))
         r.count:SetText(UI.CountText({ qty = e.qty, have = e.have }))
@@ -253,17 +264,20 @@ function UI.RefreshMissing()
             s.itemID, s.part = p.id, true
             s.icon:SetSize(16, 16)
             s.icon:ClearAllPoints()
-            s.icon:SetPoint("LEFT", 10, 0)
+            s.icon:SetPoint("LEFT", 6, 0)
             s.icon:SetTexture(select(4, C.ItemInfo(p.id)) or QUESTION)
-            s.name:SetText(DIM .. "•|r " .. p.qty .. " x " .. Name(p.id, p.name))
+            s.name:SetText(p.qty .. " x " .. Name(p.id, p.name))
             s.count:SetText(UI.CountText(p))
             shine(s, glow and not p.ready) -- a part you've enough of doesn't glow
-            place(s, PART_H, 26)
+            place(s, PART_H, 30)
         end
     end
     m.export:SetEnabled(#missing > 0)
     m.glow:SetEnabled(plan ~= nil)
-    m:SetHeight(math.max(190, y + 62))
+    m.body:SetSize(wide, math.max(1, y - GAP))
+    local screen, high = UIParent:GetHeight(), math.max(190, TOP + y - GAP + 14 + FOOT)
+    if screen > 400 then high = math.min(high, math.floor(screen - 40)) end
+    m:SetHeight(high)
 end
 
 -- Called whenever the list or the bags change

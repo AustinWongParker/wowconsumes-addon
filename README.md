@@ -64,7 +64,8 @@ Type `/wc` to open **WoW Consumes Options**.
   shows each thing on your list you're short of, with how many more to get and how many you have ("Get 3 more
   (2/5)"). Under a Blasted Lands buff like R.O.I.D.S., a line for each part to hand in for it, with how many you need
   and have. **Export to Auctionator** there copies just those as an Auctionator shopping list (Blasted Lands buffs as
-  their parts). What's still to get glows faintly orange; untick **Row glow** at its top right to turn that off.
+  their parts). What's still to get has an orange outline and a faint glow; untick **Row glow** at its
+  top right to turn those off. A list too long for your screen scrolls.
 - **Highlight in bags** in What Am I Missing? or Options, or the potion button beside your bags, makes your list's
   items glow (gold for Bring, blue for Optional) and dims everything else until you close your bags. It also says in
   chat what you're short of, and how many of each to get.

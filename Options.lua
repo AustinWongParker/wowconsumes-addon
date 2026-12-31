@@ -334,22 +334,12 @@ local function Grid(list, y, width, least)
     return y + math.ceil(#list / cols) * (ROW + GAP)
 end
 
--- A section's name: larger tan text over a thin straight line, as wide as the name.
+-- A section's name (Skin.lua's heading).
 -- h.Place(y) puts it y down and returns where the section's rows start.
-local HEAD, UNDER, BETWEEN = 24, 12, 18 -- the name and its line, the room under them, and before the next section's
+local HEAD, UNDER, BETWEEN = K.HEAD, 12, 18 -- the name and its line, the room under them, and before the next section's
 local LEVEL = 4 -- how far under a button's top a name starts, to be level with it
 local function Heading(parent, text)
-    local h = CreateFrame("Frame", nil, parent)
-    h.text = h:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    h.text:SetPoint("TOPLEFT", 0, -1)
-    h.text:SetText(text)
-    K.Color(h.text, K.BAR)
-    h:SetSize(math.max(20, math.ceil(h.text:GetStringWidth() or 0)), HEAD)
-    h.line = h:CreateTexture(nil, "ARTWORK")
-    h.line:SetColorTexture(K.BAR[1], K.BAR[2], K.BAR[3], 0.7)
-    h.line:SetPoint("BOTTOMLEFT")
-    h.line:SetPoint("BOTTOMRIGHT")
-    h.line:SetHeight(1)
+    local h = K.Heading(parent, text)
     function h.Place(y)
         h:SetPoint("TOPLEFT", 0, -y)
         return y + HEAD + UNDER
