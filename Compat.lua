@@ -188,6 +188,13 @@ function C.Version()
     return read and read("WowConsumes", "Version") or ""
 end
 
+-- Auctionator's own icon, from its folder. Without Auctionator that picture isn't there: a hammer of the game's.
+function C.AuctionatorIcon()
+    local read = _G.C_AddOns and _G.C_AddOns.GetAddOnMetadata or _G.GetAddOnMetadata
+    local ok, icon = pcall(read, "Auctionator", "IconTexture")
+    return ok and icon or "Interface\\Icons\\INV_Hammer_15"
+end
+
 function C.ClassName(token)
     token = token or "Unknown"
     return token:sub(1, 1) .. token:sub(2):lower()

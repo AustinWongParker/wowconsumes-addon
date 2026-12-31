@@ -1251,11 +1251,11 @@ local function MakeRaid(strip)
         return b
     end
     local raid = {}
-    raid.hours = pick("Raid length", nil, 82, O.HOURS, function() return ns.db.raidHours end,
+    raid.hours = pick("Raid length", nil, 76, O.HOURS, function() return ns.db.raidHours end,
         function(n) ns.Raid.Set(n, ns.db.raidWipes) end,
         "How long you'll be raiding. A flask lasts 2 hours, so 3 hours takes 2 of them, not one for every boss. "
         .. "N/A: count one for every boss.")
-    raid.wipes = pick("Expected wipes", raid.hours, 82, O.WIPES, function() return ns.db.raidWipes end,
+    raid.wipes = pick("Expected wipes", raid.hours, 76, O.WIPES, function() return ns.db.raidWipes end,
         function(n) ns.Raid.Set(ns.db.raidHours, n) end,
         "How many times you think the raid will wipe. Each wipe takes another of everything you lose when you die, "
         .. "and another pull's potions. Flasks stay on. N/A: don't count wipes.")
@@ -1341,14 +1341,16 @@ function O.Window()
     f.clear = UI.Button(strip, "Clear", 72, true, "cross")
     f.clear:SetPoint("TOPRIGHT", -10, -7)
     f.clear:SetScript("OnClick", O.Clear)
-    local move = UI.Button(strip, "Move icons", 92, true)
+    local move = UI.Button(strip, "Move icons", 88, true)
     move:SetPoint("RIGHT", f.clear, "LEFT", -6, 0)
     move:SetScript("OnClick", function()
         f:Hide()
         ns.Reminder.Test(false)
         ns.Reminder.SetLocked(false)
     end)
-    f.auction = UI.Button(strip, "Auctionator", 92, true)
+    f.auction = UI.Button(strip, "Auctionator", 112, true, "cross")
+    f.auction.picture:SetTexture(C.AuctionatorIcon())
+    f.auction.picture:SetSize(20, 20) -- dark and detailed: smaller, it is a smudge
     f.auction:SetPoint("RIGHT", move, "LEFT", -6, 0)
     f.auction:SetScript("OnClick", O.Auctionator)
     f.auction:SetScript("OnEnter", function(self)

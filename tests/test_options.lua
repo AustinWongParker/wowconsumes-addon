@@ -780,6 +780,18 @@ do -- lined up: middles of what's side by side, and the search box in the middle
     f:SetWidth(size)
     O.Layout()
 end
+do -- the hammer: Auctionator's own when it's installed, the game's when it isn't
+    local read = C_AddOns.GetAddOnMetadata
+    check("a hammer on Auctionator", f.auction.picture._texture == "Interface\\Icons\\INV_Hammer_15"
+        and f.auction.picture._point[2] == f.auction.label)
+    C_AddOns.GetAddOnMetadata = function(name, field)
+        return name == "Auctionator" and field == "IconTexture" and "Interface\\AddOns\\Auctionator\\Images\\Logo" or nil
+    end
+    check("its own", ns.C.AuctionatorIcon() == "Interface\\AddOns\\Auctionator\\Images\\Logo")
+    C_AddOns.GetAddOnMetadata = function() error("no such addon") end
+    check("no error without it", ns.C.AuctionatorIcon() == "Interface\\Icons\\INV_Hammer_15")
+    C_AddOns.GetAddOnMetadata = read
+end
 check("with a copper coin before it, as big as the text", elixirs.budget.picture._texture == "Interface\\MoneyFrame\\UI-CopperIcon"
     and elixirs.budget.picture:GetWidth() == 12 and elixirs.budget.picture._point[2] == elixirs.budget.label)
 check("a Budget options button, top right", elixirs.budget and elixirs.budget:GetText() == "Budget options"

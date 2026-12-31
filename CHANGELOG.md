@@ -1,5 +1,10 @@
 # WoW Consumes
 
+## 1.16.10
+
+- **The Auctionator button** in Options has Auctionator's hammer before its name (one of the game's own hammers if you
+  don't have Auctionator).
+
 ## 1.16.9
 
 - **The search box** in Options is a little bigger again: halfway between the last two sizes.
