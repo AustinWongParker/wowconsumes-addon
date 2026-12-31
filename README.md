@@ -134,13 +134,17 @@ to use the item. It only shows while you're alive and out of combat, and it all 
 - Potions, runes and explosives give no buff to track: their icon shows only when you have none in your bags.
 - Blasted Lands buffs (R.O.I.D.S. and the rest) only show while you have one in your bags.
 - A swipe goes over an icon during the global cooldown, like on an action bar, while it can't be used yet.
-- While you sit and eat, the food icon says **Eating...** until Well Fed comes.
+- The number in an icon's corner is how many you have in your bags. If the icon stands for a few consumes, it's all of them
+  together; the tooltip says how many of each.
+- While you sit and eat, the food icon counts down the 10 seconds until Well Fed comes.
 - If using it would replace a buff you have (Elixir of the Mongoose over Elixir of the Grizzly: only one crit bonus
   counts), a click asks first. **Continue** uses it, **Cancel** doesn't.
 - Under the mouse, the other items in your bags that do the same job show in a row above the icon. Click one to use
   it instead.
 - Right-click an icon for a menu: **Open Options**, **Move Consumes** (or **Lock Consumes** while you're moving them),
   **Change bosses** and **Clear**, which empties your cards (Undo in Options brings them back).
+  Under those, **Show type** says what each consume is above its icon (Flask, Elixir, Potion...), and **Spacing** sets how
+  far apart the icons are, from 0 to 100 pixels.
 - **Change bosses** switches the icons and your cards to a boss's consumes in one click. In a raid it opens on that raid's
   bosses; anywhere else you pick the raid first. **All bosses** takes the whole raid, **Other raids** goes back to the
   raids, and **Spec** picks another spec of your class. Undo in Options brings back what you had.

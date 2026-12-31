@@ -1,5 +1,14 @@
 # WoW Consumes
 
+## 1.15.0
+
+- **Spacing** in the consume icons' right-click menu: a slider for how far apart the icons are, from 0 to 100 pixels.
+  They move as you drag it. A long row never gets wider than your screen.
+- **Show type** in the same menu: tick it for what each consume is above its icon, such as Flask, Elixir, Potion or Food.
+- **How many you have** in your bags is now in the corner of each icon, with 0 in orange. If an icon stands for a few
+  consumes, like your foods, it's all of them together, and its tooltip says how many of each.
+- **While you eat**, the food icon counts down the 10 seconds until Well Fed ("Fed in 7s") instead of the whole meal.
+
 ## 1.14.0
 
 - **Search narrows as you type.** The search box at the top of Options now cuts the lists down to just the consumes that

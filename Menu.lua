@@ -1,5 +1,5 @@
--- WoW Consumes: the menu a right-click on the consume icons opens (Open Options, Move Consumes, Change bosses, Clear), and
--- the Change bosses window: one click puts a boss's consumes on the icons. In a raid it opens on that raid's bosses;
+-- WoW Consumes: the menu a right-click on the consume icons opens (Open Options, Move Consumes, Change bosses, Clear, and
+-- how the icons look: Show type and Spacing), and the Change bosses window: one click puts a boss's consumes on the icons. In a raid it opens on that raid's bosses;
 -- anywhere else it asks which raid first.
 
 local _, ns = ...
@@ -9,7 +9,8 @@ ns.Menu = M
 
 -- ------------------------------------------------------------------ the menu
 
-local ROW, PAD, WIDE = 24, 4, 150
+local ROW, PAD, WIDE = 24, 4, 190
+local SPACING = 44 -- the slider's part
 local menu
 
 local function Moving()
@@ -39,7 +40,7 @@ local function MakeMenu()
     menu:SetScript("OnClick", function(self) self:Hide() end)
     menu:Hide()
     local list = CreateFrame("Frame", nil, menu)
-    list:SetSize(WIDE, #M.ITEMS * ROW + PAD * 2)
+    list:SetSize(WIDE, (#M.ITEMS + 1) * ROW + 9 + SPACING + PAD * 2)
     list:SetClampedToScreen(true)
     list:EnableMouse(true)
     K.Round(list, 8, K.PANEL, 1, K.BAR)
@@ -59,8 +60,60 @@ local function MakeMenu()
         end)
         menu.rows[n] = r
     end
+    -- Under a line: how the icons look. The menu stays open for these, so the icons can be seen changing.
+    local y = PAD + #M.ITEMS * ROW + 4
+    local line = list:CreateTexture(nil, "ARTWORK")
+    line:SetPoint("TOPLEFT", PAD + 6, -y)
+    line:SetPoint("TOPRIGHT", -PAD - 6, -y)
+    line:SetHeight(1)
+    line:SetColorTexture(K.BAR[1], K.BAR[2], K.BAR[3], 0.5)
+    y = y + 5
+    local t = CreateFrame("Button", nil, list)
+    t:SetSize(WIDE - PAD * 2, ROW)
+    t:SetPoint("TOPLEFT", PAD, -y)
+    K.Hover(t, 4)
+    t.check = K.Check(t)
+    t.check:SetSize(16, 16)
+    t.check:SetPoint("RIGHT", -8, 0)
+    t.check:EnableMouse(false) -- the whole row is the box
+    t.text = t:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    t.text:SetPoint("LEFT", 8, 0)
+    t.text:SetText("Show type")
+    K.Color(t.text, K.TEXT)
+    t:SetScript("OnClick", function()
+        ns.Reminder.ShowTypes(not ns.db.iconTypes)
+        M.Refresh()
+    end)
+    t:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText("Say what each consume is above its icon: Flask, Elixir, Potion...", 1, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    t:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    menu.types = t
+    y = y + ROW
+    menu.gapText = list:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    menu.gapText:SetPoint("TOPLEFT", PAD + 8, -y - 5)
+    menu.gapText:SetText("Spacing")
+    K.Color(menu.gapText, K.TEXT)
+    menu.gapNow = list:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    menu.gapNow:SetPoint("TOPRIGHT", -PAD - 8, -y - 5)
+    K.Color(menu.gapNow, K.BAR)
+    menu.gap = K.Slider(list, WIDE - PAD * 2 - 16, 0, ns.Reminder.MOST_GAP, function(value)
+        ns.Reminder.SetGap(value)
+        menu.gapNow:SetText(value .. " px")
+    end)
+    menu.gap:SetPoint("TOPLEFT", PAD + 8, -y - 23)
     tinsert(UISpecialFrames, "WowConsumesMenu")
     M.menu = menu
+end
+
+-- The tick and the slider as they're set now
+function M.Refresh()
+    menu.types.check:SetChecked(ns.db.iconTypes == true)
+    local gap = ns.Reminder.Gap()
+    menu.gapNow:SetText(gap .. " px")
+    menu.gap:SetValue(gap)
 end
 
 -- Opens it at the mouse
@@ -69,6 +122,7 @@ function M.Open()
     GameTooltip:Hide()
     ns.Reminder.HideAlternatives()
     menu.rows[2].text:SetText(Moving() and "Lock Consumes" or "Move Consumes")
+    M.Refresh()
     menu.list:ClearAllPoints()
     local x, y
     if GetCursorPosition then x, y = GetCursorPosition() end

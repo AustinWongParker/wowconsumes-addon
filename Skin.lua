@@ -239,6 +239,34 @@ function K.Dropdown(parent, width, choices, get, set)
     return b
 end
 
+-- A slider for a whole number: drag it, or turn the mouse wheel over it. set(value) runs with each new one.
+function K.Slider(parent, width, low, high, set)
+    local s = CreateFrame("Slider", nil, parent)
+    s:SetOrientation("HORIZONTAL")
+    s:SetSize(width, 16)
+    s.track = s:CreateTexture(nil, "BACKGROUND")
+    s.track:SetTexture(MEDIA .. "fill4.tga")
+    s.track:SetVertexColor(1, 1, 1, 0.15)
+    s.track:SetPoint("LEFT")
+    s.track:SetPoint("RIGHT")
+    s.track:SetHeight(4)
+    s:SetThumbTexture(MEDIA .. "fill4.tga")
+    local thumb = s:GetThumbTexture()
+    if thumb then
+        thumb:SetVertexColor(K.BAR[1], K.BAR[2], K.BAR[3], 1)
+        thumb:SetSize(10, 16)
+    end
+    s:SetMinMaxValues(low, high)
+    s:SetValueStep(1)
+    s:SetObeyStepOnDrag(true)
+    s:SetScript("OnValueChanged", function(_, value) set(math.floor(value + 0.5)) end)
+    s:EnableMouseWheel(true)
+    s:SetScript("OnMouseWheel", function(self, delta)
+        self:SetValue(math.max(low, math.min(high, self:GetValue() + delta)))
+    end)
+    return s
+end
+
 -- A box holding text to copy: the site's address, or an exported list.
 function K.ShowCopy(text, help)
     local box = _G.WowConsumesLink

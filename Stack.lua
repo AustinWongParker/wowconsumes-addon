@@ -61,6 +61,35 @@ function S.Label(id)
     return n
 end
 
+-- What kind of consume it is, in a word, for the name above its icon: Flask, Elixir, Potion...
+local TYPES = { { "^Juju", "Juju" }, { "Elixir", "Elixir" }, { "Potion", "Potion" }, { "Rune$", "Rune" },
+    { "Healthstone", "Healthstone" }, { "Tea", "Tea" }, { "^Mana %a+$", "Mana gem" }, { "^Oil", "Oil" }, { "^Scroll", "Scroll" },
+    { "^Grilled", "Food" }, { "Smoked", "Food" } }
+local SECTIONS = { ["Elixirs & Jujus"] = "Elixir", ["Other food"] = "Food", ["Potions"] = "Potion",
+    ["Explosives"] = "Explosive" }
+function S.Type(id)
+    local i = S.Item(id)
+    if not i then return "Other" end
+    if i.kind == "weapon" then return i.name:find("Oil") and "Oil" or "Stone" end
+    if i.kind == "fed" then return "Food" end
+    for _, g in ipairs(i.groups or {}) do
+        if g == "flask" then return "Flask" end
+        if g == "alcohol" then return "Alcohol" end
+        if g == "blasted" then return "Blasted" end
+    end
+    for _, t in ipairs(TYPES) do
+        if i.name:find(t[1]) then return t[2] end
+    end
+    for _, section in ipairs(D.sections) do
+        for _, row in ipairs(section.rows) do
+            for _, other in ipairs(row[3]) do
+                if other == id then return SECTIONS[section.title] or "Other" end
+            end
+        end
+    end
+    return "Other"
+end
+
 -- For each pick, why it conflicts (the site's wording), or false if it stacks.
 function S.Clashes(picks)
     local why, held = {}, {}

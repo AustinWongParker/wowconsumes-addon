@@ -6,6 +6,12 @@ local L = {}
 ns.Changelog = L
 
 L.releases = {
+    { "1.15.0", "2026-12-30", {
+        "Spacing in the icons' right-click menu: 0 to 100 pixels between them",
+        "Show type in the same menu: Flask, Elixir, Potion... above each icon",
+        "Each icon says how many you have in your bags",
+        "While you eat, the food icon counts down to Well Fed",
+    } },
     { "1.14.0", "2026-12-30", {
         "Search narrows the lists down to what matches as you type, from every category",
         "The 5 closest names drop down under the search box; click one to go straight to it",

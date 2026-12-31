@@ -6,8 +6,8 @@
 -- The icons are secure buttons, so the game lets a click use an item. Those may not be shown, hidden, moved or
 -- re-pointed in combat, so all of that happens out of combat, and everything hides as combat starts.
 --
--- Also: a swipe while the global cooldown (or the item's own) means it can't be used yet; "Eating..." on the food
--- icon while you eat; a question first when using it would replace a buff you have; and, under the mouse, a row
+-- Also: how many you have in your bags; what each one is above it, if ticked in the menu; a swipe while the global
+-- cooldown (or the item's own) means it can't be used yet; the seconds until Well Fed on the food icon while you eat; a question first when using it would replace a buff you have; and, under the mouse, a row
 -- above the icon of the other items in your bags that do the same job. A right-click opens a menu (Menu.lua).
 
 local _, ns = ...
@@ -17,6 +17,7 @@ ns.Reminder = R
 
 local SOON = 300 -- seconds left at which an icon shows again
 local SIZE, GAP, ABOVE = 44, 4, 220
+R.MOST_GAP = 100 -- the widest GAP the menu's slider gives
 local ZOOM = 0.1
 local BORDER, BORDER_OFFSET, BORDER_COLOR = 2, 1, ns.Skin.BAD
 local FONT, FONT_SIZE = "Fonts\\FRIZQT__.TTF", 11
@@ -102,6 +103,13 @@ local function Count(id)
     return C.ItemCount(id) or 0
 end
 
+-- How many the bags hold of everything a click on an icon could use
+function R.InBags(b)
+    local n = 0
+    for _, id in ipairs(b.items) do n = n + Count(id) end
+    return n
+end
+
 local function FirstInBags(items)
     for _, id in ipairs(items) do
         if Count(id) > 0 then return id end
@@ -110,6 +118,7 @@ end
 
 -- The tooltip's colours: the skin's blue, orange and grey
 local GOOD, BAD, DIM = ns.Skin.GOOD, ns.Skin.BAD, ns.Skin.DIM
+local WHITE = { 1, 1, 1 }
 
 local function ItemName(id)
     local i = ns.Stack.Item(id)
@@ -163,6 +172,26 @@ function R.Eating(byName)
     for _, name in ipairs(EATING) do
         if byName[name] then return byName[name] end
     end
+end
+
+-- When Well Fed comes, for the buff Eating gave: 10 seconds after sitting down to eat. If the game doesn't say when that
+-- was, it's when it was first seen.
+local TO_EAT = 10
+local ateAt
+function R.FedAt(eating)
+    if not eating then
+        ateAt = nil
+        return nil
+    end
+    ateAt = ateAt or GetTime()
+    if eating.expires > 0 and eating.duration > 0 then return eating.expires - eating.duration + TO_EAT end
+    return ateAt + TO_EAT
+end
+
+-- The food icon's text while eating. After the 10 seconds, food that gives no Well Fed is only being eaten.
+local function EatingText(fedAt)
+    local left = math.ceil((fedAt or 0) - GetTime())
+    return left > 0 and "Fed in " .. left .. "s" or "Eating..."
 end
 
 -- What using item id would take off you: the buffs you have now from other items that share a group with room for
@@ -309,6 +338,7 @@ function R.Wanted()
     local now = GetTime()
     local bySpell, byName = R.Buffs()
     local eating = R.Eating(byName)
+    local fedAt = R.FedAt(eating)
     local out = {}
     for i, b in ipairs(R.BUFFS) do
         local show, start, length, eat = false, nil, nil, nil
@@ -336,11 +366,9 @@ function R.Wanted()
             for _, spell in ipairs(cover.spells) do consider(bySpell[spell]) end
             for _, name in ipairs(cover.names) do consider(byName[name]) end
             if not aura and b.kind == "fed" and eating then
-                -- sitting and eating: Well Fed is on its way. The swipe is the time left to eat.
-                show, eat = true, true
-                if eating.expires > 0 and eating.duration > 0 then
-                    start, length = eating.expires - eating.duration, eating.duration
-                end
+                -- sitting and eating: the swipe runs until Well Fed comes
+                show, eat = true, fedAt
+                if fedAt > now then start, length = fedAt - TO_EAT, TO_EAT end
             elseif not aura then
                 show = true
             elseif aura.expires > 0 and aura.expires - now <= SOON then
@@ -408,6 +436,15 @@ local function ShowTooltip(self)
             GameTooltip:AddLine("None in your bags", BAD[1], BAD[2], BAD[3])
         end
     else
+        -- the number on the icon is all of them: say how many of each
+        local have = {}
+        for _, other in ipairs(b.items) do
+            if Count(other) > 0 then have[#have + 1] = "   " .. Count(other) .. " " .. ItemName(other) end
+        end
+        if #have > 1 then
+            GameTooltip:AddLine("In your bags:", DIM[1], DIM[2], DIM[3])
+            for _, line in ipairs(have) do GameTooltip:AddLine(line, DIM[1], DIM[2], DIM[3]) end
+        end
         OverrideLines(self.overrides)
         GameTooltip:AddLine("Click to use", 0, 1, 0)
     end
@@ -470,6 +507,7 @@ end
 -- ------------------------------------------------------------------ the row of alternatives
 
 local ALT_SIZE, ALT_GAP, ALT_PAD = 36, 4, 5
+local TYPE_ROOM = 14 -- what the types above the icons take
 local flyout
 
 -- A right-click on an icon opens the menu and never uses the item: an empty "type" for that button does nothing, with
@@ -586,7 +624,7 @@ function R.ShowAlternatives(icon)
     end
     flyout:SetSize(#alts * ALT_SIZE + (#alts - 1) * ALT_GAP + ALT_PAD * 2, ALT_SIZE + ALT_PAD * 2)
     flyout:ClearAllPoints()
-    flyout:SetPoint("BOTTOM", icon, "TOP", 0, 6)
+    flyout:SetPoint("BOTTOM", icon, "TOP", 0, ns.db.iconTypes and 6 + TYPE_ROOM or 6)
     flyout.owner, flyout.away = icon, 0
     flyout:Show()
 end
@@ -638,6 +676,18 @@ local function MakeIcon(i)
     f.label:SetJustifyH("CENTER")
     f.label:SetPoint("TOP", f, "BOTTOM", 0, -4)
 
+    -- What it is, above it, when that's ticked in the menu; and how many are in the bags, in its corner
+    local function Text()
+        local t = border:CreateFontString(nil, "OVERLAY")
+        t:SetFont(FONT, FONT_SIZE, "OUTLINE")
+        t:SetTextColor(1, 1, 1, 1)
+        return t
+    end
+    f.type = Text()
+    f.type:SetPoint("BOTTOM", f, "TOP", 0, 4)
+    f.count = Text()
+    f.count:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -3, 3)
+
     f:SetScript("OnEnter", ShowTooltip)
     f:SetScript("OnLeave", function() GameTooltip:Hide() end)
     -- Using it would replace a buff you have: its "type" is off (see R.Update), so the click asks instead.
@@ -654,6 +704,7 @@ local function Configure(f, b)
     f.buff = b
     f.icon:SetTexture("Interface\\Icons\\" .. b.icon)
     f.label:SetText(b.label)
+    f.type:SetText(ns.Stack.Type(b.items[1]))
     f:SetAttribute("target-slot", b.slot)
 end
 
@@ -725,6 +776,24 @@ function R.Test(on, over)
     return R.testing
 end
 
+-- How far apart the icons are, in pixels: the slider in the right-click menu
+function R.Gap()
+    return ns.db.iconGap or GAP
+end
+
+function R.SetGap(gap)
+    gap = math.max(0, math.min(R.MOST_GAP, gap))
+    if gap == R.Gap() then return end
+    ns.db.iconGap = gap
+    R.Update()
+end
+
+-- What each one is, above its icon
+function R.ShowTypes(on)
+    ns.db.iconTypes = on or nil
+    R.Update()
+end
+
 local function LockTooltip(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText(R.unlocked and "Lock the icons" or "Unlock to move the icons")
@@ -794,6 +863,8 @@ local function ShowLock()
     R.lock:SetPushedTexture("Interface\\Buttons\\LockButton-" .. state .. "-Down")
     R.lock:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
     R.lock.state = state
+    R.lock:ClearAllPoints()
+    R.lock:SetPoint("BOTTOMRIGHT", R.holder, "TOPRIGHT", 4, ns.db.iconTypes and 2 + TYPE_ROOM or 2)
     R.lock:SetShown(unlocked or R.shown > 0)
     R.mover:SetShown(unlocked)
     R.done:SetShown(R.testing and not unlocked)
@@ -829,7 +900,12 @@ function R.Update()
             f:SetAttribute("item", id and ("item:" .. id) or nil)
             -- When it would replace a buff, a click asks first (the question's own button uses it).
             f:SetAttribute("type", #f.overrides == 0 and "item" or nil)
-            f.label:SetText(w.eating and "Eating..." or f.buff.label)
+            f.label:SetText(w.eating and EatingText(w.eating) or f.buff.label)
+            f.type:SetShown(ns.db.iconTypes == true)
+            local have = R.InBags(f.buff)
+            f.count:SetText(have)
+            local color = have > 0 and WHITE or BAD
+            f.count:SetTextColor(color[1], color[2], color[3], 1)
             local cs, cl
             if id then cs, cl = R.Cooldown(id) end
             if cs then
@@ -851,11 +927,15 @@ function R.Update()
         end
     end
     if flyout and flyout.owner and not flyout.owner:IsShown() then R.HideAlternatives() end
-    local width = #row * SIZE + math.max(0, #row - 1) * GAP
+    local gap, screen = R.Gap(), UIParent:GetWidth() or 0
+    if #row > 1 and screen > 600 then -- a long row stays on the screen: as far apart as there's room for
+        gap = math.max(0, math.min(gap, math.floor((screen - 20 - #row * SIZE) / (#row - 1))))
+    end
+    local width = #row * SIZE + math.max(0, #row - 1) * gap
     holder:SetWidth(math.max(SIZE, width))
     for n, f in ipairs(row) do
         f:ClearAllPoints()
-        f:SetPoint("CENTER", holder, "CENTER", -width / 2 + SIZE / 2 + (n - 1) * (SIZE + GAP), 0)
+        f:SetPoint("CENTER", holder, "CENTER", -width / 2 + SIZE / 2 + (n - 1) * (SIZE + gap), 0)
     end
     R.shown = #row
     ShowLock()
@@ -898,6 +978,11 @@ end)
 -- Buff timers run down without any event, so check once a second as well.
 events:SetScript("OnUpdate", function(_, dt)
     elapsed = elapsed + (dt or 0)
+    if ateAt then -- count down to Well Fed to the second
+        for _, f in ipairs(R.icons) do
+            if f.eating and f:IsShown() then f.label:SetText(EatingText(f.eating)) end
+        end
+    end
     if pending or elapsed >= 1 then
         pending, elapsed = false, 0
         C.Safe("reminder", R.Update)

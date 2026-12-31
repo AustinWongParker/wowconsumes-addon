@@ -75,6 +75,65 @@ icon:Click("RightButton")
 stub.fire("PLAYER_REGEN_DISABLED")
 check("combat closes the menu", not M.menu:IsShown())
 
+-- ------------------------------------------------------------------ how the icons look: Show type and Spacing
+local S = ns.Stack
+local function row1() -- the icons showing, left to right
+    local out = {}
+    for _, f in ipairs(R.icons) do
+        if f:IsShown() then out[#out + 1] = f end
+    end
+    return out
+end
+P.combat = false
+stub.fire("PLAYER_REGEN_ENABLED")
+stub.tick(1)
+local shown = row1()
+check("icons to look at", #shown > 2)
+icon:Click("RightButton")
+check("no types to begin with", not M.menu.types.check:GetChecked() and not shown[1].type:IsShown())
+M.menu.types:Click()
+check("Show type: ticked, and the menu stays", M.menu.types.check:GetChecked() and M.menu:IsShown() and db.iconTypes)
+check("Flask above the flask", shown[1].type:IsShown() and shown[1].type:GetText() == "Flask"
+    and shown[1].type._point[1] == "BOTTOM" and shown[1].type._point[3] == "TOP")
+check("the lock makes room", R.lock._point[5] == 16)
+for _, f in ipairs(shown) do
+    check("a type for " .. f.buff.label, f.type:IsShown() and f.type:GetText() == S.Type(f.buff.items[1]))
+end
+M.menu.types:Click()
+check("unticked: gone", not M.menu.types.check:GetChecked() and not shown[1].type:IsShown() and db.iconTypes == nil
+    and R.lock._point[5] == 2)
+for id, want in pairs({ [13510] = "Flask", [13452] = "Elixir", [12451] = "Juju", [12820] = "Elixir", [5206] = "Elixir",
+    [250070] = "Food", [12217] = "Food", [21151] = "Alcohol", [18262] = "Stone", [12643] = "Stone", [20749] = "Oil",
+    [8410] = "Blasted", [13442] = "Potion", [3387] = "Potion", [20520] = "Rune", [9421] = "Healthstone",
+    [7676] = "Tea", [10646] = "Explosive", [8008] = "Mana gem", [13928] = "Food", [11951] = "Other" }) do
+    check(S.Item(id).name .. " is " .. want, S.Type(id) == want, S.Type(id))
+end
+for id in pairs(ns.Data.items) do check("every consume has a type", #S.Type(id) > 2) end
+
+local function apart() return shown[2]._point[4] - shown[1]._point[4] - 44 end
+check("4 px apart to begin with", apart() == 4 and M.menu.gapNow:GetText() == "4 px" and db.iconGap == nil)
+M.menu.gap:SetValue(0)
+check("0 px", apart() == 0 and db.iconGap == 0 and M.menu.gapNow:GetText() == "0 px")
+M.menu.gap:SetValue(99.7)
+check("100 px, in whole ones", apart() == 100 and db.iconGap == 100 and M.menu.gapNow:GetText() == "100 px")
+check("still centred", shown[1]._point[4] == -shown[#shown]._point[4])
+check("the menu stays", M.menu:IsShown())
+M.menu.gap._scripts.OnMouseWheel(M.menu.gap, 1)
+check("no more than 100", db.iconGap == 100)
+M.menu.gap._scripts.OnMouseWheel(M.menu.gap, -1)
+check("the wheel turns it", db.iconGap == 99)
+UIParent._width = 900
+M.menu.gap:SetValue(100)
+local wide = shown[#shown]._point[4] - shown[1]._point[4] + 44
+check("a long row stays on the screen", wide <= 900 and (apart() == 100 or wide > 800), wide)
+UIParent._width = 37
+M.Close()
+icon:Click("RightButton")
+check("kept", M.menu.gapNow:GetText() == "100 px" and M.menu.gap:GetValue() == 100)
+M.Close()
+SlashCmdList.WOWCONSUMES("reset")
+check("/wc reset: back to 4", db.iconGap == nil and apart() == 4)
+
 -- ------------------------------------------------------------------ which raid
 check("not in a raid", M.Here() == nil)
 where = { "Hyjal Summit", "none" }

@@ -228,12 +228,30 @@ bags({ 20452, 20452 })
 P.buffs = { { name = "Food", spellId = 1131, duration = 30, expirationTime = now + 25 } }
 update()
 local food = icon("Food")
-check("eating shows on the food icon", food:IsShown() and food.label:GetText() == "Eating...")
-check("with the time left to eat", food.cooldown:IsShown() and food.cooldown._cooldown[1] == now - 5
-    and food.cooldown._cooldown[2] == 30)
+check("eating shows on the food icon", food:IsShown() and food.label:GetText() == "Fed in 5s", food.label:GetText())
+check("with the time until Well Fed", food.cooldown:IsShown() and food.cooldown._cooldown[1] == now - 5
+    and food.cooldown._cooldown[2] == 10)
+stub.tick(0.5)
+check("counts down by itself", food.label:GetText() == "Fed in 5s")
+stub.tick(0.6)
+check("second by second", food.label:GetText() == "Fed in 4s", food.label:GetText())
 check("a click doesn't start eating again", food:GetAttribute("item") == nil)
 hover(food)
 check("its tooltip", said("Eating: Well Fed comes after 10 seconds"))
+stub.tick(5)
+update()
+check("no Well Fed after 10 seconds: just eating, no swipe", food:IsShown() and food.label:GetText() == "Eating..."
+    and not food.cooldown:IsShown())
+P.buffs = {}
+update()
+P.buffs = { { name = "Food", spellId = 1131, duration = 0, expirationTime = 0 } }
+update()
+check("the game doesn't say when: 10 seconds from now", food.label:GetText() == "Fed in 10s"
+    and food.cooldown._cooldown[2] == 10, food.label:GetText())
+stub.tick(3)
+update()
+check("and not from each look", food.label:GetText() == "Fed in 7s", food.label:GetText())
+now = stub.now
 P.buffs = { { name = "Food", spellId = 1131, duration = 30, expirationTime = now + 15 },
     { name = "Well Fed", spellId = 456, duration = 900, expirationTime = now + 900 } }
 update()

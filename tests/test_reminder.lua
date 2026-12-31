@@ -98,6 +98,31 @@ check("Force/Root falls back to the root", icon("Force/Root"):GetAttribute("item
 check("none in the bags: nothing to use", icon("Flask"):GetAttribute("item") == nil and icon("Flask"):IsShown())
 check("ROIDS shows once it's in the bags", icon("ROIDS"):IsShown())
 
+-- How many are in the bags, in the icon's corner: all the choices together
+check("how many", icon("Mongoose").count:GetText() == 1 and icon("Mongoose").count._color[2] == 1)
+check("none: 0, in orange", icon("Flask").count:GetText() == 0 and icon("Flask").count._color[1] == ns.Skin.BAD[1]
+    and icon("Flask").count._color[2] == ns.Skin.BAD[2])
+stub.bags[0][6], stub.bags[0][7] = 20452, 13934
+stub.fire("BAG_UPDATE_DELAYED")
+stub.tick(0.1)
+check("follows the bags, every food counted", icon("Food").count:GetText() == R.InBags(icon("Food").buff)
+    and icon("Food").count:GetText() >= 3, icon("Food").count:GetText())
+do
+    local lines, old = {}, GameTooltip.AddLine
+    GameTooltip.AddLine = function(_, text) lines[#lines + 1] = text end
+    icon("Food")._scripts.OnEnter(icon("Food"))
+    local text = table.concat(lines, "\n")
+    check("the tooltip says how many of each", text:find("In your bags:\n   2 Item Name 20452", 1, true)
+        and text:find("   1 Item Name 13934", 1, true), text)
+    lines = {}
+    icon("Mongoose")._scripts.OnEnter(icon("Mongoose"))
+    check("not for a single kind", not table.concat(lines, "\n"):find("In your bags:", 1, true))
+    GameTooltip.AddLine = old
+end
+stub.bags[0][6], stub.bags[0][7] = nil, nil
+stub.fire("BAG_UPDATE_DELAYED")
+stub.tick(0.1)
+
 -- Hover shows the item, "Click to use" and the right-click menu.
 local added = {}
 GameTooltip.AddLine = function(_, text) added[#added + 1] = text end
