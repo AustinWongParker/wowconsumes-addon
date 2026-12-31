@@ -135,7 +135,7 @@ to use the item. It only shows while you're alive and out of combat, and it all 
 - Blasted Lands buffs (R.O.I.D.S. and the rest) only show while you have one in your bags.
 - A swipe goes over an icon during the global cooldown, like on an action bar, while it can't be used yet.
 - The number in an icon's corner is how many you have in your bags. If the icon stands for a few consumes, it's all of them
-  together; the tooltip says how many of each.
+  together; the tooltip says how many of each. With none, the icon is faded.
 - While you sit and eat, the food icon counts down the 10 seconds until Well Fed comes.
 - If using it would replace a buff you have (Elixir of the Mongoose over Elixir of the Grizzly: only one crit bonus
   counts), a click asks first. **Continue** uses it, **Cancel** doesn't.
@@ -154,7 +154,7 @@ to use the item. It only shows while you're alive and out of combat, and it all 
 
 To move them, right-click one and pick **Move Consumes**, click **Move icons** in Options, or the lock at the top right of the row (or type `/wc icons unlock`). Every icon then shows
 under a green layer: drag it where you like and click the lock again. It remembers the place per character, and
-`/wc reset` puts it back.
+`/wc reset` puts it back. The cog on the lock's left opens Options.
 
 ## If it says Out of date
 

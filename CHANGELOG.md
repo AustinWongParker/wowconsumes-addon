@@ -1,5 +1,11 @@
 # WoW Consumes
 
+## 1.16.0
+
+- **The lock** at the top right of the consume icons is 50% bigger, so it's easier to click.
+- **A cog** on the lock's left opens Options.
+- **Consumes you have none of** are faded: their icon's picture is at 60% opacity until there's one in your bags.
+
 ## 1.15.0
 
 - **Spacing** in the consume icons' right-click menu: a slider for how far apart the icons are, from 0 to 100 pixels.

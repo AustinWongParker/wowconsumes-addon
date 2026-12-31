@@ -6,6 +6,10 @@ local L = {}
 ns.Changelog = L
 
 L.releases = {
+    { "1.16.0", "2026-12-30", {
+        "A bigger lock above the consume icons, and a cog beside it that opens Options",
+        "Icons of consumes you have none of are faded",
+    } },
     { "1.15.0", "2026-12-30", {
         "Spacing in the icons' right-click menu: 0 to 100 pixels between them",
         "Show type in the same menu: Flask, Elixir, Potion... above each icon",

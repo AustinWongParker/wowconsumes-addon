@@ -95,7 +95,7 @@ M.menu.types:Click()
 check("Show type: ticked, and the menu stays", M.menu.types.check:GetChecked() and M.menu:IsShown() and db.iconTypes)
 check("Flask above the flask", shown[1].type:IsShown() and shown[1].type:GetText() == "Flask"
     and shown[1].type._point[1] == "BOTTOM" and shown[1].type._point[3] == "TOP")
-check("the lock makes room", R.lock._point[5] == 16)
+check("the lock makes room", R.lock._point[5] == 18)
 for _, f in ipairs(shown) do
     check("a type for " .. f.buff.label, f.type:IsShown() and f.type:GetText() == S.Type(f.buff.items[1]))
 end

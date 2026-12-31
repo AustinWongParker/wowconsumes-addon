@@ -102,6 +102,13 @@ check("ROIDS shows once it's in the bags", icon("ROIDS"):IsShown())
 check("how many", icon("Mongoose").count:GetText() == 1 and icon("Mongoose").count._color[2] == 1)
 check("none: 0, in orange", icon("Flask").count:GetText() == 0 and icon("Flask").count._color[1] == ns.Skin.BAD[1]
     and icon("Flask").count._color[2] == ns.Skin.BAD[2])
+check("none: faded to 60%, the words aren't", icon("Flask").icon:GetAlpha() == 0.6 and icon("Flask"):GetAlpha() == 1)
+check("some: not faded", icon("Mongoose").icon:GetAlpha() == 1)
+stub.bags[0][8] = icon("Flask").buff.items[1]
+stub.fire("BAG_UPDATE_DELAYED")
+stub.tick(0.1)
+check("full again once there's one", icon("Flask").icon:GetAlpha() == 1)
+stub.bags[0][8] = nil
 stub.bags[0][6], stub.bags[0][7] = 20452, 13934
 stub.fire("BAG_UPDATE_DELAYED")
 stub.tick(0.1)
@@ -219,10 +226,26 @@ P.buffs = {}
 update()
 check("lock shows with the icons", R.lock:IsShown() and R.lock.state == "Locked" and not R.mover:IsShown())
 check("lock at the top right", R.lock._point[1] == "BOTTOMRIGHT" and R.lock._point[3] == "TOPRIGHT")
+check("30 by 30", R.lock:GetWidth() == 30 and R.lock:GetHeight() == 30)
+check("a cog on its left", R.cog:IsShown() and R.cog._point[1] == "RIGHT" and R.cog._point[2] == R.lock
+    and R.cog._point[3] == "LEFT")
+do
+    local file = io.open(dir .. "Media/cog.tga", "rb")
+    check("with its picture", file ~= nil and R.cog.icon._texture == ns.Skin.MEDIA .. "cog.tga")
+    file:close()
+    R.cog:Click()
+    check("it opens Options", ns.Options.frame and ns.Options.frame:IsShown())
+    ns.Options.frame:Hide()
+end
+stub.fire("PLAYER_REGEN_DISABLED")
+check("both go in combat", not R.lock:IsShown() and not R.cog:IsShown())
+stub.fire("PLAYER_REGEN_ENABLED")
+update()
+check("and come back", R.lock:IsShown() and R.cog:IsShown())
 check("holder as wide as the row", R.holder:GetWidth() == R.shown * 44 + (R.shown - 1) * 4)
 P.instance = 0
 update()
-check("no lock when nothing shows", not R.lock:IsShown())
+check("no lock when nothing shows", not R.lock:IsShown() and not R.cog:IsShown())
 R.lock:Click()
 stub.tick(0.1)
 check("unlocked: every icon shows to drag", shown():gsub("[^,]", ""):len() == 10 and R.mover:IsShown()

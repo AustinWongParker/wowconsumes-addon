@@ -19,6 +19,7 @@ local SOON = 300 -- seconds left at which an icon shows again
 local SIZE, GAP, ABOVE = 44, 4, 220
 R.MOST_GAP = 100 -- the widest GAP the menu's slider gives
 local ZOOM = 0.1
+local NONE_ALPHA = 0.6 -- the picture of one you have none of
 local BORDER, BORDER_OFFSET, BORDER_COLOR = 2, 1, ns.Skin.BAD
 local FONT, FONT_SIZE = "Fonts\\FRIZQT__.TTF", 11
 local STONE_LENGTH = 1800 -- a sharpening stone's full time, for the swipe; the game doesn't say it
@@ -507,7 +508,7 @@ end
 -- ------------------------------------------------------------------ the row of alternatives
 
 local ALT_SIZE, ALT_GAP, ALT_PAD = 36, 4, 5
-local TYPE_ROOM = 14 -- what the types above the icons take
+local TYPE_ROOM = 16 -- what the types above the icons take
 local flyout
 
 -- A right-click on an icon opens the menu and never uses the item: an empty "type" for that button does nothing, with
@@ -835,7 +836,7 @@ function R.Make()
 
     -- The lock, just above the row's top right corner
     local lock = CreateFrame("Button", "WowConsumesReminderLock", holder)
-    lock:SetSize(20, 20)
+    lock:SetSize(30, 30)
     lock:SetPoint("BOTTOMRIGHT", holder, "TOPRIGHT", 4, 2)
     lock:SetFrameLevel(holder:GetFrameLevel() + 12)
     lock:SetScript("OnClick", function() R.SetLocked(not not R.unlocked) end)
@@ -843,6 +844,32 @@ function R.Make()
     lock:SetScript("OnLeave", function() GameTooltip:Hide() end)
     lock:Hide()
     R.lock = lock
+
+    -- A cog on the lock's left opens Options
+    local K = ns.Skin
+    local cog = CreateFrame("Button", "WowConsumesReminderCog", holder)
+    cog:SetSize(26, 26)
+    cog:SetPoint("RIGHT", lock, "LEFT", -2, 0)
+    cog:SetFrameLevel(holder:GetFrameLevel() + 12)
+    K.Round(cog, 4, K.PANEL, 0.9, K.EDGE)
+    K.Hover(cog, 4)
+    cog.icon = cog:CreateTexture(nil, "ARTWORK")
+    cog.icon:SetSize(18, 18)
+    cog.icon:SetPoint("CENTER")
+    cog.icon:SetTexture(K.MEDIA .. "cog.tga")
+    cog.icon:SetVertexColor(K.BAR[1], K.BAR[2], K.BAR[3], 1)
+    cog:SetScript("OnClick", function()
+        GameTooltip:Hide()
+        ns.Options.Show()
+    end)
+    cog:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText("Open Options")
+        GameTooltip:Show()
+    end)
+    cog:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    cog:Hide()
+    R.cog = cog
 
     -- Under the row while testing
     local done = ns.Skin.Button(holder, "End test", 90)
@@ -866,6 +893,7 @@ local function ShowLock()
     R.lock:ClearAllPoints()
     R.lock:SetPoint("BOTTOMRIGHT", R.holder, "TOPRIGHT", 4, ns.db.iconTypes and 2 + TYPE_ROOM or 2)
     R.lock:SetShown(unlocked or R.shown > 0)
+    R.cog:SetShown(unlocked or R.shown > 0)
     R.mover:SetShown(unlocked)
     R.done:SetShown(R.testing and not unlocked)
 end
@@ -904,6 +932,7 @@ function R.Update()
             f.type:SetShown(ns.db.iconTypes == true)
             local have = R.InBags(f.buff)
             f.count:SetText(have)
+            f.icon:SetAlpha(have > 0 and 1 or NONE_ALPHA)
             local color = have > 0 and WHITE or BAD
             f.count:SetTextColor(color[1], color[2], color[3], 1)
             local cs, cl
@@ -962,6 +991,7 @@ events:SetScript("OnEvent", function(_, event, unit)
         R.shown = 0
         if R.lock then
             R.lock:Hide()
+            R.cog:Hide()
             R.mover:Hide()
             R.done:Hide()
         end
