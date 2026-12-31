@@ -514,7 +514,7 @@ check("a click on the arrow isn't a resize", db.sizes == nil)
 -- Nothing else moves when the cards change: a card keeps its place, and the parts below stay put.
 local function spot(b) return b._point[2] .. "," .. b._point[3] end
 O.Clear()
-check("one row to begin with", f.strip:GetHeight() == 84 + 88)
+check("one row to begin with", f.strip:GetHeight() == 74 + 88)
 local navTop, scrollTop = -52, -52
 for name, frame in pairs({ nav = f.nav, scroll = f.scroll }) do
     local SetPoint = frame.SetPoint
@@ -534,7 +534,7 @@ for n, id in ipairs(items) do
 end
 check("the cards are in different places", spots[1] ~= spots[2] and spots[1] ~= spots[8])
 check("the lists above don't move", f.nav:GetPoint() and navTop == -52 and scrollTop == -52)
-check("two rows at most", f.strip:GetHeight() == 84 + 2 * 96 - 8 and f.per >= 8, f.strip:GetHeight())
+check("two rows at most", f.strip:GetHeight() == 74 + 2 * 96 - 8 and f.per >= 8, f.strip:GetHeight())
 check("scrolled to the newest card", f.cards:GetVerticalScroll() > 0)
 f.boxes[3]:Click()
 check("the gap is the empty card", cards() == #items)
@@ -747,7 +747,7 @@ local function chipOn(pageFrame, id, budget)
 end
 local mongoose = chipOn(elixirs, 13452)
 do -- Strength, Agility...: each over a line as wide as it, its rows under it, in order
-    local want, last, n = {}, -66, 0
+    local want, last, n = {}, -62, 0
     for _, row in ipairs(ns.Data.sections[2].rows) do want[row[1]] = true end
     for _, h in ipairs(stub.frames) do
         if h.Place and h._parent == elixirs then
@@ -759,6 +759,25 @@ do -- Strength, Agility...: each over a line as wide as it, its rows under it, i
         end
     end
     check("one for every section", n == #ns.Data.sections[2].rows, n)
+end
+do -- lined up: middles of what's side by side, and the search box in the middle of the top
+    local first
+    for _, h in ipairs(stub.frames) do
+        if h.Place and h._parent == elixirs and h.text:GetText() == "Strength" then first = h end
+    end
+    check("the first name is level with Budget options", -first._point[3] == 4 and elixirs.budget._point[5] == 0)
+    check("Raid length is level with Clear", f.clear._point[3] - 13 == -20)
+    local size, x, wide = f:GetWidth()
+    for _, w in ipairs({ 760, 850, 980, 1400 }) do
+        f:SetWidth(w)
+        O.Layout()
+        x, wide = f.search._point[2], f.search:GetWidth()
+        check("search clear of the link and the buttons at " .. w, wide >= 150 and x >= 48 + f.link:GetWidth()
+            and x + wide <= w - 334, x .. " " .. wide)
+        if w >= 980 then check("small, in the middle at " .. w, wide == 240 and math.abs(x + wide / 2 - w / 2) <= 1, x) end
+    end
+    f:SetWidth(size)
+    O.Layout()
 end
 check("with a copper coin before it, as big as the text", elixirs.budget.picture._texture == "Interface\\MoneyFrame\\UI-CopperIcon"
     and elixirs.budget.picture:GetWidth() == 12 and elixirs.budget.picture._point[2] == elixirs.budget.label)

@@ -1,5 +1,11 @@
 # WoW Consumes
 
+## 1.16.7
+
+- **Options is lined up better.** The first section's title is level with Budget options, and Raid length and Expected
+  wipes are on the same row as Auctionator, Move icons and Clear, which leaves more room for the lists.
+- **The search box** is smaller, in the middle of the top.
+
 ## 1.16.6
 
 - **Section titles in Options** have a plain thin line under them instead of the curly one.

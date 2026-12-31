@@ -11,7 +11,7 @@ ns.Options = O
 
 local WIDTH, HEIGHT, MIN_WIDTH, MIN_HEIGHT = 980, 720, 760, 480 -- 760: room for the checks and buttons along the bottom
 local CARD_W, CARD_H, CARD_GAP = 84, 88, 8
-local STRIP = 84                          -- the strip the cards are in, not counting the cards themselves
+local STRIP = 74                          -- the strip the cards are in, not counting the cards themselves
 local ROW, GAP, TAB = 30, 6, 32           -- the rows of consumes and bosses, and the categories
 local TOP, SIDE, NAV, FOOT = 52, 22, 250, 54 -- the title, the sides, the left column, the settings below
 local READY, MISSING = K.TICK, K.CROSS
@@ -19,6 +19,7 @@ local GOOD, BAD = K.GOOD, K.BAD           -- the site's blue (stacks) and orange
 O.CUSTOM = -1                             -- O.section for the player's own lists (0: the bosses)
 O.FOUND = -2                              -- O.section while searching: only what the search finds
 O.chips = {}                              -- item ID -> every chip button for it (some items sit in two rows)
+local SEARCH = 240                        -- how wide the search box is
 O.empty = 1                                -- how many empty cards to show at least: clicking the + adds one
 
 local function Picks()
@@ -336,6 +337,7 @@ end
 -- A section's name: larger tan text over a thin straight line, as wide as the name.
 -- h.Place(y) puts it y down and returns where the section's rows start.
 local HEAD, UNDER, BETWEEN = 24, 12, 18 -- the name and its line, the room under them, and before the next section's
+local LEVEL = 4 -- how far under a button's top a name starts, to be level with it
 local function Heading(parent, text)
     local h = CreateFrame("Frame", nil, parent)
     h.text = h:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -590,7 +592,7 @@ local function MakeSection(parent, section)
             page.budget.tint = nil
             page.budget:GetScript("OnEnable")(page.budget)
         end
-        local y = 36 -- under the Budget options button
+        local y = LEVEL -- the first name is level with the Budget options button
         for _, row in ipairs(rows) do
             y = BudgetGrid(row.chips, row.head.Place(y), width) + BETWEEN
         end
@@ -836,7 +838,7 @@ local function MakeBosses(parent)
         -- All in one row, unless that would cut their names off
         local least = math.max(140, math.floor(width / math.max(1, #page.specs)) - GAP)
         local y = Grid(page.specs, ROW + GAP + 4, width, least) + 12
-        page.clear:SetPoint("TOPRIGHT", 0, -y) -- on the first raid's heading
+        page.clear:SetPoint("TOPRIGHT", 0, LEVEL - y) -- level with the first raid's name
         for _, raid in ipairs(raids) do
             y = Grid(raid.list, raid.head.Place(y), width, 185) + BETWEEN
         end
@@ -1049,6 +1051,12 @@ end
 function O.Layout()
     local f = O.frame
     if not (f and f.pages and O.section) then return end
+    -- The search box: in the middle, or as near as the link and the buttons leave room for in a narrow window
+    local wide = f:GetWidth()
+    local from, to = 48 + f.link:GetWidth() + 12, wide - 334 - 12 -- 334: Test, Import, Export and the corner's two
+    local box = math.min(SEARCH, to - from)
+    f.search:SetWidth(box)
+    f.search:SetPoint("TOPLEFT", math.floor(math.max(from, math.min(to - box, (wide - box) / 2))), -9)
     local rows = math.min(DrawCards(), f:GetHeight() < 600 and 1 or 2)
     local high = STRIP + rows * (CARD_H + CARD_GAP) - CARD_GAP
     f.strip:SetHeight(high)
@@ -1224,9 +1232,9 @@ local function MakeRaid(strip)
     local function pick(text, after, width, choices, get, set, tip)
         local label = strip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         if after then
-            label:SetPoint("LEFT", after, "RIGHT", 18, 0)
+            label:SetPoint("LEFT", after, "RIGHT", 12, 0)
         else
-            label:SetPoint("TOPLEFT", 12, -47)
+            label:SetPoint("LEFT", strip, "TOPLEFT", 12, -20) -- in the middle of the buttons' row
         end
         label:SetText(text)
         K.Color(label, K.BAR)
@@ -1243,18 +1251,17 @@ local function MakeRaid(strip)
         return b
     end
     local raid = {}
-    raid.hours = pick("Raid length", nil, 96, O.HOURS, function() return ns.db.raidHours end,
+    raid.hours = pick("Raid length", nil, 82, O.HOURS, function() return ns.db.raidHours end,
         function(n) ns.Raid.Set(n, ns.db.raidWipes) end,
         "How long you'll be raiding. A flask lasts 2 hours, so 3 hours takes 2 of them, not one for every boss. "
         .. "N/A: count one for every boss.")
-    raid.wipes = pick("Expected wipes", raid.hours, 96, O.WIPES, function() return ns.db.raidWipes end,
+    raid.wipes = pick("Expected wipes", raid.hours, 82, O.WIPES, function() return ns.db.raidWipes end,
         function(n) ns.Raid.Set(ns.db.raidHours, n) end,
         "How many times you think the raid will wipe. Each wipe takes another of everything you lose when you die, "
         .. "and another pull's potions. Flasks stay on. N/A: don't count wipes.")
     raid.note = strip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    raid.note:SetPoint("LEFT", raid.wipes, "RIGHT", 16, 0)
-    raid.note:SetPoint("RIGHT", strip, "RIGHT", -12, 0)
-    raid.note:SetJustifyH("LEFT")
+    raid.note:SetPoint("RIGHT", strip, "TOPRIGHT", -12, -49) -- the row under, at the end
+    raid.note:SetJustifyH("RIGHT")
     raid.note:SetWordWrap(false)
     K.Color(raid.note, K.DIM)
     function raid.Draw()
@@ -1333,13 +1340,12 @@ function O.Window()
     end)
     f.test:SetScript("OnLeave", HideTooltip)
 
-    -- A search box where the title was, between the link and the buttons
+    -- A small search box in the middle of the top (O.Layout puts it there)
     f.title:SetText("")
     f.search = O.MakeSearch(f)
-    f.search:SetPoint("LEFT", f.link, "RIGHT", 16, 0)
-    f.search:SetPoint("RIGHT", f.test, "LEFT", -16, 0)
 
-    -- The cards: a strip along the bottom. Above them, what they're for or what conflicts, and Undo and Clear.
+    -- The cards: a strip along the bottom. Above them, a row with the raid's length and wipes and the buttons, then
+    -- what the cards are for or what conflicts.
     local strip = CreateFrame("Frame", nil, f)
     strip:SetPoint("BOTTOMLEFT", SIDE, FOOT)
     strip:SetPoint("BOTTOMRIGHT", -SIDE, FOOT)
@@ -1347,21 +1353,21 @@ function O.Window()
     K.Round(strip, 12, K.SOFT, 0.03)
     f.strip = strip
     f.cards, f.tray = K.Scroll(strip, "WowConsumesCardsScroll")
-    f.cards:SetPoint("TOPLEFT", 10, -74)
+    f.cards:SetPoint("TOPLEFT", 10, -64)
     f.cards:SetPoint("BOTTOMRIGHT", -14, 10)
     f.boxes = {}
     f.raid = MakeRaid(strip)
     f.clear = UI.Button(strip, "Clear", 72, true, "cross")
     f.clear:SetPoint("TOPRIGHT", -10, -7)
     f.clear:SetScript("OnClick", O.Clear)
-    local move = UI.Button(strip, "Move icons", 124, true)
+    local move = UI.Button(strip, "Move icons", 92, true)
     move:SetPoint("RIGHT", f.clear, "LEFT", -6, 0)
     move:SetScript("OnClick", function()
         f:Hide()
         ns.Reminder.Test(false)
         ns.Reminder.SetLocked(false)
     end)
-    f.auction = UI.Button(strip, "Auctionator", 100, true)
+    f.auction = UI.Button(strip, "Auctionator", 92, true)
     f.auction:SetPoint("RIGHT", move, "LEFT", -6, 0)
     f.auction:SetScript("OnClick", O.Auctionator)
     f.auction:SetScript("OnEnter", function(self)
@@ -1370,12 +1376,12 @@ function O.Window()
         GameTooltip:Show()
     end)
     f.auction:SetScript("OnLeave", HideTooltip)
-    f.undo = UI.Button(strip, "Undo", 82, true, "undo")
+    f.undo = UI.Button(strip, "Undo", 74, true, "undo")
     f.undo:SetPoint("RIGHT", f.auction, "LEFT", -6, 0)
     f.undo:SetScript("OnClick", O.Undo)
     f.message = strip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    f.message:SetPoint("TOPLEFT", 12, -7)
-    f.message:SetPoint("RIGHT", f.undo, "LEFT", -10, 0)
+    f.message:SetPoint("TOPLEFT", 12, -36)
+    f.message:SetPoint("RIGHT", f.raid.note, "LEFT", -10, 0)
     f.message:SetHeight(26)
     f.message:SetJustifyH("LEFT")
 
@@ -1760,7 +1766,7 @@ function O.MakeSearch(f)
     box.hint:SetPoint("RIGHT", -28, 0)
     box.hint:SetJustifyH("LEFT")
     box.hint:SetWordWrap(false)
-    box.hint:SetText("Search consumes: flask, agility, Mongoose...")
+    box.hint:SetText("Search consumes...")
     K.Color(box.hint, K.DIM)
     box.clear = K.Corner(box, "x", K.BAD, O.ClearSearch)
     box.clear:SetSize(22, 22)
