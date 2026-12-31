@@ -746,13 +746,14 @@ local function chipOn(pageFrame, id, budget)
     end
 end
 local mongoose = chipOn(elixirs, 13452)
-do -- Strength, Agility...: each on a band across the page, its rows under it, in order
+do -- Strength, Agility...: each on a band as wide as the first column, its rows under it, in order
     local want, last, n = {}, -62, 0
     for _, row in ipairs(ns.Data.sections[2].rows) do want[row[1]] = true end
     for _, h in ipairs(stub.frames) do
         if h.Place and h._parent == elixirs then
             n = n + 1
-            check("a heading for " .. h.text:GetText(), want[h.text:GetText()] and h:GetWidth() == elixirs:GetWidth())
+            check("a heading for " .. h.text:GetText(), want[h.text:GetText()] and h:GetWidth() < elixirs:GetWidth() / 2
+                and h:GetWidth() >= chip(12451):GetWidth(), h:GetWidth())
             check("below the one before, with its rows between", -h._point[3] >= last + 32 + 30, h._point[3])
             last = -h._point[3]
         end

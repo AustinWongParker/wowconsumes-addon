@@ -333,7 +333,7 @@ local function Grid(list, y, width, least)
     return y + math.ceil(#list / cols) * (ROW + GAP)
 end
 
--- A section's name: larger tan text on a faint tan band across the page, with a solid bar down its left end.
+-- A section's name: larger tan text on a faint tan band as wide as the first column, with a solid bar down its left end.
 -- h.Place(y, width) puts it y down and returns where the section's rows start.
 local HEAD, UNDER, BETWEEN = 26, 6, 18 -- the band, the room under it, and the room before the next section's
 local function Heading(parent, text)
@@ -351,7 +351,8 @@ local function Heading(parent, text)
     K.Color(h.text, K.BAR)
     function h.Place(y, width)
         h:SetPoint("TOPLEFT", 0, -y)
-        h:SetWidth(width)
+        local _, column = Columns(width, 185)
+        h:SetWidth(math.max(column, math.ceil(h.text:GetStringWidth() or 0) + 28)) -- wider only for a long name
         return y + HEAD + UNDER
     end
     return h

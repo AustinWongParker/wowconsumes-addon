@@ -1,5 +1,9 @@
 # WoW Consumes
 
+## 1.16.4
+
+- **Section headings in Options** are only as wide as the first column, so they don't cut the page up.
+
 ## 1.16.3
 
 - **Section headings in Options stand out.** Strength, Agility, Attack Power and the rest, the raids' names, and the
