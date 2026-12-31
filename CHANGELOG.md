@@ -1,5 +1,10 @@
 # WoW Consumes
 
+## 1.16.2
+
+- **Every Clear button has an X** before the word: Clear in the consume icons' right-click menu, and Clear and Clear
+  bosses in Options.
+
 ## 1.16.1
 
 - **The cog** above the consume icons is smaller: the same size as the lock beside it.

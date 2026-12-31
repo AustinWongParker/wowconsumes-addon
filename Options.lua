@@ -805,7 +805,7 @@ local function MakeBosses(parent)
         table.insert(raid.entries, entry)
         table.insert(page.bosses, b)
     end
-    page.clear = UI.Button(page, "Clear bosses", 116, true)
+    page.clear = UI.Button(page, "Clear bosses", 124, true, "cross")
     page.clear:SetScript("OnClick", function() Choose({}) end)
     page.all = {}
     for _, raid in ipairs(raids) do
@@ -1339,7 +1339,7 @@ function O.Window()
     f.cards:SetPoint("BOTTOMRIGHT", -14, 10)
     f.boxes = {}
     f.raid = MakeRaid(strip)
-    f.clear = UI.Button(strip, "Clear", 64, true)
+    f.clear = UI.Button(strip, "Clear", 72, true, "cross")
     f.clear:SetPoint("TOPRIGHT", -10, -7)
     f.clear:SetScript("OnClick", O.Clear)
     local move = UI.Button(strip, "Move icons", 124, true)

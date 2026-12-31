@@ -28,7 +28,7 @@ M.ITEMS = {
         end
     end },
     { "Change bosses", function() M.ShowBosses() end },
-    { "Clear", function() M.Clear() end },
+    { "Clear", function() M.Clear() end, K.CROSS },
 }
 
 -- A see-through button over the whole screen, to catch a click outside the list; Escape closes it too.
@@ -51,8 +51,14 @@ local function MakeMenu()
         r:SetPoint("TOPLEFT", PAD, -PAD - (n - 1) * ROW)
         K.Hover(r, 4)
         r.text = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        r.text:SetPoint("LEFT", 8, 0)
+        r.text:SetPoint("LEFT", item[3] and 8 + K.TEXT_HIGH + 4 or 8, 0)
         r.text:SetText(item[1])
+        if item[3] then -- a picture in line with the text
+            r.picture = r:CreateTexture(nil, "OVERLAY")
+            r.picture:SetSize(K.TEXT_HIGH, K.TEXT_HIGH)
+            r.picture:SetPoint("LEFT", 8, 0)
+            r.picture:SetTexture(item[3])
+        end
         K.Color(r.text, K.TEXT)
         r:SetScript("OnClick", function()
             menu:Hide()

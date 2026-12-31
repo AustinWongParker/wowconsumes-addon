@@ -51,6 +51,9 @@ check("four choices", #M.menu.rows == 4 and M.menu.rows[1].text:GetText() == "Op
     and M.menu.rows[2].text:GetText() == "Move Consumes" and M.menu.rows[3].text:GetText() == "Change bosses"
     and M.menu.rows[4].text:GetText() == "Clear")
 check("at the mouse", M.menu.list._point[4] == 300 and M.menu.list._point[5] == 200)
+local x = M.menu.rows[4].picture
+check("an X before Clear, as big as the text", x and x._texture == ns.Skin.CROSS and x:GetWidth() == 12
+    and M.menu.rows[4].text._point[2] == 24 and not M.menu.rows[1].picture)
 M.menu:Click()
 check("a click outside closes it", not M.menu:IsShown())
 -- an item that would replace a buff asks on a left-click, not a right-click
@@ -242,6 +245,19 @@ check("chat says how to go on", stub.printed[#stub.printed]:find("Undo in Option
 O.Undo()
 stub.tick(1)
 check("Undo brings them back", table.concat(db.picks, ",") == picks and db.boss[1] == boss and #R.BUFFS > 0)
+
+-- Every button that says Clear has the X before it
+O.Show()
+O.ShowSection(0)
+local said = 0
+for _, b in ipairs(stub.frames) do
+    if b.label and b.SetFill and b:GetText():find("^Clear") then
+        said = said + 1
+        check("an X on " .. b:GetText(), b.picture and b.picture._texture == ns.Skin.CROSS and b.picture:GetWidth() == 12
+            and b.picture._point[2] == b.label)
+    end
+end
+check("both in Options", said == 2, said)
 
 for _, line in ipairs(stub.printed) do
     check("no error printed", not line:find("hit an error"), line)

@@ -34,6 +34,7 @@ K.MEDIA = "Interface\\AddOns\\WowConsumes\\Media\\" -- made by addon/make_media.
 local MEDIA = K.MEDIA
 -- A blue tick and an orange cross: the game's own are green and red, which many colourblind players can't tell apart.
 K.TICK, K.CROSS = MEDIA .. "tick.tga", MEDIA .. "cross.tga"
+K.TEXT_HIGH = 12           -- how tall the buttons' text is, for a picture in line with it
 K.OFF = 0.55                -- how faded something that can't be used is: still easy to read
 
 function K.Color(fs, c)
@@ -99,7 +100,7 @@ function K.Icon(parent, size)
 end
 
 -- A pill-shaped button: tan with dark text like the site's, or soft and dark if it's quiet. picture: a white picture
--- from Media to put before the text. template and name: for a secure button, which a click can use an item from.
+-- from Media to put before the text; "cross" is the orange X on buttons that say Clear, as big as the text. template and name: for a secure button, which a click can use an item from.
 function K.Button(parent, text, width, quiet, picture, template, name)
     local b = CreateFrame("Button", name, parent, template)
     b:SetSize(width or 110, 26)
@@ -117,6 +118,12 @@ function K.Button(parent, text, width, quiet, picture, template, name)
         b.picture:SetTexture(MEDIA .. picture .. ".tga")
         local c = quiet and K.BAR or K.BUTTON_TEXT
         b.picture:SetVertexColor(c[1], c[2], c[3])
+        if picture == "cross" then -- it has its own colour
+            b.label:SetPoint("CENTER", 8, 0)
+            b.picture:SetSize(K.TEXT_HIGH, K.TEXT_HIGH)
+            b.picture:SetPoint("RIGHT", b.label, "LEFT", -4, 0)
+            b.picture:SetVertexColor(1, 1, 1)
+        end
     end
     K.Hover(b, 12)
     -- Switched off, it's a plain dark button with light grey text: fading a tan one made its dark text unreadable.
