@@ -1,5 +1,9 @@
 # WoW Consumes
 
+## 1.16.8
+
+- **The search box** in Options is smaller still, in the middle of the top.
+
 ## 1.16.7
 
 - **Options is lined up better.** The first section's title is level with Budget options, and Raid length and Expected

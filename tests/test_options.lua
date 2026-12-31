@@ -772,9 +772,9 @@ do -- lined up: middles of what's side by side, and the search box in the middle
         f:SetWidth(w)
         O.Layout()
         x, wide = f.search._point[2], f.search:GetWidth()
-        check("search clear of the link and the buttons at " .. w, wide >= 150 and x >= 48 + f.link:GetWidth()
+        check("search clear of the link and the buttons at " .. w, wide == 160 and x >= 48 + f.link:GetWidth()
             and x + wide <= w - 334, x .. " " .. wide)
-        if w >= 980 then check("small, in the middle at " .. w, wide == 240 and math.abs(x + wide / 2 - w / 2) <= 1, x) end
+        if w >= 980 then check("small, in the middle at " .. w, f.search:GetHeight() == 24 and math.abs(x + wide / 2 - w / 2) <= 1, x) end
     end
     f:SetWidth(size)
     O.Layout()

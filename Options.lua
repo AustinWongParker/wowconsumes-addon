@@ -19,7 +19,7 @@ local GOOD, BAD = K.GOOD, K.BAD           -- the site's blue (stacks) and orange
 O.CUSTOM = -1                             -- O.section for the player's own lists (0: the bosses)
 O.FOUND = -2                              -- O.section while searching: only what the search finds
 O.chips = {}                              -- item ID -> every chip button for it (some items sit in two rows)
-local SEARCH = 240                        -- how wide the search box is
+local SEARCH = 160                        -- how wide the search box is
 O.empty = 1                                -- how many empty cards to show at least: clicking the + adds one
 
 local function Picks()
@@ -1056,7 +1056,7 @@ function O.Layout()
     local from, to = 48 + f.link:GetWidth() + 12, wide - 334 - 12 -- 334: Test, Import, Export and the corner's two
     local box = math.min(SEARCH, to - from)
     f.search:SetWidth(box)
-    f.search:SetPoint("TOPLEFT", math.floor(math.max(from, math.min(to - box, (wide - box) / 2))), -9)
+    f.search:SetPoint("TOPLEFT", math.floor(math.max(from, math.min(to - box, (wide - box) / 2))), -11)
     local rows = math.min(DrawCards(), f:GetHeight() < 600 and 1 or 2)
     local high = STRIP + rows * (CARD_H + CARD_GAP) - CARD_GAP
     f.strip:SetHeight(high)
@@ -1645,7 +1645,7 @@ local HINT = 28 -- how tall each is
 local function MakeHints(box)
     local list = CreateFrame("Frame", nil, box)
     list:SetFrameStrata("FULLSCREEN_DIALOG")
-    list:SetPoint("TOPLEFT", box, "BOTTOMLEFT", 0, -4)
+    list:SetPoint("TOP", box, "BOTTOM", 0, -4) -- wider than the box, under its middle
     list:EnableMouse(true)
     list:SetScript("OnHide", function(self) self:Hide() end) -- the window closed: don't come back with it
     K.Round(list, 8, K.PANEL, 1, K.BAR)
@@ -1752,7 +1752,7 @@ end
 
 function O.MakeSearch(f)
     local box = K.Edit(f)
-    box:SetHeight(28)
+    box:SetHeight(24)
     box:SetAutoFocus(false)
     box:SetMaxLetters(40)
     box:SetTextInsets(30, 28, 0, 0)
@@ -1766,7 +1766,7 @@ function O.MakeSearch(f)
     box.hint:SetPoint("RIGHT", -28, 0)
     box.hint:SetJustifyH("LEFT")
     box.hint:SetWordWrap(false)
-    box.hint:SetText("Search consumes...")
+    box.hint:SetText("Search...")
     K.Color(box.hint, K.DIM)
     box.clear = K.Corner(box, "x", K.BAD, O.ClearSearch)
     box.clear:SetSize(22, 22)
