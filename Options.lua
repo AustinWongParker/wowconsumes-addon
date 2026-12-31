@@ -545,7 +545,7 @@ end
 local function MakeSection(parent, section)
     local page, rows = CreateFrame("Frame", nil, parent), {}
     -- top right: shows or hides the budget options under every consume (every category's, kept per character)
-    page.budget = UI.Button(page, "Budget options", 140, true)
+    page.budget = UI.Button(page, "Budget options", 156, true, "copper")
     page.budget:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, 0)
     page.budget:SetScript("OnClick", function()
         ns.db.budget = not O.BudgetOn() or nil

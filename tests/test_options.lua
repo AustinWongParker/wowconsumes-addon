@@ -746,6 +746,8 @@ local function chipOn(pageFrame, id, budget)
     end
 end
 local mongoose = chipOn(elixirs, 13452)
+check("with a copper coin before it, as big as the text", elixirs.budget.picture._texture == "Interface\\MoneyFrame\\UI-CopperIcon"
+    and elixirs.budget.picture:GetWidth() == 12 and elixirs.budget.picture._point[2] == elixirs.budget.label)
 check("a Budget options button, top right", elixirs.budget and elixirs.budget:GetText() == "Budget options"
     and elixirs.budget._point[1] == "TOPRIGHT")
 check("off to begin with: none shown", #mongoose.budgets == 1 and not mongoose.budgets[1]:IsShown())

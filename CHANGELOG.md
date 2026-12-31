@@ -4,6 +4,7 @@
 
 - **Every Clear button has an X** before the word: Clear in the consume icons' right-click menu, and Clear and Clear
   bosses in Options.
+- **Budget options** has a copper coin before it.
 
 ## 1.16.1
 
