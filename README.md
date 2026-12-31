@@ -28,9 +28,10 @@ the site, and the wowconsumes.com at the top of each one gives you the address t
 
 Type `/wc` to open **WoW Consumes Options**.
 
-- **Search** at the top: type part of a consume's name (**mongoose**) or a stat (**agility**), and the tabs down the
-  left that hold a match light up in gold, and so do the matches. It opens the first tab with one; Enter takes you
-  there, and Escape or the x clears it.
+- **Search** at the top: type part of a consume's name (**mongoose**) or a stat (**agility**), and the lists narrow down
+  to what matches as you type, from every category. The 5 closest names drop down under the box: click one to go straight
+  to it. The tabs down the left that hold a match light up in gold; clicking a tab ends the search and shows all of it.
+  Enter puts the names away, and Escape or the x clears the search and takes you back.
 - **Bosses**: click one or more bosses (or **Select all bosses** in a raid), and the cards at the bottom fill with what the top logs on wowconsumes.com bring for your
   class and spec. The addon reads your spec from your talents; click another one to see its lists, or a class icon above them for any other class. A dimmed boss has no
   list for that spec in this version. The lists come with the addon and are refreshed with each release.

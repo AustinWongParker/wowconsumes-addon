@@ -1,7 +1,8 @@
 -- WoW Consumes: the options window. Cards along the bottom hold the consumes you bring. Above them, pick a boss to
 -- fill the cards with what the top logs bring for your class and spec, or pick consumes one by one from the categories.
 -- As on the site's "Which Consumes Stack?" page, blue with a tick stacks and orange with a cross conflicts.
--- The search box along the top lights up, in gold, the tabs down the left holding what it finds, and the finds.
+-- Typing in the search box along the top narrows the lists down to what matches, from every category, drops down the
+-- five closest names, and lights up in gold the tabs down the left that hold a match.
 
 local _, ns = ...
 local C, UI, S, D, K = ns.C, ns.UI, ns.Stack, ns.Data, ns.Skin
@@ -16,6 +17,7 @@ local TOP, SIDE, NAV, FOOT = 52, 22, 250, 54 -- the title, the sides, the left c
 local READY, MISSING = K.TICK, K.CROSS
 local GOOD, BAD = K.GOOD, K.BAD           -- the site's blue (stacks) and orange (conflicts)
 O.CUSTOM = -1                             -- O.section for the player's own lists (0: the bosses)
+O.FOUND = -2                              -- O.section while searching: only what the search finds
 O.chips = {}                              -- item ID -> every chip button for it (some items sit in two rows)
 O.empty = 1                                -- how many empty cards to show at least: clicking the + adds one
 
@@ -72,7 +74,7 @@ end
 -- Clicking the +: one more empty card, every time. From the bosses, that also opens the first category.
 function O.AddCard()
     O.empty = O.blanks + 1
-    if O.section < 1 then O.ShowSection(1) else O.Draw() end
+    if O.section < 1 and O.section ~= O.FOUND then O.ShowSection(1) else O.Draw() end
     O.RevealCard(O.count)
 end
 
@@ -951,8 +953,59 @@ end
 
 -- ------------------------------------------------------------------ switching pages, and fitting the window's size
 
--- n: 0 for the bosses, O.CUSTOM for the player's own lists, or a category's number
-function O.ShowSection(n)
+-- ------------------------------------------------------------------ what a search finds
+
+-- The page shown while searching: the consumes that match, under their category's name
+local function MakeFound(parent)
+    local page, heads, made, shown = CreateFrame("Frame", nil, parent), {}, {}, {}
+    page.none = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    page.none:SetPoint("TOPLEFT", 0, -6)
+    K.Color(page.none, K.DIM)
+    -- Shows the rows for what O.Find found. Each is made the first time it's needed.
+    function page.Fill()
+        local any = false
+        shown = {}
+        for n, section in ipairs(D.sections) do
+            made[n] = made[n] or {}
+            local list, placed = {}, {}
+            for _, row in ipairs(section.rows) do
+                for _, id in ipairs(row[3]) do
+                    if O.found[id] and not placed[id] then
+                        placed[id], any = true, true
+                        if not made[n][id] then
+                            made[n][id] = MakeChip(page, id, row[2])
+                            made[n][id]:SetScript("OnClick", function(self)
+                                O.DoneTyping()
+                                O.Pick(self.itemID)
+                            end)
+                        end
+                        list[#list + 1] = made[n][id]
+                    end
+                end
+            end
+            for id, c in pairs(made[n]) do c:SetShown(placed[id] == true) end
+            if #list > 0 then heads[n] = heads[n] or Heading(page, section.title) end
+            if heads[n] then heads[n]:SetShown(#list > 0) end
+            shown[n] = list
+        end
+        page.none:SetShown(not any)
+        page.none:SetText("No consumes match \"" .. (O.query or "") .. "\"")
+    end
+    function page.Layout(width)
+        local names = O.frame.search.list
+        local y = names:IsShown() and names:GetHeight() or 0 -- under the names dropped down, not behind them
+        for n, list in ipairs(shown) do
+            if #list > 0 then
+                heads[n]:SetPoint("TOPLEFT", 0, -y)
+                y = Grid(list, y + 22, width, 185) + 12
+            end
+        end
+        page:SetSize(width, math.max(y, 40))
+    end
+    return page
+end
+
+local function Open(n)
     local f = O.frame
     O.section = n
     f.bossTab.bg:SetShown(n == 0)
@@ -963,7 +1016,7 @@ function O.ShowSection(n)
     end
     if not f.pages[n] then
         f.pages[n] = n == 0 and MakeBosses(f.scrollChild) or n == O.CUSTOM and MakeCustom(f.scrollChild)
-            or MakeSection(f.scrollChild, D.sections[n])
+            or n == O.FOUND and MakeFound(f.scrollChild) or MakeSection(f.scrollChild, D.sections[n])
         f.pages[n]:SetPoint("TOPLEFT")
     end
     for k, page in pairs(f.pages) do
@@ -971,6 +1024,12 @@ function O.ShowSection(n)
     end
     f.scroll:ScrollTo(0)
     O.Draw()
+end
+
+-- n: 0 for the bosses, O.CUSTOM for the player's own lists, or a category's number. Ends a search.
+function O.ShowSection(n)
+    O.EndSearch()
+    Open(n)
 end
 
 -- Draws the cards and fits everything to the window's size. The strip the cards are in grows upwards to two rows (one
@@ -1411,6 +1470,7 @@ function O.Draw()
     f.undo:SetShown(O.undo ~= nil)
     f.raid.Draw()
 
+    if O.section == O.FOUND then f.pages[O.FOUND].Fill() end
     local at = {}
     for n, id in ipairs(picks) do at[id] = n end
     for id, chips in pairs(O.chips) do
@@ -1447,33 +1507,88 @@ end
 
 -- ------------------------------------------------------------------ the search box
 
--- What a search finds: item ID -> true for each consume whose name (or whose row, like "Agility") matches, and for
--- each category's number how many of its consumes match. A category whose own name matches counts too.
-function O.Find(text)
-    local query = (text or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
-    local items, tabs = {}, {}
-    if #query < 2 then return items, tabs, "" end
-    local function has(name)
-        return name ~= nil and name:lower():find(query, 1, true) ~= nil
+-- How close a name is to what was typed: 0 is the very name, then names that start with it, names with a word that
+-- does, and names with it (or all of its words) somewhere. nil: not at all.
+local function Closeness(name, query)
+    name = name and name:lower()
+    if not name then return nil end
+    if name == query then return 0 end
+    local at = name:find(query, 1, true)
+    if at == 1 then return 1 end
+    if name:find(" " .. query, 1, true) then return 2 end
+    if at then return 3 end
+    for word in query:gmatch("%S+") do
+        if not name:find(word, 1, true) then return nil end
     end
-    for n, section in ipairs(D.sections) do
-        local count, counted = 0, {}
+    return 4
+end
+
+-- What a search finds: item ID -> true for each consume whose name (or whose row, like "Agility") matches; for each
+-- category's number how many of its consumes match; what was searched for; and the same consumes as a list, closest
+-- first: { { id =, name =, close = }, ... }. A category whose own name is typed ("food") counts whole if nothing in
+-- it matches by itself. Once a consume's whole name is typed, it's the only one.
+function O.Find(text)
+    local query = (text or ""):lower():gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
+    local items, tabs, list, best = {}, {}, {}, {}
+    if #query < 2 then return items, tabs, "", list end
+    local function add(id, name, close)
+        local b = best[id]
+        if not b then
+            b = { id = id, name = name, close = close }
+            best[id], list[#list + 1] = b, b
+        elseif close < b.close then
+            b.name, b.close = name, close
+        end
+    end
+    for _, section in ipairs(D.sections) do
+        local any = false
         for _, row in ipairs(section.rows) do
-            local wholeRow = has(row[1])
             for _, id in ipairs(row[3]) do
                 local i = S.Item(id)
-                if wholeRow or has(i and i.name) or has((C.ItemInfo(id))) then
-                    items[id] = true
-                    if not counted[id] then
-                        counted[id] = true
-                        count = count + 1
-                    end
+                local name, there = i and i.name or "Item " .. id, (C.ItemInfo(id)) -- there: in the game's language
+                local close = Closeness(name, query)
+                local other = Closeness(there, query)
+                if other and (not close or other < close) then name, close = there, other end
+                if not close and Closeness(row[1] .. " " .. name, query) then close = 5 end
+                if close then
+                    any = true
+                    add(id, name, close)
                 end
             end
         end
-        if count > 0 or has(section.title) then tabs[n] = count end
+        if not any and Closeness(section.title, query) then
+            for _, row in ipairs(section.rows) do
+                for _, id in ipairs(row[3]) do
+                    local i = S.Item(id)
+                    add(id, i and i.name or "Item " .. id, 6)
+                end
+            end
+        end
     end
-    return items, tabs, query
+    -- Of two as close, the shorter name: less of it is left to type
+    table.sort(list, function(a, b)
+        if a.close ~= b.close then return a.close < b.close end
+        if #a.name ~= #b.name then return #a.name < #b.name end
+        if a.name ~= b.name then return a.name < b.name end
+        return a.id < b.id
+    end)
+    if list[1] and list[1].close == 0 then
+        while list[#list].close > 0 do list[#list] = nil end
+    end
+    for _, b in ipairs(list) do items[b.id] = true end
+    for n, section in ipairs(D.sections) do
+        local count, counted = 0, {}
+        for _, row in ipairs(section.rows) do
+            for _, id in ipairs(row[3]) do
+                if items[id] and not counted[id] then
+                    counted[id] = true
+                    count = count + 1
+                end
+            end
+        end
+        if count > 0 then tabs[n] = count end
+    end
+    return items, tabs, query, list
 end
 
 -- A gold bar down the left edge and a gold outline: the search found it
@@ -1493,75 +1608,121 @@ local function Found(c, on)
     end
 end
 
--- Lights up what the last search found. Draw runs it after the chips get their own colours back.
+-- Lights up the tabs that hold what the last search found
 function O.PaintSearch()
     local f = O.frame
     if not (f and f.tabs) then return end
-    local items, tabs = O.found or {}, O.foundTabs or {}
+    local tabs = O.foundTabs or {}
     for n, tab in ipairs(f.tabs) do
         local hit = tabs[n] ~= nil
         Found(tab, hit)
         if not hit and not tab.dragging then tab:SetBorder(nil) end
     end
-    for id, chips in pairs(O.chips) do
-        for _, c in ipairs(chips) do
-            Found(c, items[id] == true)
+end
+
+-- The closest names, dropped down under the search box while typing. A click fills in the name.
+O.CLOSEST = 5
+local HINT = 28 -- how tall each is
+
+local function MakeHints(box)
+    local list = CreateFrame("Frame", nil, box)
+    list:SetFrameStrata("FULLSCREEN_DIALOG")
+    list:SetPoint("TOPLEFT", box, "BOTTOMLEFT", 0, -4)
+    list:EnableMouse(true)
+    list:SetScript("OnHide", function(self) self:Hide() end) -- the window closed: don't come back with it
+    K.Round(list, 8, K.PANEL, 1, K.BAR)
+    list.rows = {}
+    for n = 1, O.CLOSEST do
+        local r = CreateFrame("Button", nil, list)
+        r:SetHeight(HINT)
+        r:SetPoint("TOPLEFT", 4, -4 - (n - 1) * HINT)
+        r:SetPoint("RIGHT", -4, 0)
+        K.Hover(r, 4)
+        r.icon = K.Icon(r, 20)
+        r.icon:SetPoint("LEFT", 6, 0)
+        r.text = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        r.text:SetPoint("LEFT", 34, 0)
+        r.text:SetPoint("RIGHT", -6, 0)
+        r.text:SetJustifyH("LEFT")
+        r.text:SetWordWrap(false)
+        K.Color(r.text, K.TEXT)
+        r:SetScript("OnClick", function(self)
+            box:SetText(self.name)
+            O.Search(self.name)
+            O.DoneTyping()
+        end)
+        list.rows[n] = r
+    end
+    list:Hide()
+    return list
+end
+
+-- The name with what was typed in gold
+local function Lit(name, query)
+    local from, to = name:lower():find(query, 1, true)
+    if not from then return name end
+    return name:sub(1, from - 1) .. string.format("|cff%02x%02x%02x", K.FIND[1] * 255, K.FIND[2] * 255, K.FIND[3] * 255)
+        .. name:sub(from, to) .. "|r" .. name:sub(to + 1)
+end
+
+-- Shows the closest names while there's something to choose: not once a whole name is there
+local function ShowHints(box)
+    local list, close = box.list, O.closest or {}
+    local count = math.min(#close, O.CLOSEST)
+    if count == 0 or close[1].close == 0 then
+        list:Hide()
+        return
+    end
+    for n, r in ipairs(list.rows) do
+        local b = close[n]
+        if b then
+            local i = S.Item(b.id)
+            r.name = b.name
+            r.icon:SetTexture("Interface\\Icons\\" .. (i and i.icon or "inv_misc_questionmark"))
+            r.text:SetText(Lit(b.name, O.query))
         end
+        r:SetShown(b ~= nil)
     end
+    list:SetSize(math.max(240, box:GetWidth() or 0), count * HINT + 8)
+    list:Show()
 end
 
--- The first tab, top to bottom, that holds something found
-function O.FirstFound()
-    for _, tab in ipairs(TabOrder()) do
-        if tab.page > 0 and O.foundTabs and O.foundTabs[tab.page] then return tab.page end
-    end
+-- Puts the list of names away and lets go of the keyboard; what was found stays
+function O.DoneTyping()
+    local box = O.frame.search
+    box.list:Hide()
+    box:ClearFocus()
+    if O.section == O.FOUND then O.Layout() end -- the finds move up into its place
 end
 
--- Scrolls the page to the first thing found on it
-function O.ScrollToFound()
-    local f = O.frame
-    local page = f and f.pages[O.section]
-    if not page then return end
-    local top
-    for id in pairs(O.found or {}) do
-        for _, c in ipairs(O.chips[id] or {}) do
-            if c:GetParent() == page and c:IsShown() then
-                local y = select(5, c:GetPoint())
-                if type(y) == "number" and (not top or -y < top) then top = -y end
-            end
-        end
-    end
-    if top then f.scroll:ScrollTo(math.max(0, top - 30)) end
-end
-
--- Typing: light up what matches. If the page in view has none of it, go to the first tab that does.
+-- Typing: narrow the lists down to what matches. Nothing (or one letter) typed: back to the page from before.
 function O.Search(text)
     local f = O.frame
     if not (f and f.search and f.tabs and O.section) then return end -- the window isn't finished yet
-    O.found, O.foundTabs, O.query = O.Find(text)
+    O.found, O.foundTabs, O.query, O.closest = O.Find(text)
     local box = f.search
     box.hint:SetShown((text or "") == "" and not box.focused)
     box.clear:SetShown((text or "") ~= "")
-    if O.query ~= "" and not O.foundTabs[O.section] then
-        local first = O.FirstFound()
-        if first then
-            O.ShowSection(first)
-            O.ScrollToFound()
-            return
-        end
+    ShowHints(box)
+    if O.query ~= "" then
+        if O.section ~= O.FOUND then O.before = O.section end
+        Open(O.FOUND)
+    elseif O.section == O.FOUND then
+        Open(O.before or 0)
+    else
+        O.Draw()
     end
-    O.Draw()
 end
 
--- Enter: go to what was found
-function O.GoToFound()
-    if not (O.query and O.query ~= "") then return end
-    if not O.foundTabs[O.section] then
-        local first = O.FirstFound()
-        if not first then return end
-        O.ShowSection(first)
-    end
-    O.ScrollToFound()
+-- Forgets the search, without changing the page
+function O.EndSearch()
+    local box = O.frame.search
+    if (O.query or "") == "" and box:GetText() == "" then return end
+    O.found, O.foundTabs, O.query, O.closest = {}, {}, "", {}
+    box:SetText("")
+    box.hint:SetShown(not box.focused)
+    box.clear:Hide()
+    O.DoneTyping()
 end
 
 function O.ClearSearch()
@@ -1593,11 +1754,10 @@ function O.MakeSearch(f)
     box.clear:SetSize(22, 22)
     box.clear:SetPoint("RIGHT", -3, 0)
     box.clear:Hide()
+    box.list = MakeHints(box)
+    f:HookScript("OnMouseDown", function() O.DoneTyping() end) -- a click elsewhere in the window
     box:SetScript("OnTextChanged", function(self) O.Search(self:GetText()) end)
-    box:SetScript("OnEnterPressed", function(self)
-        O.GoToFound()
-        self:ClearFocus()
-    end)
+    box:SetScript("OnEnterPressed", function() O.DoneTyping() end)
     box:SetScript("OnEscapePressed", function(self)
         if self:GetText() ~= "" then O.ClearSearch() end
         self:ClearFocus()
@@ -1605,15 +1765,21 @@ function O.MakeSearch(f)
     box:SetScript("OnEditFocusGained", function(self)
         self.focused = true
         self.hint:Hide()
+        ShowHints(self)
+        if O.section == O.FOUND then O.Layout() end
     end)
     box:SetScript("OnEditFocusLost", function(self)
         self.focused = nil
         self.hint:SetShown(self:GetText() == "")
+        -- Not under the mouse: that click is choosing a name. The finds stay where they are, as the click may be on one.
+        if not (self.list.IsMouseOver and self.list:IsMouseOver()) then self.list:Hide() end
     end)
     box:SetScript("OnEnter", function(self)
+        if self.list:IsShown() then return end
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText("Search the consumes", 1, 1, 1)
-        GameTooltip:AddLine("The tabs on the left that hold a match light up in gold, and so do the matches.",
+        GameTooltip:AddLine("Type part of a name or a stat. The lists narrow down to what matches as you type, and the tabs on the left "
+            .. "that hold a match light up in gold.",
             0.64, 0.67, 0.71, true)
         GameTooltip:Show()
     end)

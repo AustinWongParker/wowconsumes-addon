@@ -6,6 +6,10 @@ local L = {}
 ns.Changelog = L
 
 L.releases = {
+    { "1.14.0", "2026-12-30", {
+        "Search narrows the lists down to what matches as you type, from every category",
+        "The 5 closest names drop down under the search box; click one to go straight to it",
+    } },
     { "1.13.0", "2026-12-30", {
         "Clear in the icons' right-click menu empties your cards; Undo in Options brings them back",
     } },

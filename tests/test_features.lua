@@ -66,35 +66,127 @@ local function search(text)
     box._scripts.OnTextChanged(box)
 end
 check("the bosses page first", O.section == 0)
-search("mongoose")
+local function results() -- the names of the rows showing on the search's page
+    local out = {}
+    for _, chips in pairs(O.chips) do
+        for _, c in ipairs(chips) do
+            if c:GetParent() == f.pages[O.FOUND] and c:IsShown() then out[#out + 1] = c.text:GetText() end
+        end
+    end
+    table.sort(out)
+    return out
+end
+local function hints() -- the names dropped down
+    local out = {}
+    if box.list:IsShown() then
+        for _, r in ipairs(box.list.rows) do
+            if r:IsShown() then out[#out + 1] = r.name end
+        end
+    end
+    return out
+end
+check("no names dropped down yet", #hints() == 0)
+search("m")
+check("one letter isn't a search yet", next(O.found) == nil and O.section == 0 and #hints() == 0)
+search("mongoo")
 check("finds the item", O.found[13452] and O.foundTabs[2] == 1, O.foundTabs[2])
-check("goes to the tab that holds it", O.section == 2)
-check("lights up that tab", f.tabs[2].found and f.tabs[2].find:IsShown())
+check("narrows down to it", O.section == O.FOUND and f.pages[O.FOUND]:IsShown() and not f.pages[0]:IsShown()
+    and table.concat(results(), ",") == "Elixir of the Mongoose", table.concat(results(), ","))
+check("lights up its tab", f.tabs[2].found and f.tabs[2].find:IsShown())
 check("and not the others", not f.tabs[1].found and not f.tabs[3].found)
-check("lights up the item", O.chips[13452][1].found and O.chips[13452][1].find:IsShown())
-check("not the rest of the page", not O.chips[9187][1].found)
 check("a clear button", box.clear:IsShown() and not box.hint:IsShown())
+check("its name drops down", #hints() == 1 and hints()[1] == "Elixir of the Mongoose")
+check("with what was typed in gold", box.list.rows[1].text:GetText() == "Elixir of the |cffffd100Mongoo|rse",
+    box.list.rows[1].text:GetText())
+local lone
+for _, c in ipairs(O.chips[13452]) do
+    if c:GetParent() == f.pages[O.FOUND] then lone = c end
+end
+check("the find is under the names, not behind them", -lone._point[3] >= box.list:GetHeight(), lone._point[3])
+O.DoneTyping()
+check("and moves up when they go", #hints() == 0 and -lone._point[3] == 22, lone._point[3])
 search("agility")
 check("a row's name finds its items", O.found[9187] and O.found[13452] and O.found[250328])
 check("in every tab with that row", O.foundTabs[2] and O.foundTabs[3], O.foundTabs[3])
-check("stays on a page that has finds", O.section == 2)
+check("the name with it in comes first", hints()[1] == "Elixir of Greater Agility", hints()[1])
+search("elixir agility")
+check("words in any order", O.found[9187] and O.found[13452] and hints()[1] == "Elixir of Greater Agility")
 search("flask")
-check("flasks", O.foundTabs[1] == 9 and O.section == 1, O.foundTabs[1])
+check("flasks", O.foundTabs[1] == 9 and #results() >= 9, O.foundTabs[1])
+check("no more than 5 names", #hints() == 5 and not O.closest[6].name:find("^Elixir"), #hints())
+search("explosives")
+check("a category's own name shows all of it", O.foundTabs[10] and #results() > 0 and #hints() > 0)
+
+-- Letter by letter to a whole name: each letter leaves as many or fewer
+local before
+for n = 2, #"arcane elixir" do
+    search(("arcane elixir"):sub(1, n))
+    local now = #results()
+    check("narrower with " .. n .. " letters", not before or now <= before, now)
+    before = now
+    if n == 9 then
+        check("closest first", hints()[1] == "Arcane Elixir" and #hints() > 1, table.concat(hints(), ","))
+    end
+end
+check("the exact name: only that", table.concat(results(), ",") == "Arcane Elixir", table.concat(results(), ","))
+check("and the names go away", #hints() == 0)
+
+-- Every consume can be reached by its name, and is the only one left then
+for id, i in pairs(ns.Data.items) do
+    if O.chips[id] then
+        local _, _, _, close = O.Find("  " .. i[1]:upper() .. " ")
+        check("exact: " .. i[1], close[1] and close[1].close == 0 and close[#close].name:lower() == i[1]:lower())
+    end
+end
+
+search("arcane")
+local pick = box.list.rows[2]
+local name = pick.name
+pick:Click()
+check("a click fills in the name", box:GetText() == name and #hints() == 0 and table.concat(results(), ",") == name)
+box._scripts.OnTextChanged(box) -- the game says so once more
+check("nothing more happens", O.section == O.FOUND and #hints() == 0)
+local id
+for k in pairs(O.found) do id = k end
+local chip
+for _, c in ipairs(O.chips[id]) do
+    if c:GetParent() == f.pages[O.FOUND] then chip = c end
+end
+local had = chip.on
+chip:Click()
+check("a click on a find picks it", chip.on == not had and O.section == O.FOUND)
+chip:Click()
+check("and again takes it out", chip.on == had)
+
 search("zzzz")
-check("nothing found", next(O.found) == nil and O.section == 1)
-search("a")
-check("one letter isn't a search yet", next(O.found) == nil)
+check("nothing found: says so", next(O.found) == nil and #results() == 0 and #hints() == 0
+    and f.pages[O.FOUND].none:IsShown() and f.pages[O.FOUND].none:GetText() == 'No consumes match "zzzz"')
+search("%a[")
+check("odd characters are only text", next(O.found) == nil)
 search("dumpl")
-check("food", O.found[20452] and O.section == 3)
-O.ShowSection(1)
+check("food", O.found[20452] and O.foundTabs[3] and not f.pages[O.FOUND].none:IsShown())
 box._scripts.OnEnterPressed(box)
-check("Enter goes to the finds", O.section == 3)
+check("Enter puts the names away, the finds stay", #hints() == 0 and O.section == O.FOUND and #results() == 1)
+box._scripts.OnEditFocusGained(box)
+check("back in the box: the names again", #hints() == 1)
+box._scripts.OnEditFocusLost(box)
+check("out of it: gone", #hints() == 0)
+f.tabs[3]:Click()
+check("a tab ends the search and shows all of it", O.section == 3 and box:GetText() == "" and not f.tabs[3].found
+    and not f.pages[O.FOUND]:IsShown() and not box.clear:IsShown())
+search("mongoose")
 box.clear:Click()
-check("clear: nothing lit", next(O.found) == nil and not f.tabs[3].found and not O.chips[20452][1].found
+check("clear: back to where you were", O.section == 3 and next(O.found) == nil and not f.tabs[2].found
     and box:GetText() == "" and not box.clear:IsShown())
 search("titans")
 box._scripts.OnEscapePressed(box)
-check("Escape clears it", box:GetText() == "" and next(O.found) == nil)
+check("Escape clears it", box:GetText() == "" and next(O.found) == nil and O.section == 3 and #hints() == 0)
+search("titans")
+O.empty = 1
+O.AddCard()
+check("the + keeps the search", O.section == O.FOUND)
+O.empty = 1
+O.ShowSection(0)
 f:Hide()
 
 -- ------------------------------------------------------------------ 7. none in the bags

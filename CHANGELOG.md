@@ -1,5 +1,14 @@
 # WoW Consumes
 
+## 1.14.0
+
+- **Search narrows as you type.** The search box at the top of Options now cuts the lists down to just the consumes that
+  match, from every category at once, instead of only lighting them up.
+- **The 5 closest names drop down** under the box, closest first. Click one to go straight to it. Once a whole name is
+  typed, the list closes and that consume is the only one left.
+- The words can be in any order, so "elixir agility" works too. The tabs that hold a match still light up in gold; click
+  a tab to end the search and see all of it. Escape or the x takes you back to where you were.
+
 ## 1.13.0
 
 - **Clear** in the consume icons' right-click menu empties your cards, so the icons go away until you pick again. Undo in
