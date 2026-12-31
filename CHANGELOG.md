@@ -1,5 +1,9 @@
 # WoW Consumes
 
+## 1.16.6
+
+- **Section titles in Options** have a plain thin line under them instead of the curly one.
+
 ## 1.16.5
 
 - **Section titles in Options** are larger text over a pen-stroke underline instead of a tan band, with more room before

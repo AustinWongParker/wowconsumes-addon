@@ -746,21 +746,18 @@ local function chipOn(pageFrame, id, budget)
     end
 end
 local mongoose = chipOn(elixirs, 13452)
-do -- Strength, Agility...: each over its flourish, its rows under it, in order
-    local want, last, n = {}, -76, 0
+do -- Strength, Agility...: each over a line as wide as it, its rows under it, in order
+    local want, last, n = {}, -66, 0
     for _, row in ipairs(ns.Data.sections[2].rows) do want[row[1]] = true end
     for _, h in ipairs(stub.frames) do
         if h.Place and h._parent == elixirs then
             n = n + 1
-            check("a heading for " .. h.text:GetText(), want[h.text:GetText()] and h.line._texture == ns.Skin.MEDIA .. "flourish.tga"
-                and h:GetWidth() > h.text:GetStringWidth() and not h.bg, h:GetWidth())
-            check("below the one before, with its rows between", -h._point[3] >= last + 46 + 30, h._point[3])
+            check("a heading for " .. h.text:GetText(), want[h.text:GetText()] and h.line:GetHeight() == 1
+                and h:GetWidth() == h.text:GetStringWidth() and not h.bg, h:GetWidth())
+            check("below the one before, with its rows between", -h._point[3] >= last + 36 + 30, h._point[3])
             last = -h._point[3]
         end
     end
-    local file = io.open(dir .. "Media/flourish.tga", "rb")
-    check("the flourish's picture is there", file ~= nil)
-    file:close()
     check("one for every section", n == #ns.Data.sections[2].rows, n)
 end
 check("with a copper coin before it, as big as the text", elixirs.budget.picture._texture == "Interface\\MoneyFrame\\UI-CopperIcon"

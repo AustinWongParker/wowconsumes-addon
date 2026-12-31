@@ -333,22 +333,21 @@ local function Grid(list, y, width, least)
     return y + math.ceil(#list / cols) * (ROW + GAP)
 end
 
--- A section's name: larger tan text over a pen-stroke flourish, a little longer than the name.
+-- A section's name: larger tan text over a thin straight line, as wide as the name.
 -- h.Place(y) puts it y down and returns where the section's rows start.
-local HEAD, UNDER, BETWEEN = 36, 10, 16 -- the name and its flourish, the room under them, and before the next section's
+local HEAD, UNDER, BETWEEN = 24, 12, 18 -- the name and its line, the room under them, and before the next section's
 local function Heading(parent, text)
     local h = CreateFrame("Frame", nil, parent)
     h.text = h:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    h.text:SetPoint("TOPLEFT", 4, -1)
+    h.text:SetPoint("TOPLEFT", 0, -1)
     h.text:SetText(text)
     K.Color(h.text, K.BAR)
-    h:SetSize(math.max(130, math.ceil(h.text:GetStringWidth() or 0) + 40), HEAD) -- its curl goes past the name's end
+    h:SetSize(math.max(20, math.ceil(h.text:GetStringWidth() or 0)), HEAD)
     h.line = h:CreateTexture(nil, "ARTWORK")
-    h.line:SetTexture(K.MEDIA .. "flourish.tga")
-    h.line:SetVertexColor(K.BAR[1], K.BAR[2], K.BAR[3], 0.9)
+    h.line:SetColorTexture(K.BAR[1], K.BAR[2], K.BAR[3], 0.7)
     h.line:SetPoint("BOTTOMLEFT")
     h.line:SetPoint("BOTTOMRIGHT")
-    h.line:SetHeight(20)
+    h.line:SetHeight(1)
     function h.Place(y)
         h:SetPoint("TOPLEFT", 0, -y)
         return y + HEAD + UNDER
