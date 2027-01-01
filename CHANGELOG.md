@@ -1,5 +1,9 @@
 # WoW Consumes
 
+## 1.18.1
+
+- The latest boss lists from the top logs, for every class and spec.
+
 ## 1.18.0
 
 - **What Am I Missing? has a new look**, the same as Options: its name is a heading with a line under it, each thing to
